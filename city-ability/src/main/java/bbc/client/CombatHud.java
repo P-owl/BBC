@@ -504,12 +504,12 @@ final class CombatHud {
     }
 
     private static void render(DrawContext ctx) {
-        if (Cutscene.active()) return;   // 컷신 동안 전투 HUD 숨김
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.options.hudHidden) return;
-        // 번쩍임: 화면 전체를 하얗게, 6틱에 걸쳐 사라짐
+        // 번쩍임: 화면 전체를 하얗게 (컷신 중엔 서버가 고른 색), 6틱에 걸쳐 사라짐
         float fa = flashStr * Math.max(0f, 1f - (clock - flashAt) / 6f);
-        if (fa > 0.01f) ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), ((int) (fa * 200) << 24) | 0xFFFFFF);
+        if (fa > 0.01f) ctx.fill(0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), ((int) (Math.min(1f, fa) * 200) << 24) | Cutscene.flashColor());
+        if (Cutscene.active()) return;   // 컷신 동안 전투 HUD 숨김 (번쩍임만)
         concentrationLines(ctx);
         dangerBar(ctx, c);
         if (BbcClient.combat) { awakenBar(ctx, c); staminaBar(ctx, c); skillCards(ctx, c); targetBar(ctx, c); }

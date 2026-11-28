@@ -219,12 +219,12 @@ public final class UltimateLife {
         if (scene) transformScene(p);
     }
 
-    // ───────── 탄생 장면 (530틱 = 26.5초) — 참고: TV 애니 카즈 변신(밤 · 자외선 속 가면) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도 · 자세로 ─────────
-    //   몸은 서쪽을 보게 세움 (해는 동쪽 — 앞 카메라에선 등 뒤). 해를 보는 컷은 모션이 몸을 180° 돌림. 컷과 자세 · 이펙트 시간표는 Cutscene "ul_transform" · 모션 "ul_transform" 과 같음
-    //   [밤]   0 가면 속 붉은 돌 → 28 섬광 (하늘에서 보랏빛이 쏟아짐) → 46 땅을 움켜쥠 (울부짖음) → 70 주저앉아 젖혀진 몸에서 무지갯빛 · 경련 → 110 멀리서 본 빛 → 130 분홍 반짝이 속 눈
-    //   [일출] 146 어깨 너머 떠오르는 해 → 196 해를 등진 실루엣 (무지갯빛 부채 · 수정) → 226 바-앙 → 262 머리 너머 해 (아름답다…) → 340 해를 향해 뻗은 손 (극복했다!) → 440 어둠 속 눈 → 462 팔짱 · 반짝이 (제목)
-    //   음악: 완전생물 탄생곡 (리소스팩) — 곡이 크게 터지는 자리가 196 (해를 등진 섬광)에 오도록 잘라 둠
-    static final int SCENE_LEN = 530;
+    // ───────── 탄생 장면 (554틱 = 27.7초) — 참고: TV 애니 카즈 변신(밤 · 자외선 속 가면) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도 · 자세로 ─────────
+    //   몸은 서쪽을 보게 세우고, 해를 보는 컷(170~220 · 286~464)에선 몸 자체를 동쪽으로 돌림 (클라이언트 컷신도 같은 시간표로 돌려 세움). 컷 · 자세 · 이펙트 시간표는 Cutscene · 모션 "ul_transform" 과 같음
+    //   [밤]   0 가면 속 붉은 돌 → 28 섬광 (하늘에서 보랏빛) → 46 땅을 움켜쥠 (울부짖음) → 70 주저앉아 젖혀진 몸에서 무지갯빛 · 경련 → 110 멀리서 본 빛 → 130 분홍 우주 속 눈 (2초)
+    //   [일출] 170 어깨 너머 떠오르는 해 → 220 해를 등진 실루엣 (뒤로 번지는 해빛 · 무지갯빛 테 · 수정 숲) → 250 바-앙 → 286 머리 너머 해 (아름답다…) → 364 해를 향해 뻗은 손 (극복했다!) → 464 어둠 속 눈 → 486 팔짱 · 반짝이 (제목)
+    //   음악: 완전생물 탄생곡 (리소스팩) — 곡이 크게 터지는 자리가 220 (해를 등진 섬광)에 오도록 잘라 둠
+    static final int SCENE_LEN = 554;
     static final int[] RAINBOW = {0xFF7AD0, 0x7ADFFF, 0x9CFF7A, 0xFFE07A, 0xC79CFF};
     static final Identifier BIRTH_MUSIC = Identifier.of("bbc", "ultimate_being.birth");
 
@@ -232,11 +232,14 @@ public final class UltimateLife {
     /** 장면 틱 → 하루 중 시각 (컷이 바뀌는 자리에서만 뜀) */
     static long sceneTime(int k) {
         if (k < 140) return 18000;                                                  // 한밤
-        if (k < 196) return 22950 + (long) (450 * ss((k - 140) / 56.0));            // 해가 지평선을 넘음 (23210)
-        if (k < 262) return 23900 + (long) (300 * (k - 196) / 66.0);                // 해를 등진 실루엣 (해 높이 11~15°)
-        if (k < 440) return 24200 + (long) (250 * (k - 262) / 178.0);
-        return 24450 + (long) (150 * Math.min(1, (k - 440) / 90.0));
+        if (k < 170) return 22950;                                                  // (눈 클로즈업 — 하늘이 안 보임)
+        if (k < 220) return 22950 + (long) (450 * ss((k - 170) / 50.0));            // 해가 지평선을 넘음 (23210)
+        if (k < 286) return 23900 + (long) (300 * (k - 220) / 66.0);                // 해를 등진 실루엣 (해 높이 11~15°)
+        if (k < 464) return 24200 + (long) (250 * (k - 286) / 178.0);
+        return 24450 + (long) (150 * Math.min(1, (k - 464) / 90.0));
     }
+    /** 해를 보는 컷인가 (몸을 동쪽으로) */
+    static boolean facingSun(int k) { return (k >= 170 && k < 220) || (k >= 286 && k < 464); }
     /** 해 높이 (도) — 마크 하늘 각 계산과 같음 */
     static double sunElev(long t) {
         double f = t / 24000.0 - 0.25; f -= Math.floor(f);
@@ -249,14 +252,13 @@ public final class UltimateLife {
         MinecraftServer s = p.getServer();
         ServerWorld ow = s.getOverworld();
         SCENE.put(p.getUuid(), System.currentTimeMillis());
-        final float yaw = 90f;   // 서쪽을 봄
         Vec3d at = p.getPos();
-        p.networkHandler.requestTeleport(at.x, at.y, at.z, yaw, 0f);
-        p.setYaw(yaw); p.setHeadYaw(yaw); p.setBodyYaw(yaw);
+        p.networkHandler.requestTeleport(at.x, at.y, at.z, 90f, 0f);
+        p.setYaw(90f); p.setHeadYaw(90f); p.setBodyYaw(90f);
         final long day = ow.getTimeOfDay() / 24000L * 24000L;
         ow.setWeather(12000, 0, false, false);
+        Motion.play(p, "#wing:off");
         Motion.play(p, "ul_transform");
-        // 탄생곡: 본인 + 48칸 안 사람에게
         CutscenePayload mus = new CutscenePayload("#music:" + BIRTH_MUSIC, p.getId(), -1);
         for (ServerPlayerEntity o : w.getPlayers()) if ((o == p || o.squaredDistanceTo(p) < 48 * 48) && ServerPlayNetworking.canSend(o, CutscenePayload.ID)) ServerPlayNetworking.send(o, mus);
         Tasks.later(1, () -> { if (alive(p) && ServerPlayNetworking.canSend(p, CutscenePayload.ID)) ServerPlayNetworking.send(p, new CutscenePayload("ul_transform", p.getId(), -1)); });
@@ -271,26 +273,24 @@ public final class UltimateLife {
                 s.getPlayerManager().sendToDimension(new net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket(ow.getTime(), ow.getTimeOfDay(),
                         ow.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE)), World.OVERWORLD);   // 매 틱 보내 하늘이 부드럽게
                 if (!alive(p)) return;
-                p.networkHandler.requestTeleport(at.x, at.y, at.z, yaw, 0f);
+                float y = facingSun(k) ? -90f : 90f;
+                p.networkHandler.requestTeleport(at.x, at.y, at.z, y, 0f);
+                p.setYaw(y); p.setHeadYaw(y); p.setBodyYaw(y);
                 p.setVelocity(0, 0, 0);
             });
         }
-        // 해 자리 (40칸 앞 해 방향)에 큰 반짝 — 렌즈에 맺힌 빛
-        java.util.function.IntConsumer sunFlare = k -> {
-            double e = Math.toRadians(sunElev(sceneTime(k)));
-            WorldFx.glint(w, at.add(Math.cos(e) * 40, 1.6 + Math.sin(e) * 40, 0), 6.5, 0xFFF0D0);
-        };
+        // 해 쪽 먼 곳 (40칸)
+        java.util.function.IntFunction<Vec3d> sunAt = k -> { double e = Math.toRadians(sunElev(sceneTime(k))); return at.add(Math.cos(e) * 40, 1.6 + Math.sin(e) * 40, 0); };
 
         // ① 0~28 가면 속 붉은 돌 (얼굴 앞 0.5칸 — 가까운 카메라를 가리지 않게 가루 없이 작은 빛만)
         Tasks.later(2, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM1); });
         for (int t = 4; t < 28; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{0.52, 1.7, 0}), tt % 8 == 0 ? 0.32 : 0.2, 0xFF2030); }); }
         Tasks.later(9, () -> { if (alive(p)) { WorldFx.beam(w, pt.apply(new double[]{0.5, 1.7, 0}), pt.apply(new double[]{0.5, 40, 0}), 0.1, 18, 0xFF2030); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 2f, 0.5f); } });
-        // ② 28 섬광: 하늘에서 보랏빛이 쏟아짐, 얼굴의 돌이 분홍으로 빛남
+        // ② 28 섬광 (보랏빛): 하늘에서 빛이 쏟아짐, 얼굴의 돌이 분홍으로 빛남
         Tasks.later(28, () -> {
             if (!alive(p)) return;
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.0f);
-            WorldFx.beam(w, pt.apply(new double[]{0, 40, 0}), pt.apply(new double[]{0, 0, 0}), 1.8, 22, 0xB08CFF);
-            WorldFx.ring(w, pt.apply(new double[]{0, 0.1, 0}), new Vec3d(0, 1, 0), 0.5, 6, 0.4, 14, 0xD8C0FF);
+            WorldFx.beam(w, pt.apply(new double[]{-1.5, 40, 0}), pt.apply(new double[]{-1.5, 0, 0}), 1.2, 22, 0xB08CFF);
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 2f, 0.6f);
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.2f, 1.4f);
         });
@@ -299,16 +299,9 @@ public final class UltimateLife {
             WorldFx.glint(w, pt.apply(new double[]{0.32, 1.72, 0}), 0.22, 0xFF60A0);
             WorldFx.glint(w, pt.apply(new double[]{-0.6 - rnd.nextDouble(), 1.1 + rnd.nextDouble() * 1.2, (rnd.nextDouble() - 0.5) * 2.2}), 0.3 + rnd.nextDouble() * 0.3, rnd.nextBoolean() ? 0xE0C8FF : 0xFFFFFF);
         });
-        // ③ 46~70 땅을 움켜쥔 손 (울부짖음 · 손 밑이 깨지고 손등에 초록 · 금 · 분홍 빛이 번갈아)
+        // ③ 46~70 땅을 움켜쥔 손 (울부짖음 · 손등에 초록 · 금 · 분홍 빛이 번갈아 · 손가락 사이로 번개) — 카메라가 가까워 흙덩이 · 바닥 물결은 뺌
         Tasks.later(48, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM2); });
-        Tasks.later(49, () -> {
-            if (!alive(p)) return;
-            Vec3d hand = pt.apply(new double[]{0.8, 0, 0.3});
-            Fx.debris(w, hand, 10, 0.8);
-            WorldFx.burst(w, hand.add(0, 0.15, 0), new Vec3d(0, 1, 0), 1.0, 0xFFFFFF, 0xC79CFF);
-            WorldFx.wave(w, hand, 0.2, 3.0, 8, 0xE8D8FF);
-            Fx.shakeAround(w, hand, 12, 0.6f);
-        });
+        Tasks.later(49, () -> { if (alive(p)) { Fx.shakeAround(w, at, 12, 0.6f); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_STONE_BREAK, SoundCategory.PLAYERS, 1.6f, 0.6f); } });
         int[] handCol = {0x9CFF7A, 0xFFE07A, 0xFF7AD0};
         for (int t = 50; t < 70; t += 3) { final int tt = t; Tasks.later(t, () -> {
             if (!alive(p)) return;
@@ -327,7 +320,6 @@ public final class UltimateLife {
             }
             if (tt % 4 == 0) WorldFx.sparks(w, c.add(0, 0.2, 0), 0.8, 5, 3, RAINBOW[(tt / 4) % RAINBOW.length]);
             WorldFx.glint(w, c.add((rnd.nextDouble() - 0.5) * 5, rnd.nextDouble() * 2.5, (rnd.nextDouble() - 0.5) * 5), 0.4 + rnd.nextDouble() * 0.4, RAINBOW[rnd.nextInt(RAINBOW.length)]);
-            if (tt % 6 == 0) w.spawnParticles(UltimateForm.GOLD_AURA, c.x, c.y, c.z, 10, 0.5, 0.4, 0.5, 0);
         }); }
         Tasks.later(90, () -> { if (alive(p)) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 2.0f, 0.6f); });
         // ⑤ 110~130 멀리서 본 빛: 땅을 따라 사방으로 뻗는 무지갯빛 + 가운데 큰 빛
@@ -340,67 +332,65 @@ public final class UltimateLife {
             }
             if (tt % 4 == 0) WorldFx.glint(w, c, 1.6, 0xFFFFFF);
         }); }
-        // ⑥ 130~146 하얗게 번쩍 → 분홍 반짝이 속에서 눈을 뜸
-        Tasks.later(130, () -> {
+        // ⑥ 130~170 하얗게 번쩍 → 분홍 우주 속에서 눈을 뜸 (화면 분홍빛 · 별은 컷신 화면이 그림, 여기선 눈빛 + 머리 뒤 반짝이)
+        Tasks.later(129, () -> {
             if (!alive(p)) return;
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.2f);
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 2f, 1.4f);
         });
-        for (int t = 132; t < 146; t += 2) Tasks.later(t, () -> {
+        for (int t = 134; t < 170; t += 2) { final int tt = t; Tasks.later(t, () -> {
             if (!alive(p)) return;
-            eyes(w, p, fw, rt, 1.72, 0.09, 0xFF70D0);
-            for (int q = 0; q < 3; q++) WorldFx.glint(w, pt.apply(new double[]{-1 - rnd.nextDouble() * 2, 1.1 + rnd.nextDouble() * 1.5, (rnd.nextDouble() - 0.5) * 3}), 0.25 + rnd.nextDouble() * 0.35, rnd.nextInt(3) == 0 ? 0xFFFFFF : 0xFF70D0);
-        });
-        // ⑦ 146~196 어깨 너머 떠오르는 해 (해 자리에 빛 · 몸 둘레 옅은 반짝)
-        for (int t = 166; t < 196; t += 5) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) sunFlare.accept(tt); }); }
-        Tasks.later(168, () -> { if (alive(p)) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 1.6f, 1.2f); });
-        // ⑧ 196 해를 등진 실루엣: 큰 섬광 + 몸 뒤로 부채처럼 퍼지는 무지갯빛 + 발밑에 수정이 솟음
-        Tasks.later(196, () -> {
+            double open = Math.min(1, (tt - 134) / 12.0);   // 눈을 뜨며 빛이 커짐
+            eyes(w, p, fw, rt, 1.72, 0.05 + 0.07 * open, 0xFF80E0);
+            for (int q = 0; q < 2; q++) WorldFx.glint(w, pt.apply(new double[]{-0.8 - rnd.nextDouble() * 2, 1.2 + rnd.nextDouble() * 1.2, (rnd.nextDouble() - 0.5) * 2.6}), 0.2 + rnd.nextDouble() * 0.3, rnd.nextInt(3) == 0 ? 0xFFFFFF : 0xFF80E0);
+        }); }
+        Tasks.later(150, () -> { if (alive(p)) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 2f, 1.6f); });
+        // ⑦ 170~220 어깨 너머 떠오르는 해 (해 자리에 번지는 빛)
+        Tasks.later(186, () -> { if (alive(p)) { WorldFx.sunglow(w, sunAt.apply(200), 5.0, 34); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 1.6f, 1.2f); } });
+        // ⑧ 220 해를 등진 실루엣 (참고: 빛에 휩싸인 몸 · 뒤에서 번지는 해빛 · 무지갯빛 테 · 발밑 수정 숲): 큰 섬광 + 몸 뒤 무지갯빛 부채
+        Tasks.later(220, () -> {
             if (!alive(p)) return;
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.0f);
-            Vec3d c = pt.apply(new double[]{-0.2, 1.1, 0});
+            WorldFx.sunglow(w, sunAt.apply(235), 9.0, 32);
+            WorldFx.halo(w, pt.apply(new double[]{-0.5, 1.25, 0}), 1.25, 32);
+            WorldFx.crystals(w, at.add(0, 0.02, 0), 0.8, 2.6, 60, 70);
+            Vec3d c = pt.apply(new double[]{-0.3, 1.1, 0});
             for (int q = 0; q < 14; q++) {
                 double a = Math.PI * (q / 13.0) - Math.PI / 2;   // 몸 뒤 반원 (위 · 양옆)
                 Vec3d d = new Vec3d(0, Math.cos(a), 0).add(rt.multiply(Math.sin(a))).add(fw.multiply(-0.35)).normalize();
-                WorldFx.beam(w, c, c.add(d.multiply(8 + rnd.nextDouble() * 5)), 0.22, 28, RAINBOW[q % RAINBOW.length]);
+                WorldFx.beam(w, c, c.add(d.multiply(8 + rnd.nextDouble() * 5)), 0.2, 28, RAINBOW[q % RAINBOW.length]);
             }
-            for (int q = 0; q < 16; q++) {
-                double a = rnd.nextDouble() * Math.PI * 2, r = 1.0 + rnd.nextDouble() * 2.6;
-                WorldFx.burst(w, at.add(Math.cos(a) * r, 0.05, Math.sin(a) * r), new Vec3d(0, 1, 0), 0.7 + rnd.nextDouble() * 0.5, 0xD8F6FF, RAINBOW[q % RAINBOW.length]);
-            }
-            WorldFx.flash(w, c.add(fw.multiply(-0.5)), 3.0);
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 2f, 0.6f);
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_CLUSTER_BREAK, SoundCategory.PLAYERS, 2f, 0.7f);
             se(w, p, UltimateForm.SE_BURST, 1.6f, 0.8f);
         });
-        for (int t = 199; t < 226; t += 3) Tasks.later(t, () -> {
+        for (int t = 223; t < 250; t += 3) Tasks.later(t, () -> {
             if (!alive(p)) return;
             int sd = rnd.nextBoolean() ? 1 : -1;
             WorldFx.glint(w, pt.apply(new double[]{-0.1, 0.3 + rnd.nextDouble() * 1.7, sd * (0.4 + rnd.nextDouble() * 0.4)}), 0.5, RAINBOW[rnd.nextInt(RAINBOW.length)]);
         });
-        // ⑨ 226 바-앙: 가슴에서 흰 빛 · 금빛 폭발 · 무지갯빛 고리
-        Tasks.later(226, () -> {
+        // ⑨ 250 바-앙: 가슴에서 흰 빛 · 금빛 폭발 · 무지갯빛 고리 (수정 숲 · 해빛은 이어짐)
+        Tasks.later(250, () -> {
             if (!alive(p)) return;
-            UltimateForm.goldBurst(w, p, 1.4f);
-            Fx.word(w, pt.apply(new double[]{0.7, 0.55, 0.1}), Fx.Sfx.BAAN, 2.6f);
+            WorldFx.burst(w, pt.apply(new double[]{0, 1.15, 0}), null, 2.4, 0xFFE07A, 0xFFFFFF);   // 금빛 파열 (가루는 화면을 가려 뺌)
+            WorldFx.sunglow(w, sunAt.apply(268), 8.0, 38);
+            WorldFx.halo(w, pt.apply(new double[]{-0.5, 1.3, 0}), 1.3, 38);
+            Fx.word(w, pt.apply(new double[]{-0.4, 1.1, 1.5}), Fx.Sfx.BAAN, 1.7f);   // 몸 옆 (카메라 앞에 두면 화면을 다 덮었음)
             for (int q = 0; q < 3; q++) WorldFx.ring(w, pt.apply(new double[]{0, 1.1, 0}), new Vec3d(0, 1, 0), 0.5, 4 + q * 2.5, 0.3, 12 + q * 2, RAINBOW[q]);
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.PLAYERS, 0.8f, 0.6f);
         });
-        for (int t = 226; t < 262; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{0.27, 1.15, 0}), tt == 226 ? 1.6 : 0.8, 0xD8FFFF); }); }
-        // ⑩ 262~340 머리 너머 해: '아름답다…'
-        Tasks.later(264, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM3); });
-        for (int t = 262; t < 340; t += 6) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) sunFlare.accept(tt); }); }
-        // ⑪ 340~440 해를 향해 뻗은 손: '마침내… 저 태양을 극복했다!' (손 뒤로 해빛이 번짐)
-        Tasks.later(344, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM4); });
-        for (int t = 358; t < 440; t += 5) { final int tt = t; Tasks.later(t, () -> {
-            if (!alive(p)) return;
-            WorldFx.glint(w, pt.apply(new double[]{-0.95, 1.95, -0.33}), 0.55, 0xFFF0C8);
-            if (tt % 10 == 8) sunFlare.accept(tt);
-        }); }
-        // ⑫ 440~462 어둠 속 붉은 눈
-        for (int t = 440; t < 462; t += 2) Tasks.later(t, () -> { if (alive(p)) eyes(w, p, fw, rt, 1.68, 0.08, 0xFF3030); });
-        // ⑬ 462~530 팔짱 낀 상반신 · 반짝이 + 뒤로 따뜻한 빛기둥 (제목: 본인은 컷신 화면에, 다른 사람은 화면 제목으로)
-        Tasks.later(466, () -> {
+        for (int t = 250; t < 286; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{0.27, 1.15, 0}), tt == 250 ? 1.6 : 0.8, 0xD8FFFF); }); }
+        // ⑩ 286~364 머리 너머 해: '아름답다…'
+        Tasks.later(288, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM3); });
+        Tasks.later(286, () -> { if (alive(p)) WorldFx.sunglow(w, sunAt.apply(325), 7.0, 78); });
+        // ⑪ 364~464 해를 향해 뻗은 손: '마침내… 저 태양을 극복했다!' (손 뒤로 해빛이 번짐)
+        Tasks.later(368, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM4); });
+        Tasks.later(364, () -> { if (alive(p)) WorldFx.sunglow(w, sunAt.apply(414), 7.0, 100); });
+        for (int t = 382; t < 464; t += 5) Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{-0.95, 1.95, -0.33}), 0.55, 0xFFF0C8); });
+        // ⑫ 464~486 어둠 속 붉은 눈
+        for (int t = 464; t < 486; t += 2) Tasks.later(t, () -> { if (alive(p)) eyes(w, p, fw, rt, 1.68, 0.08, 0xFF3030); });
+        // ⑬ 486~554 팔짱 낀 상반신 · 반짝이 + 뒤로 따뜻한 빛기둥 (제목: 본인은 컷신 화면에, 다른 사람은 화면 제목으로)
+        Tasks.later(490, () -> {
             if (!alive(p)) return;
             AjaVoice.say(p, UltimateForm.S_TRANSFORM5);
             for (ServerPlayerEntity o : s.getPlayerManager().getPlayerList()) {
@@ -412,7 +402,7 @@ public final class UltimateLife {
             }
         });
         int[] warm = {0xFFB070, 0xFF80C0, 0xFFFFFF, 0xFFD890};
-        for (int t = 462; t < SCENE_LEN; t += 2) { final int tt = t; Tasks.later(t, () -> {
+        for (int t = 486; t < SCENE_LEN; t += 2) { final int tt = t; Tasks.later(t, () -> {
             if (!alive(p)) return;
             WorldFx.glint(w, pt.apply(new double[]{-0.3 - rnd.nextDouble() * 1.2, 1.1 + rnd.nextDouble() * 1.5, (rnd.nextDouble() - 0.5) * 2.8}), 0.3 + rnd.nextDouble() * 0.4, rnd.nextInt(3) == 0 ? 0x9CFF7A : 0xFFFFFF);
             if (tt % 4 == 0) {
@@ -423,6 +413,7 @@ public final class UltimateLife {
         Tasks.later(SCENE_LEN, () -> {
             SCENE.remove(p.getUuid());
             if (!alive(p)) return;
+            p.networkHandler.requestTeleport(at.x, at.y, at.z, 90f, 0f);
             p.sendMessage(Text.literal("🔴 완전생물이 되었다 — 햇빛 면역 · 최대 체력 +20 · 1시간에 한 번 불멸. 높이 320 위나 공허에서 죽으면 끝.").formatted(Formatting.GOLD, Formatting.BOLD), false);
             p.sendMessage(Text.literal("   기술: 휘광 칼날 · 날개 강습 · 파문 역류 · 생명 창조(무리·날개) · 변형 팔 · 포식 — /bbc skills").formatted(Formatting.GRAY), false);
         });

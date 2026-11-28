@@ -152,7 +152,9 @@ final class Anim {
     private static final java.util.Map<Integer, String> LAST_MOTION = new java.util.HashMap<>();
     private static final java.util.Map<Integer, Long> LAST_MOTION_AT = new java.util.HashMap<>();
     /** 기둥 속 사내 · 빛 이고 전투 모드인가 (아래팔 칼날을 그림) */
-    public static boolean lightBlades(int id) { String b = STANCE_BASE.get(id); return ("stance_pl".equals(b) || "stance_ul".equals(b)) && STANCE_ON.containsKey(id); }
+    public static boolean lightBlades(int id) { String b = STANCE_BASE.get(id); return ("stance_pl".equals(b) || "stance_ul".equals(b)) && STANCE_ON.containsKey(id) && !inScene(id); }
+    /** 완전생물 탄생 장면 중 (칼날 · 날개를 숨김) */
+    public static boolean inScene(int id) { return "ul_transform".equals(LAST_MOTION.get(id)) && motionAge(id, 0) < 560; }
     public static String lastMotion(int id) { return LAST_MOTION.get(id); }
     /** 마지막 모션을 튼 뒤 지난 틱 (없으면 큰 값) */
     public static float motionAge(int id, float tickDelta) {

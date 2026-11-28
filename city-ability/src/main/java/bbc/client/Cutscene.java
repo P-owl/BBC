@@ -250,39 +250,39 @@ public final class Cutscene {
                 k(80, 1.9, 0.35, -0.55, 0.0, 1.6, 0),
                 cut(81, 2.6, 1.0, 1.5, -0.9, 1.1, 0),
                 k(100, 2.3, 1.0, 1.4, -1.0, 1.1, 0)));
-        // 완전생물 탄생 (530틱 = 26.5초) — 참고: TV 애니 카즈 변신(밤) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도로.
-        //   서버가 몸을 서쪽(앞 f+)으로 세움. 해는 동쪽(f−)에서 뜸. 해를 보는 컷은 자세가 몸을 180° 돌림
+        // 완전생물 탄생 (554틱 = 27.7초) — 참고: TV 애니 카즈 변신(밤) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도로.
+        //   서버가 몸을 서쪽(앞 f+)으로 세움. 해는 동쪽(f−)에서 뜸. 해를 보는 컷(170~220 · 286~464)은 몸 자체를 동쪽으로 돌림 (TURNS)
         //   ① 얼굴 앞 아주 가까이: 무릎 꿇고 가면을 누른 손 · 이마의 붉은 돌 ② 아래에서 가까이: 섬광 속 고개를 든 얼굴 ③ 땅을 움켜쥔 손 옆 낮게 ④ 앞 낮게 멀리: 주저앉아 젖혀진 몸 (빛 · 경련)
-        //   ⑤ 등 뒤 멀리 (지켜보는 쪽에서) ⑥ 눈 아주 가까이 (분홍 반짝이) ⑦ 어깨 너머로 떠오르는 해 ⑧ 앞 낮게: 해를 등지고 팔을 펼친 실루엣 · 무지갯빛 · 수정
+        //   ⑤ 등 뒤 멀리 ⑥ 분홍 우주 속 눈 (화면이 분홍빛 · 별이 반짝, 2초) ⑦ 어깨 너머로 떠오르는 해 ⑧ 앞 낮게: 해를 등진 실루엣 · 뒤에서 번지는 해빛 · 무지갯빛 테 · 수정 숲
         //   ⑨ 비스듬히 낮게 '바-앙' ⑩ 머리 너머 해 (아름답다…) ⑪ 옆에서 해를 향해 뻗은 손 (극복했다!) ⑫ 어둠 속 눈 ⑬ 팔짱 낀 상반신 · 반짝이 (제목)
-        SHOTS.put("ul_transform", new Shot(530, 16, true, "완전생물", "궁극의 생명, 여기 태어나다", 466,
-                new Line[]{new Line(2, "에이자의 적석을!"), new Line(264, "|아름답다… 이 얼마나 눈부신가…"), new Line(344, "|마침내… 저 태양을 극복했다!")},
+        SHOTS.put("ul_transform", new Shot(554, 16, true, "완전생물", "궁극의 생명, 여기 태어나다", 490,
+                new Line[]{new Line(2, "에이자의 적석을!"), new Line(288, "|아름답다… 이 얼마나 눈부신가…"), new Line(368, "|마침내… 저 태양을 극복했다!")},
                 cut(0, 1.05, 1.5, 0.12, 0.2, 1.52, 0),
                 k(27, 0.88, 1.5, 0.1, 0.2, 1.54, 0),
                 cut(28, 0.85, 1.15, 0.15, 0.05, 1.56, 0),
                 k(45, 0.74, 1.2, 0.12, 0.05, 1.6, 0),
-                cut(46, 1.6, 0.35, 1.1, 0.75, 0.1, 0.3),
-                k(69, 1.42, 0.3, 0.95, 0.75, 0.12, 0.3),
-                cut(70, 3.8, 0.3, 1.0, -0.4, 0.55, 0),
-                k(109, 3.0, 0.35, 0.5, -0.4, 0.6, 0),
+                cut(46, 1.7, 0.45, 1.2, 0.75, 0.15, 0.3),
+                k(69, 1.5, 0.4, 1.05, 0.75, 0.15, 0.3),
+                cut(70, 2.7, 0.45, 0.8, -0.4, 0.6, 0),
+                k(109, 2.15, 0.5, 0.4, -0.4, 0.62, 0),
                 cut(110, -6.0, 1.3, -2.6, -0.4, 0.5, 0),
                 k(129, -5.2, 1.2, -2.2, -0.4, 0.5, 0),
-                cut(130, 0.55, 1.72, 0, 0, 1.72, 0),
-                k(145, 0.45, 1.72, 0, 0, 1.72, 0),
-                cut(146, 2.4, 1.8, 1.0, -14, 2.4, 1.5),
-                k(195, 2.0, 1.85, 0.9, -14, 2.6, 1.4),
-                cut(196, 3.2, 0.25, -0.2, 0, 1.4, 0),
-                k(225, 2.6, 0.3, -0.1, 0, 1.42, 0),
-                cut(226, 2.3, 0.75, -1.0, 0, 1.45, 0.5),
-                k(261, 2.0, 0.8, -0.85, 0, 1.5, 0.45),
-                cut(262, 0.6, 1.95, 0.08, -10, 4.6, 0),
-                k(339, 0.5, 1.95, 0.06, -10, 5.0, 0),
-                cut(340, 0.55, 1.75, 1.35, -2.0, 2.1, -0.1),
-                k(439, 0.45, 1.8, 1.2, -2.0, 2.15, -0.1),
-                cut(440, 0.52, 1.68, 0, 0, 1.68, 0),
-                k(461, 0.44, 1.68, 0, 0, 1.68, 0),
-                cut(462, 1.75, 1.2, 0.45, 0, 1.6, 0),
-                k(530, 1.4, 1.3, 0.35, 0, 1.62, 0)));
+                cut(130, 0.6, 1.72, 0.03, 0, 1.72, 0),
+                k(169, 0.42, 1.72, 0, 0, 1.72, 0),
+                cut(170, 2.4, 1.8, 1.0, -14, 2.4, 1.5),
+                k(219, 2.0, 1.85, 0.9, -14, 2.6, 1.4),
+                cut(220, 3.4, 0.2, -0.2, 0, 1.4, 0),
+                k(249, 2.8, 0.25, -0.1, 0, 1.42, 0),
+                cut(250, 2.3, 0.75, -1.0, 0, 1.45, 0.5),
+                k(285, 2.0, 0.8, -0.85, 0, 1.5, 0.45),
+                cut(286, 0.6, 1.95, 0.08, -10, 4.6, 0),
+                k(363, 0.5, 1.95, 0.06, -10, 5.0, 0),
+                cut(364, 0.55, 1.75, 1.35, -2.0, 2.1, -0.1),
+                k(463, 0.45, 1.8, 1.2, -2.0, 2.15, -0.1),
+                cut(464, 0.8, 1.66, 0.02, 0, 1.68, 0),
+                k(485, 0.66, 1.66, 0, 0, 1.68, 0),
+                cut(486, 1.75, 1.2, 0.45, 0, 1.6, 0),
+                k(554, 1.4, 1.3, 0.35, 0, 1.62, 0)));
         // 완전생물 각성 '궁극 생명' (64틱): 금빛 웅크림 (앞 비스듬히) → 바-앙 (낮은 앞) → 등 뒤에서 날개 → 앞 오른쪽으로 물러남
         SHOTS.put("ul_awaken", new Shot(64, 10, true, "궁극 생명", "완전생물 · 각성", 40,
                 new Line[]{new Line(2, "궁극의 생명이란… 모든 생물의 모든 능력을 지니는 것.")},
@@ -341,8 +341,13 @@ public final class Cutscene {
             if (shot != null && clock - start > shot.len()) shot = null;
             // 시전자 본인이면 컷신 동안 시선을 고정 (마우스로 돌려도 몸이 카메라 대본에서 벗어나지 않게)
             if (shot != null && shot.lock() && c.player != null && c.player.getId() == actorId) {
-                c.player.setYaw(baseYaw);
+                float y = yawNow();
+                c.player.setYaw(y);
                 c.player.setPitch(basePitch);
+                // 몸 · 머리 방향도 시선과 똑같이 (안 맞추면 바닐라가 몸을 천천히 따라 돌려 목이 비틀리고 컷 구도가 어긋남)
+                c.player.prevYaw = y;
+                c.player.setHeadYaw(y); c.player.prevHeadYaw = y;
+                c.player.setBodyYaw(y); c.player.prevBodyYaw = y;
             }
         });
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { shot = null; music(c, null); });
@@ -389,6 +394,60 @@ public final class Cutscene {
     }
 
     public static boolean active() { return shot != null; }
+    /** 탄생 장면에서 시전자 몸을 그리는 중인가 (들고 있는 무기를 숨김) */
+    public static boolean actorInScene(int id) { return shot != null && id == actorId && "ul_transform".equals(shotName); }
+    /** 해를 등진 컷: 시전자 몸을 어둡게 (역광 실루엣) — 참고 장면처럼 빛 앞에 검게 */
+    public static boolean silhouette(int id) {
+        if (shot == null || id != actorId || !"ul_transform".equals(shotName)) return false;
+        double t = clock - start;
+        return t >= 220 && t < 250;
+    }
+
+    /** 컷 동안 몸을 돌려 세움 (대본 이름 → {시작, 끝, 더할 각}) — 카메라 기준(baseYaw)은 그대로 */
+    private static final Map<String, int[][]> TURNS = Map.of("ul_transform", new int[][]{{170, 220, 180}, {286, 464, 180}});
+    private static float yawNow() {
+        int[][] ts = TURNS.get(shotName);
+        double t = clock - start;
+        if (ts != null) for (int[] q : ts) if (t >= q[0] && t < q[1]) return baseYaw + q[2];
+        return baseYaw;
+    }
+    /** 화면 번쩍임 색 (컷신이 고름, 아니면 흰색) */
+    public static int flashColor() {
+        if (shot == null) return 0xFFFFFF;
+        double t = clock - start;
+        if ("ul_transform".equals(shotName)) {
+            if (t >= 26 && t < 40) return 0xC8A8FF;
+            if (t >= 128 && t < 140) return 0xFFD0F0;
+            if (t >= 218 && t < 232) return 0xFFF0D0;
+        }
+        return 0xFFFFFF;
+    }
+
+    /** 분홍 우주 (탄생 · 눈을 뜨는 컷): 화면이 분홍 · 보랏빛으로 물들고 가장자리가 어두워지며 별이 반짝 */
+    private static void cosmic(DrawContext ctx, double t, int W, int H, double a) {
+        int al = (int) (a * 255);
+        if (al < 4) return;
+        ctx.fill(0, 0, W, H, ((int) (al * 0.42) << 24) | 0xE030B8);
+        for (int k = 0; k < 6; k++) {   // 가장자리 어둡게 (겹쳐 그려 점점 진하게)
+            int e = (int) (Math.min(W, H) * 0.05 * (k + 1));
+            int c = ((int) (al * 0.09) << 24) | 0x2A0630;
+            ctx.fill(0, 0, W, e / 2, c); ctx.fill(0, H - e / 2, W, H, c);
+            ctx.fill(0, 0, e, H, c); ctx.fill(W - e, 0, W, H, c);
+        }
+        java.util.Random r = new java.util.Random(77);
+        for (int i = 0; i < 140; i++) {   // 별: 자리는 고정, 크기 · 밝기가 깜빡임 · 천천히 바깥으로 흐름
+            double x0 = r.nextDouble(), y0 = r.nextDouble(), ph = r.nextDouble() * 6.28, sp = 0.15 + r.nextDouble() * 0.35;
+            double dx = x0 - 0.5, dy = y0 - 0.5, grow = 1 + t * 0.004 * sp * 10;
+            int x = (int) ((0.5 + dx * grow) * W), y = (int) ((0.5 + dy * grow) * H);
+            double tw = 0.5 + 0.5 * Math.sin(t * sp * 1.6 + ph);
+            int big = r.nextInt(9) == 0 ? 1 : 0;
+            int len = (int) ((big == 1 ? 7 : 2) * (0.4 + tw));
+            int col = ((int) (al * (0.35 + 0.65 * tw)) << 24) | (r.nextInt(3) == 0 ? 0xFFC8F4 : 0xFFFFFF);
+            ctx.fill(x - len, y, x + len + 1, y + 1, col);
+            ctx.fill(x, y - len, x + 1, y + len + 1, col);
+            if (big == 1) ctx.fill(x - 1, y - 1, x + 2, y + 2, col);
+        }
+    }
     public static boolean locked() { return shot != null && shot.lock(); }
 
     private static double time(float delta) { return clock - start + delta; }
@@ -453,6 +512,7 @@ public final class Cutscene {
         int bar = (int) Math.round(H * 0.13 * Math.min(in, out));
         int[][] ps = PANELS.get(shotName);
         if (ps != null) for (int[] p : ps) if (t >= p[0] && t < p[1]) bar = 0;   // 만화 칸일 땐 검은 띠 대신 칸 테두리
+        if ("ul_transform".equals(shotName) && t >= 130 && t < 170) cosmic(ctx, t - 130, W, H, Math.min(smooth((t - 130) / 3.0), smooth((170 - t) / 3.0)));
         if (bar > 0) {
             ctx.fill(0, 0, W, bar, 0xFF000000);
             ctx.fill(0, H - bar, W, H, 0xFF000000);

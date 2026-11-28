@@ -2354,21 +2354,14 @@ UL_KNEEL = G(body=(-30, 0, 0), rl=SQUAT_RL, ll=SQUAT_LL, look=(22, 0), sink=0.1,
 anim("ul_ritual", 40, seq([(0, LIN, UL_KNEEL), (2, IO, dict(UL_KNEEL, body=(-33, 3, 0))), (4, IO, dict(UL_KNEEL, body=(-28, -3, 0))),
                            (20, IO, dict(UL_KNEEL, body=(-34, 0, 0))), (22, IO, dict(UL_KNEEL, body=(-29, 3, 0))), (40, IO, UL_KNEEL)]), loop=True, ret=0)
 
-# ── 탄생 (의식이 끝날 때 530틱 = 26.5초) — 참고: TV 애니 카즈 변신(밤, 자외선 속 가면) + 탄생(새벽 일출) 장면의 컷 순서 · 구도 · 자세를 다시 뜯어봄.
-#    서버가 몸을 서쪽으로 세우고 (해를 보는 컷은 몸을 180° 돌린 자세로), 밤 → 일출로 시간을 돌림. 컷 경계에서 자세가 바뀌므로 바뀌는 순간은 화면에 안 걸림
+# ── 탄생 (의식이 끝날 때 554틱 = 27.7초) — 참고: TV 애니 카즈 변신(밤, 자외선 속 가면) + 탄생(새벽 일출) 장면의 컷 순서 · 구도 · 자세를 다시 뜯어봄.
+#    서버가 몸을 서쪽으로 세우고 해를 보는 컷(170~220 · 286~464)에선 플레이어 자체를 동쪽으로 돌림 (모션의 몸 yaw 로 돌리면 게임에선 머리가 안 따라와 목이 비틀렸음).
+#    밤 → 일출로 시간을 돌림. 컷 경계에서 자세가 바뀌므로 바뀌는 순간은 화면에 안 걸림
 #   0~28 한쪽 무릎을 꿇고 두 손으로 가면을 누름 (떨림) → 28~46 섬광에 손을 떼며 고개를 듦 (얼굴에 빛) → 46~70 몸을 숙여 오른손으로 땅을 움켜쥠 (몸부림) →
-#   70~130 주저앉아 왼팔로 뒤를 짚고 오른무릎을 세운 채 등을 젖히고 고개를 뒤로 (경련 — 빛 속 뼈가 비치는 장면) → 130~146 일어서 정면 (눈 클로즈업) →
-#   146~196 해 쪽(동쪽)으로 서서 오른주먹을 가슴 앞에 쥐고 떠오르는 해를 봄 → 196~226 해를 등지고 다리를 벌리고 서서 두 팔을 아래로 펼침 (빛에 휩싸임) →
-#   226~262 '바-앙': 왼손 허리, 가슴을 내밀고 몸을 틀어 내려다봄 → 262~340 해 쪽으로 서서 올려다봄 (머리 너머 해) → 340~440 해를 향해 오른손을 펴 뻗음 →
-#   440~462 해를 등지고 고개를 숙여 치뜸 (어둠 속 눈) → 462~530 팔짱을 끼고 고개를 기울여 내려다봄 (반짝이 속 상반신)
-def UL_TURN(d):
-    """해 쪽(뒤)으로 몸 전체를 돌림: 몸·머리 yaw +180, 다리는 몸과 같이 (발끝도 돎)"""
-    d = dict(d)
-    b = d["body"]; h = d["head"]
-    d["body"] = (b[0], b[1] + 180, b[2]); d["head"] = (h[0], h[1] + 180, h[2])
-    for leg in ("rightLeg", "leftLeg"):
-        v = d[leg]; d[leg] = (v[0], 0) + tuple(v[2:])
-    return d
+#   70~130 주저앉아 왼팔로 뒤를 짚고 오른무릎을 세운 채 등을 젖히고 고개를 뒤로 (경련 — 빛 속 뼈가 비치는 장면) → 130~170 일어서 정면 (분홍 우주 속 눈 클로즈업) →
+#   170~220 해 쪽으로 서서 오른주먹을 가슴 앞에 쥐고 떠오르는 해를 봄 → 220~250 해를 등지고 다리를 벌리고 서서 두 팔을 아래로 펼침 (빛 · 수정) →
+#   250~286 '바-앙': 왼손 허리, 가슴을 내밀고 몸을 틀어 내려다봄 → 286~364 해 쪽으로 서서 올려다봄 (머리 너머 해) → 364~464 해를 향해 오른손을 펴 뻗음 →
+#   464~486 해를 등지고 고개를 숙여 치뜸 (어둠 속 눈) → 486~554 팔짱을 끼고 고개를 기울여 내려다봄 (반짝이 속 상반신)
 UL_SHUDDER = lambda base, k, a=2: dict(base, body=(base["body"][0] + (a if k % 2 else -a), base["body"][1] + (k % 3 - 1) * a * 1.5, base["body"][2]))
 UL_MASK = G(body=(-16, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(10, 0), rightArm=R_FACE, leftArm=L_FACE)
 UL_JOLT = G(body=(-4, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(-14, 0), rightArm=HR((0.6, -0.55, -0.6), (0.4, 0.95, -0.5)), leftArm=HL((-0.6, -0.55, -0.6), (-0.4, 0.95, -0.5)))
@@ -2382,16 +2375,16 @@ UL_SPRAWL2 = ground(dict(body=(50, 4, -4), head=(-52, 10, 6),
                          rightLeg=(-12, 0, 12, 116), leftLeg=(-42, 0, -12, 6)))
 UL_FRONT = G(body=(2, 0, 0), rl=UL_RL, ll=UL_LL, look=(0, 0), rightArm=R_LOOSE, leftArm=L_LOOSE)
 R_FIST_CHEST = HR((0.45, -0.55, -0.7), (0.1, 1.3, -0.42))          # 오른주먹을 가슴 앞에 쥠
-UL_WATCH = UL_TURN(G(body=(2, -8, 0), rl=(6, 8, 4), ll=(-14, 8, 10), look=(-10, 8), rightArm=R_FIST_CHEST, leftArm=L_LOOSE))
+UL_WATCH = (G(body=(2, -8, 0), rl=(6, 8, 4), ll=(-14, 8, 10), look=(-10, 8), rightArm=R_FIST_CHEST, leftArm=L_LOOSE))
 R_OPEN_LO = HR((0.8, -0.58, -0.1), (0.95, 0.72, -0.18))            # 팔을 아래로 벌려 손바닥을 앞으로
 L_OPEN_LO = HL((-0.8, -0.58, -0.1), (-0.95, 0.72, -0.18))
 UL_BLAST = G(body=(8, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-14, 0), sink=0.0, rightArm=R_OPEN_LO, leftArm=L_OPEN_LO)
 UL_BAAN3 = G(body=(7, 14, -3), rl=(8, 10, 6), ll=(-16, 10, 12), look=(6, -18), rightArm=HR((0.35, -0.9, 0.1), (0.5, 0.72, -0.05)), leftArm=L_HIP)
-UL_GAZE = UL_TURN(G(body=(3, 0, 0), rl=UL_RL, ll=UL_LL, look=(-22, 0), rightArm=R_LOOSE, leftArm=L_LOOSE))
+UL_GAZE = (G(body=(3, 0, 0), rl=UL_RL, ll=UL_LL, look=(-22, 0), rightArm=R_LOOSE, leftArm=L_LOOSE))
 R_SUN0 = HR((0.35, -0.2, -0.9), (0.3, 1.55, -0.68))                # 가슴 앞으로 들어 올리는 중
 R_SUN = HR((0.05, 0.55, -0.83), (0.33, 1.85, -0.62))               # 손을 펴 해 쪽 위로 곧게 뻗음
-UL_REACH0 = UL_TURN(G(body=(4, 0, 0), rl=(6, 8, 4), ll=(-14, 8, 10), look=(-18, 0), rightArm=R_SUN0, leftArm=L_LOOSE))
-UL_REACH = UL_TURN(G(body=(6, 4, 0), rl=(8, 8, 4), ll=(-16, 8, 12), look=(-24, -4), rightArm=R_SUN, leftArm=L_LOOSE))
+UL_REACH0 = (G(body=(4, 0, 0), rl=(6, 8, 4), ll=(-14, 8, 10), look=(-18, 0), rightArm=R_SUN0, leftArm=L_LOOSE))
+UL_REACH = (G(body=(6, 4, 0), rl=(8, 8, 4), ll=(-16, 8, 12), look=(-24, -4), rightArm=R_SUN, leftArm=L_LOOSE))
 UL_DARK = G(body=(-4, 0, 0), rl=UL_RL, ll=UL_LL, look=(16, 0), rightArm=R_LOOSE, leftArm=L_LOOSE)
 R_CROSS = HR((0.2, -0.55, -0.8), (-0.18, 1.06, -0.3))              # 팔짱 (오른팔이 아래)
 L_CROSS = HL((-0.2, -0.5, -0.82), (0.2, 1.13, -0.33))
@@ -2410,15 +2403,15 @@ _ut += [(28, CONST, UL_MASK), (30, EX, UL_JOLT), (46, LIN, dict(UL_JOLT, body=(-
 for k, t in enumerate(range(49, 70, 2)): _ut.append((t, IO, UL_SHUDDER(UL_CLAW, k, 3)))
 _ut += [(71, CONST, UL_SPRAWL)]
 for k, t in enumerate(range(74, 130, 3)): _ut.append((t, IO, UL_SHUDDER(UL_SPRAWL if k % 4 < 2 else UL_SPRAWL2, k, 3)))
-_ut += [(131, CONST, UL_FRONT), (146, LIN, UL_FRONT),
-        (147, CONST, UL_WATCH), (196, LIN, dict(UL_WATCH, head=(UL_WATCH["head"][0] - 4, UL_WATCH["head"][1], 0))),
-        (197, CONST, dict(UL_BLAST, body=(-6, 0, 0))), (200, EX, UL_BLAST), (226, LIN, dict(UL_BLAST, body=(10, 0, 0))),
-        (227, CONST, UL_BAAN3), (262, LIN, dict(UL_BAAN3, body=(8, 14, -3))),
-        (263, CONST, UL_GAZE), (340, LIN, UL_GAZE),
-        (341, CONST, UL_REACH0), (358, IO, UL_REACH), (440, LIN, dict(UL_REACH, body=(7, 184, 0))),
-        (441, CONST, UL_DARK), (462, LIN, UL_DARK),
-        (463, CONST, UL_CROSSED), (486, IO, UL_SMUG), (530, LIN, UL_SMUG)]
-anim("ul_transform", 530, seq(_ut))
+_ut += [(131, CONST, UL_FRONT), (170, LIN, UL_FRONT),
+        (171, CONST, UL_WATCH), (220, LIN, dict(UL_WATCH, head=(UL_WATCH["head"][0] - 4, UL_WATCH["head"][1], 0))),
+        (221, CONST, dict(UL_BLAST, body=(-6, 0, 0))), (224, EX, UL_BLAST), (250, LIN, dict(UL_BLAST, body=(10, 0, 0))),
+        (251, CONST, UL_BAAN3), (286, LIN, dict(UL_BAAN3, body=(8, 14, -3))),
+        (287, CONST, UL_GAZE), (364, LIN, UL_GAZE),
+        (365, CONST, UL_REACH0), (382, IO, UL_REACH), (464, LIN, dict(UL_REACH, body=(7, 4, 0))),
+        (465, CONST, UL_DARK), (486, LIN, UL_DARK),
+        (487, CONST, UL_CROSSED), (510, IO, UL_SMUG), (554, LIN, UL_SMUG)]
+anim("ul_transform", 554, seq(_ut))
 
 # ── 각성 '궁극 생명' (64틱): 금빛에 싸여 웅크림 (4~18) → 22 '바-앙' 하고 가슴을 폄 → 36 날개를 활짝 펴며 두 팔을 벌림 → 56 자세 ──
 _ua = [(0, LIN, UL_STANCE), (4, IO, UL_COCOON), (18, LIN, dict(UL_COCOON, body=(-46, 0, 0))), (22, EX, UL_BAAN), (32, LIN, UL_BAAN),

@@ -104,4 +104,10 @@ public final class WorldFx {
     }
     /** 김·연기 덩어리 (반투명하게 부풀며 사라짐) */
     public static void puff(ServerWorld w, Vec3d c, double size, int life, int rgb) { send(w, c, "puff:" + v(c) + "," + n(size) + "," + life + "," + rgb + "," + w.getRandom().nextInt(100000)); }
+    /** 수정 숲: c(땅) 둘레 r0~r1 에 n 개, life 틱 */
+    public static void crystals(ServerWorld w, Vec3d c, double r0, double r1, int n, int life) { send(w, c, "crystals:" + v(c) + "," + n(r0) + "," + n(r1) + "," + n + "," + life + "," + w.getRandom().nextInt(100000)); }
+    /** 해빛 번짐 (해 쪽 먼 곳 c, 반지름 rad) */
+    public static void sunglow(ServerWorld w, Vec3d c, double rad, int life) { send(w, c, "sunglow:" + v(c) + "," + n(rad) + "," + life); }
+    /** 무지갯빛 테 */
+    public static void halo(ServerWorld w, Vec3d c, double rad, int life) { send(w, c, "halo:" + v(c) + "," + n(rad) + "," + life); }
 }

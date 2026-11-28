@@ -91,7 +91,7 @@ public class UltimateRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         // ── 날개 ──
         int[] wm = mo != null ? WING_MOTIONS.get(mo) : null;
         boolean inMotion = wm != null && age < wm[0];
-        boolean show = flagged(id) || (inMotion && age >= Math.max(0, wm[1] - 2));
+        boolean show = !Anim.inScene(id) && (flagged(id) || (inMotion && age >= Math.max(0, wm[1] - 2)));
         float want = 0f;
         if (show) {
             boolean air = !player.isOnGround();

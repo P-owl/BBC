@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** 몬스터 피격 자세: 모델 각도가 다 정해진 직후(setAngles 다음)에 덧씌운다. 플레이어는 playerAnimator 가 맡으니 뺀다 */
@@ -25,4 +26,14 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         if (entity instanceof PlayerEntity) return;
         if (model instanceof BipedEntityModel<?> b) CombatHudBridge.pose(entity, b, delta);
     }
+
+    /** 탄생 장면 · 해를 등진 컷: 시전자 몸을 거의 검게 (빛 앞 역광 실루엣). 먼저 그리는 엔티티를 기억해 두고 빛 값만 바꿈 */
+    private static int bbc$drawing = -1;
+    @Inject(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+            at = @At("HEAD"), require = 0)
+    private void bbc$remember(T entity, float yaw, float delta, MatrixStack matrices, VertexConsumerProvider vcp, int light, CallbackInfo ci) { bbc$drawing = entity.getId(); }
+
+    @ModifyVariable(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V"), argsOnly = true, ordinal = 0, require = 0)
+    private int bbc$silhouette(int light) { return bbc.client.Cutscene.silhouette(bbc$drawing) ? 0 : light; }
 }

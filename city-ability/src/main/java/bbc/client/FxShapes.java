@@ -17,7 +17,8 @@ import static bbc.client.UltimateFx.*;
  * 예전엔 서버가 블록 디스플레이 판을 수십 장 띄워 만들던 것들을 매끈한 띠·고리·가시·빛으로:
  *   slash 칼자국 (붓으로 그은 초승달 — 바깥 날이 진하고 안쪽으로 옅어짐, 흰색은 먹선 테두리) · wave 바닥 충격파 · ring 고리 · burst 파열 가시 ·
  *   flash 번쩍 · ink 먹 초승달 · swirl 흰 소용돌이 · lines 날아가는 몸 뒤 속도선 · kick 드롭킥 원뿔 ·
- *   path 혈관 같은 굵은 선 · helix 바람 나선 · beam 빛줄기 · glint 반짝 별 · bolt 번개 · sparks 사방 번개 · circle 연성진 · puff 김
+ *   path 혈관 같은 굵은 선 · helix 바람 나선 · beam 빛줄기 · glint 반짝 별 · bolt 번개 · sparks 사방 번개 · circle 연성진 · puff 김 ·
+ *   crystals 수정 숲 · sunglow 해빛 번짐 (몸이 앞을 가려 실루엣) · halo 무지갯빛 테
  */
 public final class FxShapes {
     private FxShapes() {}
@@ -47,6 +48,9 @@ public final class FxShapes {
                 case "sparks" -> new Sparks(v(a, 0), d(a, 3), i(a, 4), i(a, 5), col(a, 6));
                 case "circle" -> new Circle(v(a, 0), d(a, 3), i(a, 4), col(a, 5), i(a, 6));
                 case "puff" -> new Puff(v(a, 0), d(a, 3), i(a, 4), col(a, 5), i(a, 6));
+                case "crystals" -> new Crystals(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6), i(a, 7));
+                case "sunglow" -> new SunGlow(v(a, 0), d(a, 3), i(a, 4));
+                case "halo" -> new Halo(v(a, 0), d(a, 3), i(a, 4));
                 default -> null;
             };
             if (f != null) add(f);
@@ -445,6 +449,120 @@ public final class FxShapes {
         @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
             float x = life(), k = 1 - x;
             for (int i = 0; i < at.length; i++) disc(vc, m, at[i].add(0, x * 0.6, 0), sz[i] * (0.6 + 0.8 * x), col, 0.45f * k, 0f);
+        }
+    }
+
+    // ───────── 탄생 장면 (참고: 일출 속 실루엣 — 해를 등진 몸, 뒤로 번지는 해빛, 무지갯빛 테, 발밑 수정 숲) ─────────
+    static float[] hue(double h) {
+        h = h - Math.floor(h);
+        double r = Math.abs(h * 6 - 3) - 1, g = 2 - Math.abs(h * 6 - 2), b = 2 - Math.abs(h * 6 - 4);
+        return new float[]{(float) Math.max(0, Math.min(1, r)) * 0.6f + 0.4f, (float) Math.max(0, Math.min(1, g)) * 0.6f + 0.4f, (float) Math.max(0, Math.min(1, b)) * 0.6f + 0.4f};
+    }
+
+    /** 수정 숲: c(땅) 둘레 r0~r1 에 육각 기둥 수정이 차례로 솟음 — 반투명 하늘빛 면 + 무지갯빛이 흐르는 모서리 + 속 빛. 끝 8틱에 가라앉음 */
+    static final class Crystals extends Fx {
+        final Vec3d c; final double[][] cr;
+        Crystals(Vec3d c, double r0, double r1, int n, int life, int seed) {
+            super(life); this.c = c;
+            Random r = new Random(seed);
+            cr = new double[n][];
+            for (int i = 0; i < n; i++) {
+                double a = r.nextDouble() * Math.PI * 2, rr = r0 + (r1 - r0) * Math.sqrt(r.nextDouble());
+                double near = (rr - r0) / Math.max(1e-6, r1 - r0);
+                double h = (0.5 + r.nextDouble() * 1.9) * (1 - 0.4 * near), w = 0.07 + r.nextDouble() * 0.15;
+                double tilt = 0.1 + r.nextDouble() * 0.4;
+                cr[i] = new double[]{Math.cos(a) * rr, Math.sin(a) * rr, h, w, Math.cos(a) * tilt + (r.nextDouble() - 0.5) * 0.2, Math.sin(a) * tilt + (r.nextDouble() - 0.5) * 0.2, r.nextDouble() * 1.0, r.nextDouble(), r.nextInt(6)};
+            }
+        }
+        float g(int i) {
+            float t = age + delta;
+            float in = (float) Math.max(0, Math.min(1, (t - cr[i][8]) / 4.0));
+            float out = Math.max(0, Math.min(1, (ttl - t) / 8f));
+            return in * in * (3 - 2 * in) * out;
+        }
+        /** {밑 육각 6, 기둥 위 육각 6, 끝} */
+        Vec3d[] geo(int i, float gg) {
+            double[] q = cr[i];
+            Vec3d b = c.add(q[0], 0, q[1]);
+            Vec3d ax = new Vec3d(q[4], 1, q[5]).normalize();
+            Vec3d u = ax.crossProduct(new Vec3d(0, 0, 1)).normalize(), v = ax.crossProduct(u).normalize();
+            double h = q[2] * gg, w = q[3];
+            Vec3d[] p = new Vec3d[13];
+            for (int k = 0; k < 6; k++) {
+                double a = q[6] + Math.PI / 3 * k;
+                Vec3d d = u.multiply(Math.cos(a) * w).add(v.multiply(Math.sin(a) * w));
+                p[k] = b.add(d).subtract(ax.multiply(0.1));
+                p[k + 6] = b.add(d).add(ax.multiply(h * 0.78));
+            }
+            p[12] = b.add(ax.multiply(h));
+            return p;
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            for (int i = 0; i < cr.length; i++) {
+                float gg = g(i);
+                if (gg < 0.02f) continue;
+                Vec3d[] p = geo(i, gg);
+                for (int k = 0; k < 6; k++) {
+                    int k2 = (k + 1) % 6;
+                    float sh = 0.75f + 0.25f * (float) Math.cos(Math.PI / 3 * k + 0.6);
+                    quad(vc, m, p[k], p[k2], p[k2 + 6], p[k + 6], 0.72f * sh, 0.9f * sh, 1f * sh, 0.42f, 0.42f, 0.3f, 0.3f);
+                    quad(vc, m, p[k + 6], p[k2 + 6], p[12], p[12], 0.85f * sh, 0.96f * sh, 1f, 0.36f, 0.36f, 0.5f, 0.5f);
+                }
+            }
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            for (int i = 0; i < cr.length; i++) {
+                float gg = g(i);
+                if (gg < 0.02f) continue;
+                Vec3d[] p = geo(i, gg);
+                float[] hc = hue(cr[i][7] + t * 0.02);
+                for (int k = 0; k < 6; k += 2) {
+                    ribbon(vc, m, p[k], p[k + 6], 0.03f, hc[0], hc[1], hc[2], 0.55f * gg);
+                    ribbon(vc, m, p[k + 6], p[12], 0.03f, 1f, 1f, 1f, 0.7f * gg);
+                }
+                Vec3d mid = p[0].lerp(p[9], 0.5);
+                ribbon(vc, m, mid.lerp(p[12], -0.6), p[12], (float) cr[i][3] * 2.4f, 0.75f, 0.95f, 1f, 0.16f * gg);
+            }
+        }
+    }
+
+    /** 해빛 번짐: c(해 쪽 먼 곳)에 크게 번지는 빛 + 무지갯빛 고리 + 가로로 긴 빛줄기. 깊이 검사로 앞의 몸이 빛을 가려 실루엣이 됨 */
+    static final class SunGlow extends Fx {
+        final Vec3d c; final double rad;
+        static final float[] WARM = {1f, 0.9f, 0.7f}, ORANGE = {1f, 0.62f, 0.35f};
+        static final float[][] RB = {{1f, 0.35f, 0.35f}, {1f, 0.75f, 0.3f}, {0.6f, 1f, 0.45f}, {0.4f, 0.8f, 1f}, {0.75f, 0.5f, 1f}};
+        SunGlow(Vec3d c, double rad, int life) { super(life); this.c = c; this.rad = rad; }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            float k = (float) Math.min(Math.min(1, t / 4.0), Math.max(0, (ttl - t) / 6.0));
+            if (k <= 0.01f) return;
+            double pulse = 1 + 0.04 * Math.sin(t * 0.35);
+            disc(vc, m, c, rad * 2.2 * pulse, ORANGE, 0.22f * k, 0);
+            disc(vc, m, c, rad * pulse, WARM, 0.6f * k, 0);
+            disc(vc, m, c, rad * 0.42, WHITE, 0.9f * k, 0.3f);
+            for (int q = 0; q < RB.length; q++) cring(vc, m, c, rad * (1.35 + q * 0.06), rad * 0.035, RB[q], 0.16f * k, 0);
+            Vec3d[] b = billboard(c);   // 가로 빛줄기 (렌즈)
+            Vec3d a0 = c.subtract(b[0].multiply(rad * 7)), a1 = c.add(b[0].multiply(rad * 7));
+            Vec3d up = b[1].multiply(rad * 0.05);
+            quad(vc, m, a0, c.subtract(up), c.add(up), a0, 1f, 0.95f, 0.85f, 0, 0.55f * k, 0.55f * k, 0);
+            quad(vc, m, c.subtract(up), a1, a1, c.add(up), 1f, 0.95f, 0.85f, 0.55f * k, 0, 0, 0.55f * k);
+        }
+    }
+
+    /** 무지갯빛 테: c 둘레로 카메라를 보는 무지개 고리 여러 겹이 천천히 일렁임 (몸 뒤에 두면 실루엣 둘레가 무지갯빛) */
+    static final class Halo extends Fx {
+        final Vec3d c; final double rad;
+        Halo(Vec3d c, double rad, int life) { super(life); this.c = c; this.rad = rad; }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            float k = (float) Math.min(Math.min(1, t / 4.0), Math.max(0, (ttl - t) / 6.0));
+            if (k <= 0.01f) return;
+            for (int q = 0; q < SunGlow.RB.length; q++) {
+                double r = rad * (0.85 + q * 0.09) + Math.sin(t * 0.3 + q) * rad * 0.03;
+                cring(vc, m, c, r, rad * 0.06, SunGlow.RB[q], 0.32f * k, 0.03f * k);
+            }
+            for (int q = 0; q < 3; q++) carc(vc, m, c, rad * (1.0 + q * 0.12), rad * 0.025, t * 0.08 + q * 2.1, t * 0.08 + q * 2.1 + 1.6, WHITE, 0.45f * k);
         }
     }
 }
