@@ -289,22 +289,27 @@ public final class UltimateLife {
         // 해 쪽 먼 곳 (40칸)
         java.util.function.IntFunction<Vec3d> sunAt = k -> { double e = Math.toRadians(sunElev(sceneTime(k))); return at.add(Math.cos(e) * 40, 1.6 + Math.sin(e) * 40, 0); };
 
-        // ① 0~28 가면 속 붉은 돌 (얼굴 앞 0.5칸 — 가까운 카메라를 가리지 않게 가루 없이 작은 빛만)
+        // ①② 0~46 석가면을 쓴 채 쓰러진 몸 위로 무지갯빛 전기가 기어다님 (참고: 쓰러진 몸에 번지는 무지갯빛) — 28 에 섬광과 함께 크게 터짐
         Tasks.later(2, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM1); });
-        for (int t = 4; t < 28; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{1.22, 0.28, 0.36}), tt % 8 == 0 ? 0.3 : 0.18, 0xFF2030); }); }
-        Tasks.later(9, () -> { if (alive(p)) { WorldFx.beam(w, pt.apply(new double[]{1.22, 0.3, 0.36}), pt.apply(new double[]{1.22, 40, 0.36}), 0.1, 18, 0xFF2030); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 2f, 0.5f); } });
-        // ② 28 섬광 (보랏빛): 하늘에서 빛이 쏟아짐, 얼굴의 돌이 분홍으로 빛남
+        java.util.function.Supplier<Vec3d> onBody = () -> pt.apply(new double[]{-0.6 + rnd.nextDouble() * 1.9, 0.15 + rnd.nextDouble() * 0.3, (rnd.nextDouble() - 0.5) * 0.7});
+        for (int t = 3; t < 46; t += 2) { final int tt = t; Tasks.later(t, () -> {
+            if (!alive(p)) return;
+            int n = tt >= 28 ? 4 : 2;
+            for (int q = 0; q < n; q++) {
+                Vec3d a = onBody.get();
+                Vec3d b = a.add((rnd.nextDouble() - 0.5) * 1.6, rnd.nextDouble() * (tt >= 28 ? 1.4 : 0.7), (rnd.nextDouble() - 0.5) * 1.6);
+                WorldFx.bolt(w, a, b, 3, RAINBOW[(tt / 2 + q) % RAINBOW.length]);
+            }
+            if (tt % 4 == 1) WorldFx.sparks(w, onBody.get(), 0.6, 4, 3, RAINBOW[rnd.nextInt(RAINBOW.length)]);
+            if (tt % 6 == 3) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 0.9f, 0.6f + rnd.nextFloat() * 0.8f);
+        }); }
         Tasks.later(28, () -> {
             if (!alive(p)) return;
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.0f);
-            WorldFx.beam(w, pt.apply(new double[]{9, 26, 5}), pt.apply(new double[]{0.6, 0.3, 0}), 1.4, 22, 0xB08CFF);   // 자외선이 비스듬히 쏟아짐
-            w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 2f, 0.6f);
+            WorldFx.sparks(w, pt.apply(new double[]{0.3, 0.4, 0}), 1.6, 12, 6, 0xFFFFFF);
+            for (int q = 0; q < RAINBOW.length; q++) WorldFx.ring(w, pt.apply(new double[]{0.3, 0.15, 0}), new Vec3d(0, 1, 0), 0.4, 2.2 + q * 0.5, 0.12, 10 + q, RAINBOW[q]);
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.2f, 1.4f);
-        });
-        for (int t = 30; t < 46; t += 3) Tasks.later(t, () -> {
-            if (!alive(p)) return;
-            WorldFx.glint(w, pt.apply(new double[]{1.28, 0.64, 0.08}), 0.22, 0xFF60A0);
-            WorldFx.glint(w, pt.apply(new double[]{-0.6 - rnd.nextDouble(), 1.1 + rnd.nextDouble() * 1.2, (rnd.nextDouble() - 0.5) * 2.2}), 0.3 + rnd.nextDouble() * 0.3, rnd.nextBoolean() ? 0xE0C8FF : 0xFFFFFF);
+            se(w, p, UltimateForm.SE_RIPPLE_BIG, 1.4f, 1.0f);
         });
         // ③ 46~70 땅을 움켜쥔 손 (울부짖음 · 손등에 초록 · 금 · 분홍 빛이 번갈아 · 손가락 사이로 번개) — 카메라가 가까워 흙덩이 · 바닥 물결은 뺌
         Tasks.later(48, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM2); });

@@ -35,6 +35,7 @@ import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.MerchantEntity;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.loot.LootPool;
 import net.minecraft.loot.condition.RandomChanceLootCondition;
 import net.minecraft.loot.entry.ItemEntry;
@@ -424,6 +425,9 @@ public final class VampireJob implements JobType {
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.NAUSEA, 120, 0, false, false));
         w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, 2.0f, 0.6f);
         p.networkHandler.sendPacket(new TitleS2CPacket(Text.literal("가면이 피를 마신다").formatted(Formatting.DARK_RED)));
+        // 10틱: 가면 옆 · 위에서 뼈 가시가 튀어나와 머리를 찌름 (모델 stone_mask_spikes — custom_model_data 2) → 40틱에 들어감
+        Tasks.later(10, () -> { ItemStack h = p.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD); if (h.isOf(STONE_MASK)) h.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA, new net.minecraft.component.type.CustomModelDataComponent(2)); });
+        Tasks.later(40, () -> { ItemStack h = p.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD); if (h.isOf(STONE_MASK)) h.remove(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA); });
         for (int i = 0; i < 8; i++) {
             final int k = i;
             Tasks.later(10 + i * 2, () -> {
