@@ -189,12 +189,17 @@ public class LightBladeRender extends FeatureRenderer<AbstractClientPlayerEntity
                 glow(BLADE_L, m.leftArm, lb, grow, -GX, sweep, matrices, vcp);
             }
         }
-        boolean leg = mo != null && age < 20 && Set.of("pl_4", "pl_leg", "pl_leg_q", "pl_leg_air").contains(mo);
-        if (leg) {   // 오른 정강이: 같은 모양을 0.7배로, 토시 가운데(-1, 7.2) → 정강이(0, 8.4)
-            float[] xf = {-1f, 7.2f, 0f, 8.4f, 0.7f};
-            float[] kb = BbcClient.bend(player, "rightLeg");
-            draw(GEAR_R, m.rightLeg, kb, 6f, 1f, 0, 0, xf, light, matrices, vcp);
-            draw(BLADE_R, m.rightLeg, kb, 6f, Math.min(1f, age / 3f), GX, GY, xf, light, matrices, vcp);
+        boolean leg = mo != null && age < 26 && Set.of("pl_4", "pl_leg", "pl_leg_q", "pl_leg_air").contains(mo);
+        if (leg) {   // 발의 칼날: 두 정강이 바깥에서 팔과 같은 칼날이 0.9배로 돋음 (토시 가운데 → 정강이 가운데), 3틱에 돋고 끝 4틱에 들어감 · 빛남
+            float g = Math.min(1f, age / 3f) * Math.min(1f, (26f - age) / 4f);
+            float[] xr = {-1f, 7.2f, -0.4f, 8.2f, 0.9f}, xl = {1f, 7.2f, 0.4f, 8.2f, 0.9f};
+            float[] kr = BbcClient.bend(player, "rightLeg"), kl = BbcClient.bend(player, "leftLeg");
+            draw(GEAR_R, m.rightLeg, kr, 6f, 1f, 0, 0, xr, light, matrices, vcp);
+            draw(GEAR_L, m.leftLeg, kl, 6f, 1f, 0, 0, xl, light, matrices, vcp);
+            if (g > 0.01f) {
+                draw(BLADE_R, m.rightLeg, kr, 6f, g, GX, GY, xr, FULL, matrices, vcp);
+                draw(BLADE_L, m.leftLeg, kl, 6f, g, -GX, GY, xl, FULL, matrices, vcp);
+            }
         }
     }
 

@@ -2363,9 +2363,10 @@ anim("ul_ritual", 40, seq([(0, LIN, UL_KNEEL), (2, IO, dict(UL_KNEEL, body=(-33,
 #   250~286 '바-앙': 왼손 허리, 가슴을 내밀고 몸을 틀어 내려다봄 → 286~364 해 쪽으로 서서 올려다봄 (머리 너머 해) → 364~464 해를 향해 오른손을 펴 뻗음 →
 #   464~486 해를 등지고 고개를 숙여 치뜸 (어둠 속 눈) → 486~554 팔짱을 끼고 고개를 기울여 내려다봄 (반짝이 속 상반신)
 UL_SHUDDER = lambda base, k, a=2: dict(base, body=(base["body"][0] + (a if k % 2 else -a), base["body"][1] + (k % 3 - 1) * a * 1.5, base["body"][2]))
-UL_MASK = G(body=(-16, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(10, 0), rightArm=R_FACE, leftArm=L_FACE)
-UL_JOLT = G(body=(-4, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(-14, 0), rightArm=HR((0.6, -0.55, -0.6), (0.4, 0.95, -0.5)), leftArm=HL((-0.6, -0.55, -0.6), (-0.4, 0.95, -0.5)))
-UL_CLAW = G(body=(-46, -10, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(30, 6), sink=0.1, rightArm=HR((0.3, -0.7, -0.65), (0.3, 0.06, -0.72)), leftArm=HL((-0.4, -0.75, -0.5), (-0.4, 0.55, -0.45)))
+# 가면 · 자외선 · 할큄 (참고: 쓰러져 엎드린 채 옆으로 돌린 얼굴에 가면 → 자외선에 고개를 들며 몸을 젖힘 → 손으로 땅을 움켜쥠)
+UL_MASK = ground(dict(body=(-86, 0, 0), head=(0, 70, 0), rightArm=(-160, 0, 20, -30), leftArm=(-10, 0, -12, -10), rightLeg=(0, 0, 4, 4), leftLeg=(0, 0, -6, 10)))
+UL_JOLT = ground(dict(body=(-70, 0, 0), head=(-30, 30, 0), rightArm=(-150, 0, 30, -60), leftArm=(-40, 0, -30, -40), rightLeg=(0, 0, 4, 4), leftLeg=(0, 0, -6, 10)))
+UL_CLAW = ground(dict(body=(-80, 8, 0), head=(-10, 50, 0), rightArm=(-120, 0, 16, -40), leftArm=(-30, 0, -20, -30), rightLeg=(-10, 0, 4, 20), leftLeg=(0, 0, -6, 10)))
 # 몸 기울기(+ = 뒤로)만큼 팔다리의 '아래'도 앞으로 돌아가므로 세계 각 = 부위 각 − 몸 각 (허벅지를 땅과 나란히 = −90 + 46)
 UL_SPRAWL = ground(dict(body=(46, 8, -6), head=(-40, 14, 10),
                         rightArm=(-30, 0, 78, -24), leftArm=(80, 0, -16, -6),
@@ -2398,7 +2399,7 @@ UL_HOVER = AIR(body=(6, 0, 0), rl=(10, 8, 14), ll=(20, 8, 30), look=(14, 0), rig
 
 _ut = [(0, LIN, UL_MASK)]
 for k, t in enumerate(range(3, 27, 3)): _ut.append((t, IO, UL_SHUDDER(UL_MASK, k)))
-_ut += [(28, CONST, UL_MASK), (30, EX, UL_JOLT), (46, LIN, dict(UL_JOLT, body=(-6, 0, 0))),
+_ut += [(28, CONST, UL_MASK), (32, EX, UL_JOLT), (46, LIN, dict(UL_JOLT, body=(-68, 0, 0))),
         (47, CONST, UL_CLAW)]
 for k, t in enumerate(range(49, 70, 2)): _ut.append((t, IO, UL_SHUDDER(UL_CLAW, k, 3)))
 _ut += [(71, CONST, UL_SPRAWL)]

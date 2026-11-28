@@ -161,6 +161,7 @@ public final class UltimateLife {
         }
         if (RITUAL.containsKey(p.getUuid())) return false;
         stone.decrement(1);
+        p.getEquippedStack(EquipmentSlot.HEAD).set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA, new net.minecraft.component.type.CustomModelDataComponent(1));   // 가면 이마에 적석
         CombatMode.set(p, false);
         RITUAL.put(p.getUuid(), System.currentTimeMillis());
         Motion.play(p, "ul_ritual");
@@ -190,6 +191,8 @@ public final class UltimateLife {
 
     static void failRitual(ServerPlayerEntity p, String why) {
         if (RITUAL.remove(p.getUuid()) == null) return;
+        ItemStack hm = p.getEquippedStack(EquipmentSlot.HEAD);
+        if (hm.isOf(VampireJob.STONE_MASK)) hm.remove(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA);   // 적석이 빠짐
         PlayerData.Entry e = Jobs.entry(p);
         e.num(P + "mastery", 0);
         Jobs.dirty(p);
@@ -258,6 +261,10 @@ public final class UltimateLife {
         final long day = ow.getTimeOfDay() / 24000L * 24000L;
         ow.setWeather(12000, 0, false, false);
         Motion.play(p, "#wing:off");
+        // 적석을 끼운 석가면을 씌움 (안 쓰고 있었으면 원래 머리 아이템은 벗을 때 돌려줌). 129 섬광에 가면이 벗겨짐
+        final ItemStack prevHead = p.getEquippedStack(EquipmentSlot.HEAD).copy();
+        final boolean hadMask = prevHead.isOf(VampireJob.STONE_MASK);
+        p.equipStack(EquipmentSlot.HEAD, ajaMask());
         Motion.play(p, "ul_transform");
         CutscenePayload mus = new CutscenePayload("#music:" + BIRTH_MUSIC, p.getId(), -1);
         for (ServerPlayerEntity o : w.getPlayers()) if ((o == p || o.squaredDistanceTo(p) < 48 * 48) && ServerPlayNetworking.canSend(o, CutscenePayload.ID)) ServerPlayNetworking.send(o, mus);
@@ -284,19 +291,19 @@ public final class UltimateLife {
 
         // ① 0~28 가면 속 붉은 돌 (얼굴 앞 0.5칸 — 가까운 카메라를 가리지 않게 가루 없이 작은 빛만)
         Tasks.later(2, () -> { if (alive(p)) AjaVoice.say(p, UltimateForm.S_TRANSFORM1); });
-        for (int t = 4; t < 28; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{0.52, 1.7, 0}), tt % 8 == 0 ? 0.32 : 0.2, 0xFF2030); }); }
-        Tasks.later(9, () -> { if (alive(p)) { WorldFx.beam(w, pt.apply(new double[]{0.5, 1.7, 0}), pt.apply(new double[]{0.5, 40, 0}), 0.1, 18, 0xFF2030); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 2f, 0.5f); } });
+        for (int t = 4; t < 28; t += 4) { final int tt = t; Tasks.later(t, () -> { if (alive(p)) WorldFx.glint(w, pt.apply(new double[]{1.22, 0.28, 0.36}), tt % 8 == 0 ? 0.3 : 0.18, 0xFF2030); }); }
+        Tasks.later(9, () -> { if (alive(p)) { WorldFx.beam(w, pt.apply(new double[]{1.22, 0.3, 0.36}), pt.apply(new double[]{1.22, 40, 0.36}), 0.1, 18, 0xFF2030); w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.PLAYERS, 2f, 0.5f); } });
         // ② 28 섬광 (보랏빛): 하늘에서 빛이 쏟아짐, 얼굴의 돌이 분홍으로 빛남
         Tasks.later(28, () -> {
             if (!alive(p)) return;
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.0f);
-            WorldFx.beam(w, pt.apply(new double[]{-1.5, 40, 0}), pt.apply(new double[]{-1.5, 0, 0}), 1.2, 22, 0xB08CFF);
+            WorldFx.beam(w, pt.apply(new double[]{9, 26, 5}), pt.apply(new double[]{0.6, 0.3, 0}), 1.4, 22, 0xB08CFF);   // 자외선이 비스듬히 쏟아짐
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 2f, 0.6f);
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.2f, 1.4f);
         });
         for (int t = 30; t < 46; t += 3) Tasks.later(t, () -> {
             if (!alive(p)) return;
-            WorldFx.glint(w, pt.apply(new double[]{0.32, 1.72, 0}), 0.22, 0xFF60A0);
+            WorldFx.glint(w, pt.apply(new double[]{1.28, 0.64, 0.08}), 0.22, 0xFF60A0);
             WorldFx.glint(w, pt.apply(new double[]{-0.6 - rnd.nextDouble(), 1.1 + rnd.nextDouble() * 1.2, (rnd.nextDouble() - 0.5) * 2.2}), 0.3 + rnd.nextDouble() * 0.3, rnd.nextBoolean() ? 0xE0C8FF : 0xFFFFFF);
         });
         // ③ 46~70 땅을 움켜쥔 손 (울부짖음 · 손등에 초록 · 금 · 분홍 빛이 번갈아 · 손가락 사이로 번개) — 카메라가 가까워 흙덩이 · 바닥 물결은 뺌
@@ -305,8 +312,8 @@ public final class UltimateLife {
         int[] handCol = {0x9CFF7A, 0xFFE07A, 0xFF7AD0};
         for (int t = 50; t < 70; t += 3) { final int tt = t; Tasks.later(t, () -> {
             if (!alive(p)) return;
-            WorldFx.glint(w, pt.apply(new double[]{0.78, 0.18, 0.3}), 0.4, handCol[(tt / 3) % 3]);
-            WorldFx.sparks(w, pt.apply(new double[]{0.75, 0.2, 0.3}), 0.5, 3, 3, handCol[(tt / 3 + 1) % 3]);
+            WorldFx.glint(w, pt.apply(new double[]{1.45, 0.1, 0.33}), 0.4, handCol[(tt / 3) % 3]);
+            WorldFx.sparks(w, pt.apply(new double[]{1.42, 0.12, 0.33}), 0.5, 3, 3, handCol[(tt / 3 + 1) % 3]);
         }); }
         // ④ 70~110 주저앉아 젖혀진 몸: 몸에서 사방으로 무지갯빛 · 몸 위를 기는 번개 (빛 속에 뼈가 비치는 느낌) · 둘레 반짝이
         Tasks.later(72, () -> { if (alive(p)) { Fx.word(w, pt.apply(new double[]{-0.4, 2.3, -1.2}), Fx.Sfx.DODODO, 2.2f); se(w, p, UltimateForm.SE_RIPPLE_BIG, 1.6f, 0.7f); } });
@@ -335,6 +342,10 @@ public final class UltimateLife {
         // ⑥ 130~170 하얗게 번쩍 → 분홍 우주 속에서 눈을 뜸 (화면 분홍빛 · 별은 컷신 화면이 그림, 여기선 눈빛 + 머리 뒤 반짝이)
         Tasks.later(129, () -> {
             if (!alive(p)) return;
+            if (p.getEquippedStack(EquipmentSlot.HEAD).isOf(VampireJob.STONE_MASK)) {
+                p.equipStack(EquipmentSlot.HEAD, hadMask ? ItemStack.EMPTY : prevHead);
+                if (hadMask && !p.giveItemStack(new ItemStack(VampireJob.STONE_MASK))) p.dropItem(new ItemStack(VampireJob.STONE_MASK), false);
+            }
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.2f);
             w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BEACON_POWER_SELECT, SoundCategory.PLAYERS, 2f, 1.4f);
         });
@@ -353,7 +364,6 @@ public final class UltimateLife {
             for (ServerPlayerEntity o : w.getPlayers()) if (o.squaredDistanceTo(p) < 40 * 40) Fx.flash(o, 1.0f);
             WorldFx.sunglow(w, sunAt.apply(235), 9.0, 32);
             WorldFx.halo(w, pt.apply(new double[]{-0.5, 1.25, 0}), 1.25, 32);
-            WorldFx.crystals(w, at.add(0, 0.02, 0), 0.8, 2.6, 60, 70);
             Vec3d c = pt.apply(new double[]{-0.3, 1.1, 0});
             for (int q = 0; q < 14; q++) {
                 double a = Math.PI * (q / 13.0) - Math.PI / 2;   // 몸 뒤 반원 (위 · 양옆)
@@ -420,6 +430,13 @@ public final class UltimateLife {
     }
 
     static void se(ServerWorld w, ServerPlayerEntity p, net.minecraft.sound.SoundEvent e, float vol, float pitch) { UltimateForm.se(w, p.getPos(), e, vol, pitch); }
+
+    /** 적석을 끼운 석가면 (모델: stone_mask_aja — custom_model_data 1) */
+    static ItemStack ajaMask() {
+        ItemStack m = new ItemStack(VampireJob.STONE_MASK);
+        m.set(net.minecraft.component.DataComponentTypes.CUSTOM_MODEL_DATA, new net.minecraft.component.type.CustomModelDataComponent(1));
+        return m;
+    }
 
     /** 두 눈이 빛남 (눈 높이 h · 앞 0.27 · 좌우 0.1 — 스킨 눈 자리) */
     static void eyes(ServerWorld w, ServerPlayerEntity p, Vec3d fw, Vec3d rt, double h, double size, int rgb) {
