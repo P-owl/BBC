@@ -1,15 +1,16 @@
-"""석가면 3D 아이템 모델 — 마크 느낌 (받은 마크풍 가면 그림의 원칙: 머리 앞 · 옆 · 위를 감싸는 두툼한 덩어리, 큰 픽셀,
-따뜻한 회갈색 돌, 모서리를 계단으로 깎은 실루엣, 짙은 눈썹 띠 아래 째려보는 검은 눈, 입가의 흰 송곳니, 이마 가운데 적석 자리, 옆으로 뻗는 가시).
+"""석가면 3D 아이템 모델 — 마크 느낌. 참고 (받은 마크풍 가면 그림) 의 비율 · 배치 원칙만 (그림을 칸 그대로 옮기지 않고 새로 그림):
+  거의 정사각형인 두툼한 판 (16x16, 두께 ~2칸) · 모서리만 계단으로 깎음 · 큰 이마 (위 절반) 에 밝은 가로 판과 깨진 자국 ·
+  가운데 짙은 눈썹 띠 · 그 아래 (60% 높이) 째려보는 검은 눈 · 바로 밑 가는 흰 송곳니 둘 · 좁아지는 턱 · 회갈색 돌.
   stone_mask        보통 가면
-  stone_mask_aja    custom_model_data 1 — 이마 가운데 2x3 칸 적석 (주황 · 빨강 · 진홍)
+  stone_mask_aja    custom_model_data 1 — 이마 가운데 2x3 칸 적석 (주황 · 빨강 · 진홍, 앞으로 볼록)
   stone_mask_spikes custom_model_data 2 — 가면이 깨어날 때 양옆으로 가시가 뻗어 나옴
-좌표: 아이템 모델 0~16 (머리 1.6~14.4 정육면체, 얼굴 = 북쪽 z 작은 쪽). 앞 그림 한 칸 = 1.3칸."""
-import json, os, random
+좌표: 아이템 모델 0~16 (얼굴 = 북쪽 z 작은 쪽, 머리 앞면 z 1.6). 그림 한 칸 = 1칸."""
+import json, os
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "city-ability", "src", "main", "resources", "assets", "bbc")
-COL = {"l": (212, 205, 198), "L": (196, 188, 180), "M": (158, 146, 138), "m": (140, 130, 122), "D": (116, 98, 92),
-       "K": (26, 20, 18), "W": (238, 234, 228), "R": (204, 36, 36), "O": (222, 104, 44), "C": (168, 18, 62), "B": (150, 146, 142)}
+COL = {"l": (204, 196, 190), "L": (190, 182, 175), "M": (154, 141, 133), "D": (115, 99, 92), "K": (26, 21, 19),
+       "W": (236, 232, 226), "R": (204, 36, 36), "O": (222, 104, 44), "C": (168, 18, 62), "S": (132, 124, 118), "B": (160, 154, 148)}
 SPOT = {}
 img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
 for i, (k, c) in enumerate(COL.items()):
@@ -20,100 +21,66 @@ for i, (k, c) in enumerate(COL.items()):
 img.save(os.path.join(ROOT, "textures", "item", "stone_mask_3d.png"))
 def uv(k): u, v = SPOT[k]; return [u + 0.5, v + 0.5, u + 1.5, v + 1.5]
 def box(a, b, front, side=None):
-    side = side or ("D" if front in "KD" else "m" if front in "MmB" else "M")
+    side = side or ("D" if front in "KD" else "S")
     f = {k: {"uv": uv(side), "texture": "#m"} for k in ("south", "east", "west", "up", "down")}
     f["north"] = {"uv": uv(front), "texture": "#m"}
     return {"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": f}
 
-P = 1.3                       # 앞 그림 한 칸
-X0, YT = 8 - 5 * P, 15.0      # 10칸 폭 (1.5~14.5), 위 15.0 에서 11줄 아래로
-FRONT = [   # 앞에서 본 그림 (위 → 아래)
-    "..lLMMLL..",
-    ".LlLMMMLL.",
-    "LKDlllMMLL",
-    "LDLlllLMlL",
-    "MMLLLLMMLM",
-    "MDDDDDDDDM",
-    "DKKKMMKKKD",
-    "MDKKMMKKDM",
-    "MLWMDDMWLM",
-    ".MLWLLWLM.",
-    "..MMLLMM..",
+FRONT = [   # 앞에서 본 그림 (위 → 아래), 16칸
+    "...LLLLMMMMMM...",
+    "..LLLlLMMMMMML..",
+    ".LLLlLMMMMMMMLL.",
+    "LLLDKDLlllMMLLDL",
+    "LLlLDDMMMMMMLLDL",
+    "LLLLLDMMMMMMlLLL",
+    "MLlLLMlllllMLLLM",
+    "MMLLLMLLLLLMLlMM",
+    "MMMMMDDDDDDDMMMM",
+    "MMMMDDDDDDDDDMMM",
+    ".DDKKKMMMMKKKDD.",
+    ".DMDKKKMMKKKDMD.",
+    ".MMMMWDDDDWMMMM.",
+    ".DDMMWMMMMWMMDD.",
+    ".DDMMMMMMMMMMDD.",
+    "...MMMMMMMMMM...",
 ]
-DEPTH = [   # 0 들어감 · 1 얼굴 · 2 튀어나옴
-    "..1111111.",
-    ".11112111.",
-    "100222111 ",
-    "101222111.",
-    "1111111111",
-    "1000000001",
-    "1000110001",
-    "1100110011",
-    "1121001211",
-    ".1121121 .",
-    "..111111..",
-]
-Z = {0: 0.9, 1: 0.4, 2: -0.2}
+ZF = {"l": -0.5, "L": -0.5, "M": 0.0, "D": 0.0, "K": 0.6, "W": 0.0, "R": -0.9, "O": -0.9, "C": -0.9}
+BACK = 1.6
 def front_elems(front):
     out = []
     for r, row in enumerate(front):
-        y1 = YT - r * P; y0 = y1 - P
+        y1 = 16 - r; y0 = y1 - 1
         c = 0
-        while c < 10:
+        while c < 16:
             ch = row[c]
             if ch == ".": c += 1; continue
-            dc = DEPTH[r][c]; dp = int(dc) if dc.isdigit() else 1
             s = c
-            while c < 10 and front[r][c] == ch and (int(DEPTH[r][c]) if DEPTH[r][c].isdigit() else 1) == dp: c += 1
-            xa, xb = X0 + (10 - c) * P, X0 + (10 - s) * P   # 북쪽 면을 앞에서 보면 좌우가 뒤집힘
-            if ch == "W":   # 송곳니: 돌 칸 앞에 가는 흰 줄 (칸보다 조금 아래로)
-                out.append(box([xa, y0, Z[dp]], [xb, y1, 1.7], "M"))
-                for k in range(s, c):
-                    cx = X0 + (10 - k - 0.5) * P
-                    out.append(box([cx - 0.22, y0 - 0.35, Z[dp] - 0.15], [cx + 0.22, y1, Z[dp] + 0.3], "W", "W"))
+            while c < 16 and row[c] == ch: c += 1
+            xa, xb = 16 - c, 16 - s   # 북쪽 면을 앞에서 보면 좌우가 뒤집힘
+            if ch == "W":   # 송곳니: 돌 칸 앞에 가는 흰 줄
+                out.append(box([xa, y0, 0.0], [xb, y1, BACK], "M"))
+                cx = (xa + xb) / 2
+                out.append(box([cx - 0.2, y0 - 0.3, -0.15], [cx + 0.2, y1 + 0.1, 0.3], "W", "W"))
                 continue
-            out.append(box([xa, y0, Z[dp]], [xb, y1, 1.7], ch))
+            out.append(box([xa, y0, ZF[ch]], [xb, y1, BACK], ch))
     return out
 
-# 옆벽 · 윗벽: 머리 옆을 앞에서 절반쯤 감쌈 (큰 픽셀 얼룩)
-random.seed(5)
-SIDE = []
-for sgn in (1, -1):
-    for r in range(1, 10):
-        y1 = YT - r * P; y0 = y1 - P
-        depth_n = 5 if 2 <= r <= 8 else 3
-        for d in range(depth_n):
-            z0 = 0.4 + d * P; z1 = z0 + P
-            ch = random.choice("LLMMMmD" if d else "LMM")
-            xa, xb = (14.4, 15.4) if sgn < 0 else (0.6, 1.6)
-            SIDE.append(box([xa, y0, z0], [xb, y1, z1], ch, ch))
-for c in range(1, 9):
-    xa, xb = X0 + c * P, X0 + (c + 1) * P
-    for d in range(4 if 2 <= c <= 7 else 2):
-        z0 = 0.4 + d * P
-        ch = random.choice("lLLM")
-        SIDE.append(box([xa, 14.4, z0], [xb, 15.4, z0 + P], ch, ch))
-BASE = front_elems(FRONT) + SIDE
-
+BASE = front_elems(FRONT)
 AJA_FRONT = list(FRONT)
-AJA_FRONT[2] = "LKDlOCMMLL"; AJA_FRONT[3] = "LDLlRRLMlL"; AJA_FRONT[4] = "MMLLRCMMLM"
-AJA = front_elems(AJA_FRONT) + SIDE
-for e in AJA:   # 적석 칸은 앞으로 볼록
-    if e["faces"]["north"]["uv"] in (uv("R"), uv("O"), uv("C")): e["from"][2] = -0.6
-
+AJA_FRONT[3] = "LLLDKDLOClMMLLDL"; AJA_FRONT[4] = "LLlLDDMRRMMMLLDL"; AJA_FRONT[5] = "LLLLLDMRCMMMlLLL"
+AJA = front_elems(AJA_FRONT)
 SPIKES = []
-for y in (5.2, 8.0, 10.8):
+for y in (5.0, 8.0, 11.0):
     for sgn in (1, -1):
-        xa, xb = (15.4, 19.6) if sgn < 0 else (-3.6, 0.6)
-        ta, tb = (19.6, 21.0) if sgn < 0 else (-5.0, -3.6)
-        SPIKES += [box([xa, y, 2.0], [xb, y + 0.9, 2.9], "B", "B"), box([ta, y + 0.25, 2.2], [tb, y + 0.65, 2.7], "W", "W")]
-        SPIKES += [box([xa + (1.6 if sgn < 0 else 0), y + 1.1, 3.4], [xb - (0 if sgn < 0 else 1.6), y + 1.7, 4.0], "B", "B")]
+        xa, xb = (16.0, 20.0) if sgn < 0 else (-4.0, 0.0)
+        ta, tb = (20.0, 21.5) if sgn < 0 else (-5.5, -4.0)
+        SPIKES += [box([xa, y, 0.3], [xb, y + 1, 1.3], "B", "B"), box([ta, y + 0.3, 0.5], [tb, y + 0.7, 1.1], "W", "W")]
 
 def model(els):
     return {"textures": {"m": "bbc:item/stone_mask_3d", "particle": "bbc:item/stone_mask_3d"}, "elements": els,
             "display": {
-                "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
-                "gui": {"rotation": [20, 200, 0], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
+                "head": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
+                "gui": {"rotation": [15, 200, 0], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
                 "fixed": {"rotation": [0, 180, 0], "scale": [1, 1, 1]},
                 "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
                 "thirdperson_righthand": {"rotation": [0, 180, 0], "translation": [0, 2, 1], "scale": [0.45, 0.45, 0.45]},
