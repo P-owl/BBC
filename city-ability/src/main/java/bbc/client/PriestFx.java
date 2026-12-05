@@ -89,7 +89,7 @@ public final class PriestFx {
     }
 
     // ───────── 날아가는 흑건 (3D 모델 BlackKeyModel) ─────────
-    // 날아가며 축으로 조금 돌고, 끝에 닿으면 꽂힌 채 부르르 떨다 사라짐. 맞은 대상이 있으면(id) 그 몸에 붙어 따라감
+    // 날아가며 축으로 조금 돌고, 끝에 닿으면 꽂힌 채 부르르 떨다 사라짐. 맞은 대상이 있으면(id) 그 몸에 붙어 따라감. 타락(bkeys)도 같은 흑건 — 박혀 있는 시간만 김 (진흙으로 터질 때까지)
     static final class Keys extends Fx {
         final Vec3d o; final Vec3d[] dirs; final double range; final boolean dark; final int fly, target;
         Vec3d stickOff; float roll0;
@@ -122,8 +122,7 @@ public final class PriestFx {
             for (Vec3d d : dirs) {   // 지나간 자리의 옅은 빛줄기
                 Vec3d h = head(d, w);
                 double tl = Math.min(2.5, h.distanceTo(o));
-                if (dark) ribbon(vc, m, h.subtract(d.multiply(tl)), h.subtract(d.multiply(0.6)), 0.07f, 1f, 0.1f, 0.2f, 0.35f);
-                else ribbon(vc, m, h.subtract(d.multiply(tl)), h.subtract(d.multiply(0.6)), 0.05f, 0.9f, 0.92f, 1f, 0.3f);
+                ribbon(vc, m, h.subtract(d.multiply(tl)), h.subtract(d.multiply(0.6)), 0.05f, 0.9f, 0.92f, 1f, 0.3f);
             }
         }
         @Override void model(MatrixStack ms, VertexConsumerProvider vcp, ClientWorld w) {
@@ -145,7 +144,7 @@ public final class PriestFx {
                 float sc = 0.72f * (age > ttl - 4 ? Math.max(0.05f, (ttl - t) / 4f) : 1f);
                 ms.scale(sc, sc, sc);
                 ms.translate(0, BlackKeyModel.TIP / 16f, 0);   // 칼끝을 머리 자리에
-                BlackKeyModel.render(ms, vc, BlackKeyRender.lit(light(w, h)), dark);
+                BlackKeyModel.render(ms, vc, BlackKeyRender.lit(light(w, h)));
                 ms.pop();
             }
         }

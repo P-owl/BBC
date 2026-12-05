@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 손가락 사이에 낀 흑건 (3D 모델 BlackKeyModel). 주먹 아래로 칼날 셋이 부채꼴로 뻗음 — 날밑이 주먹에 걸리고 손잡이는 주먹 안.
  * 서버가 보내는 신호:
- *  "#hkeys:틱,자루,타락(0/1),손(0 오른 · 1 왼 · 2 양손)" — 던지기 직전 잠깐 (놓는 순간 사라지고 날아가는 흑건 이펙트로 이어짐)
+ *  "#hkeys:틱,자루,타락(0/1 — 지금은 모양 같음),손(0 오른 · 1 왼 · 2 양손)" — 던지기 직전 잠깐 (놓는 순간 사라지고 날아가는 흑건 이펙트로 이어짐)
  *  "#hkeys:hold" — 흑건 사수가 싸움 자세일 때 1초마다 (2.5초 소식 없으면 내려놓음)
  *  "#hkeys:off"
  * 3인칭 · 다른 사람 화면에서 보임 (1인칭 팔에는 안 그림)
@@ -51,11 +51,11 @@ public class BlackKeyRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         int id = player.getId();
         if (player.isInvisible() || StoneSkin.is(id)) return;
         long now = System.currentTimeMillis();
-        int n = 0, hand = 2; boolean dark = false;
+        int n = 0, hand = 2;
         long[] t = TIMED.get(id);
         if (t != null) {
             if (now > t[0]) TIMED.remove(id);
-            else { n = (int) t[1]; dark = t[2] == 1; hand = (int) t[3]; }
+            else { n = (int) t[1]; hand = (int) t[3]; }
         }
         if (n == 0) {
             Long h = HOLD.get(id);
@@ -67,12 +67,12 @@ public class BlackKeyRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         boolean slim = player.getSkinTextures().model() == SkinTextures.Model.SLIM;
         VertexConsumer vc = BlackKeyModel.buffer(vcp);
         int li = lit(light);
-        if (hand != 1) fist(ms, vc, li, m.rightArm, BbcClient.bend(player, "rightArm"), slim ? -0.5f : -1f, -1, n, dark);
-        if (hand != 0) fist(ms, vc, li, m.leftArm, BbcClient.bend(player, "leftArm"), slim ? 0.5f : 1f, 1, n, dark);
+        if (hand != 1) fist(ms, vc, li, m.rightArm, BbcClient.bend(player, "rightArm"), slim ? -0.5f : -1f, -1, n);
+        if (hand != 0) fist(ms, vc, li, m.leftArm, BbcClient.bend(player, "leftArm"), slim ? 0.5f : 1f, 1, n);
     }
 
     /** 팔 → (팔꿈치 굽힘) → 주먹 아래 → 자루마다 앞뒤로 벌려 부채꼴 */
-    private static void fist(MatrixStack ms, VertexConsumer vc, int light, ModelPart arm, float[] bend, float fx, int side, int n, boolean dark) {
+    private static void fist(MatrixStack ms, VertexConsumer vc, int light, ModelPart arm, float[] bend, float fx, int side, int n) {
         ms.push();
         arm.rotate(ms);
         if (bend != null && bend[1] != 0f) {
@@ -88,7 +88,7 @@ public class BlackKeyRender extends FeatureRenderer<AbstractClientPlayerEntity, 
             // 칼날(모델 -y)을 팔 아래(+y)로 뒤집고, 앞일수록 더 앞으로 젖힘 · 바깥으로 살짝
             ms.multiply(new Quaternionf().rotationX((float) Math.toRadians(180 - 18 - u * 26)).rotateZ((float) Math.toRadians(side * -7)));
             ms.scale(0.62f, 0.62f, 0.62f);
-            BlackKeyModel.render(ms, vc, light, dark);
+            BlackKeyModel.render(ms, vc, light);
             ms.pop();
         }
         ms.pop();
