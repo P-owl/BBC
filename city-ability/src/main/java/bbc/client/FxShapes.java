@@ -18,7 +18,7 @@ import static bbc.client.UltimateFx.*;
  *   slash 칼자국 (붓으로 그은 초승달 — 바깥 날이 진하고 안쪽으로 옅어짐, 흰색은 먹선 테두리) · wave 바닥 충격파 · ring 고리 · burst 파열 가시 ·
  *   flash 번쩍 · ink 먹 초승달 · swirl 흰 소용돌이 · lines 날아가는 몸 뒤 속도선 · kick 드롭킥 원뿔 ·
  *   path 혈관 같은 굵은 선 · helix 바람 나선 · beam 빛줄기 · glint 반짝 별 · bolt 번개 · sparks 사방 번개 · circle 연성진 · puff 김 ·
- *   crystals 수정 숲 · sunglow 해빛 번짐 (몸이 앞을 가려 실루엣) · halo 무지갯빛 테
+ *   crystals 수정 숲 · sunglow 해빛 번짐 (몸이 앞을 가려 실루엣) · halo 무지갯빛 테 · warn 보스 예고 장판 (원 · 직선 · 부채꼴)
  */
 public final class FxShapes {
     private FxShapes() {}
@@ -51,6 +51,7 @@ public final class FxShapes {
                 case "crystals" -> new Crystals(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6), i(a, 7));
                 case "sunglow" -> new SunGlow(v(a, 0), d(a, 3), i(a, 4));
                 case "halo" -> new Halo(v(a, 0), d(a, 3), i(a, 4));
+                case "warn" -> new Warn(i(a, 0), v(a, 1), d(a, 4), d(a, 5), d(a, 6), d(a, 7), i(a, 8));
                 default -> null;
             };
             if (f != null) add(f);
@@ -563,6 +564,71 @@ public final class FxShapes {
                 cring(vc, m, c, r, rad * 0.06, SunGlow.RB[q], 0.32f * k, 0.03f * k);
             }
             for (int q = 0; q < 3; q++) carc(vc, m, c, rad * (1.0 + q * 0.12), rad * 0.025, t * 0.08 + q * 2.1, t * 0.08 + q * 2.1 + 1.6, WHITE, 0.45f * k);
+        }
+    }
+
+    // ───────── 보스 예고 장판 ─────────
+    /** 땅에 붙은 빨간 판: 옅은 바탕 + 테두리, 안쪽이 life 동안 차오름 (원 = 가운데에서, 직선 = 시작점에서, 부채꼴 = 꼭짓점에서). 다 차면 2틱 하얗게 번쩍 */
+    static final class Warn extends Fx {
+        final int kind; final Vec3d c, d, s; final double a, b;
+        static final float[] RED = {1f, 0.16f, 0.1f}, HOT = {1f, 0.85f, 0.7f};
+        Warn(int kind, Vec3d c, double dx, double dz, double a, double b, int life) {
+            super(Math.max(4, life) + 3);
+            this.kind = kind; this.c = c.add(0, 0.06, 0); this.a = a; this.b = b;
+            Vec3d dd = new Vec3d(dx, 0, dz);
+            this.d = dd.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : dd.normalize();
+            this.s = new Vec3d(-this.d.z, 0, this.d.x);
+        }
+        float fill() { return Math.min(1f, (age + delta) / (ttl - 3)); }
+        boolean flashing() { return age + delta >= ttl - 3; }
+        /** 부채꼴 · 원 한 조각 (꼭짓점 o, 반지름 r, 각 a0~a1) */
+        void wedge(VertexConsumer vc, Matrix4f m, double r, double a0, double a1, float[] col, float al) {
+            Vec3d p0 = c.add(Math.cos(a0) * r, 0, Math.sin(a0) * r), p1 = c.add(Math.cos(a1) * r, 0, Math.sin(a1) * r);
+            quad(vc, m, c, p0, p1, p1, col[0], col[1], col[2], al, al, al, al);
+        }
+        void shape(VertexConsumer vc, Matrix4f m, double k, float[] col, float al) {
+            switch (kind) {
+                case 0 -> { int n = 40; for (int i = 0; i < n; i++) wedge(vc, m, a * k, Math.PI * 2 * i / n, Math.PI * 2 * (i + 1) / n, col, al); }
+                case 1 -> {
+                    Vec3d e = c.add(d.multiply(a * k)), h = s.multiply(b / 2);
+                    quad(vc, m, c.subtract(h), c.add(h), e.add(h), e.subtract(h), col[0], col[1], col[2], al, al, al, al);
+                }
+                default -> {
+                    double base = Math.atan2(d.z, d.x), half = Math.toRadians(b);
+                    int n = 24;
+                    for (int i = 0; i < n; i++) wedge(vc, m, a * k, base - half + 2 * half * i / n, base - half + 2 * half * (i + 1) / n, col, al);
+                }
+            }
+        }
+        void outline(VertexConsumer vc, Matrix4f m, float[] col, float al, double w) {
+            switch (kind) {
+                case 0 -> { int n = 48; for (int i = 0; i < n; i++) { double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n;
+                    flatLine(vc, m, c.add(Math.cos(a0) * a, 0, Math.sin(a0) * a), c.add(Math.cos(a1) * a, 0, Math.sin(a1) * a), w, col, al); } }
+                case 1 -> {
+                    Vec3d e = c.add(d.multiply(a)), h = s.multiply(b / 2);
+                    flatLine(vc, m, c.subtract(h), e.subtract(h), w, col, al); flatLine(vc, m, c.add(h), e.add(h), w, col, al);
+                    flatLine(vc, m, c.subtract(h), c.add(h), w, col, al); flatLine(vc, m, e.subtract(h), e.add(h), w, col, al);
+                }
+                default -> {
+                    double base = Math.atan2(d.z, d.x), half = Math.toRadians(b);
+                    int n = 24;
+                    for (int i = 0; i < n; i++) { double a0 = base - half + 2 * half * i / n, a1 = base - half + 2 * half * (i + 1) / n;
+                        flatLine(vc, m, c.add(Math.cos(a0) * a, 0, Math.sin(a0) * a), c.add(Math.cos(a1) * a, 0, Math.sin(a1) * a), w, col, al); }
+                    flatLine(vc, m, c, c.add(Math.cos(base - half) * a, 0, Math.sin(base - half) * a), w, col, al);
+                    flatLine(vc, m, c, c.add(Math.cos(base + half) * a, 0, Math.sin(base + half) * a), w, col, al);
+                }
+            }
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float pulse = 0.85f + 0.15f * (float) Math.sin((age + delta) * 0.9);
+            if (flashing()) { float k = 1 - (age + delta - (ttl - 3)) / 3f; shape(vc, m, 1, HOT, 0.55f * k); return; }
+            shape(vc, m, 1, RED, 0.13f * pulse);
+            shape(vc, m, fill(), RED, 0.26f);
+            outline(vc, m, RED, 0.85f * pulse, 0.08);
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            if (flashing()) return;
+            outline(vc, m, RED, 0.45f, 0.22);
         }
     }
 }

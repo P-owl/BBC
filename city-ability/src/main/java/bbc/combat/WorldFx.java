@@ -110,4 +110,8 @@ public final class WorldFx {
     public static void sunglow(ServerWorld w, Vec3d c, double rad, int life) { send(w, c, "sunglow:" + v(c) + "," + n(rad) + "," + life); }
     /** 무지갯빛 테 */
     public static void halo(ServerWorld w, Vec3d c, double rad, int life) { send(w, c, "halo:" + v(c) + "," + n(rad) + "," + life); }
+    /** 보스 예고 장판 (땅에 빨간 판이 life 틱 동안 차오르고 끝에 번쩍): kind 0 원 (a = 반지름) · 1 직선 (a = 길이, b = 폭, c 에서 dir 쪽) · 2 부채꼴 (a = 길이, b = 반각 도) */
+    public static void warn(ServerWorld w, int kind, Vec3d c, Vec3d dir, double a, double b, int life) {
+        send(w, c, "warn:" + kind + "," + v(c) + "," + n(dir.x) + "," + n(dir.z) + "," + n(a) + "," + n(b) + "," + life);
+    }
 }

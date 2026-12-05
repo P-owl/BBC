@@ -62,6 +62,7 @@ public class BbcClient implements ClientModInitializer {
         pick = key("pick", 296);  // F7 — (임시) 캐릭터 선택창
 
         if (ANIM) Anim.init();
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(bbc.boss.Bosses.PILLAR_BOSS, BossPuppets.CarrierRenderer::new);
         CombatHud.init();
         GrowthClient.init();
         Cutscene.init();
@@ -85,12 +86,17 @@ public class BbcClient implements ClientModInitializer {
             if (UltimateFx.handle(payload.entityId(), payload.motion())) return;
             if (StoneSkin.is(payload.entityId()) && !payload.motion().equals("stop")) return;   // 석상은 움직이지 않음
             var ent = ctx.client().world.getEntityById(payload.entityId());
+            if (ent instanceof bbc.boss.PillarBossEntity) {   // 보스 몸 → 같은 자리의 플레이어 꼭두각시가 모션을 틂
+                var pp = BossPuppets.get(ent);
+                if (pp != null && ANIM) Anim.play(pp, payload.motion());
+                return;
+            }
             if (ent instanceof AbstractClientPlayerEntity pl) { if (ANIM) Anim.play(pl, payload.motion()); }
             else if (ent != null) CombatHud.mobMotion(payload.entityId(), payload.motion());
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatStatePayload.ID,
                 (payload, ctx) -> ctx.client().execute(() -> combat = payload.on()));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); UltimateRender.clear(); UltimateFx.clear(); WindSight.set(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
 
         // 바닐라가 F·Q를 처리하기 전에 가로챔
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
@@ -115,6 +121,7 @@ public class BbcClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            BossPuppets.tick(client);
             if (ANIM) Anim.tick(client);
             if (client.player == null) return;
             while (toggle.wasPressed()) send(KeyPayload.TOGGLE);

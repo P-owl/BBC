@@ -130,6 +130,7 @@ public final class MobAI {
         Random r = m.getRandom();
         long now = Combat.now;
         Fighter f = Combat.of(m);
+        if (m instanceof bbc.boss.PillarBossEntity pb && pb.busy()) { b.plan.clear(); return; }   // 보스 기술 (예고 · 시전) 중엔 평타 쉼
         LivingEntity t = target(m);
         if (t == null) { if (f.guardHeld) Combat.guard(m, false); b.plan.clear(); return; }
         Fighter tf = Combat.peek(t);
@@ -149,7 +150,7 @@ public final class MobAI {
         face(m, t);
 
         // ── 각성 (보스만): 게이지가 차면 각성, 각성 중 상대가 경직이면 각성기로 마무리 ──
-        if (b.tier == Tier.BOSS) {
+        if (b.tier == Tier.BOSS && !(m instanceof bbc.boss.PillarBossEntity)) {   // 전용 보스는 각성 대신 페이즈
             if (now >= f.awakenUntil && f.awakenGauge >= Awaken.MAX) { Awaken.press(m); return; }
             if (now < f.awakenUntil && !f.ultUsed && tf != null && tf.stunned() && dist < 3.2 && now >= f.m1ReadyAt) {
                 b.plan.clear(); Awaken.press(m); b.cooldownUntil = now + 30; return;
