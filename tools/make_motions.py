@@ -2728,8 +2728,8 @@ anim("pr_ult", 40, seq([(0, LIN, PR_STANCE), (8, IO, G(body=(10, 0, 0), rl=STAND
 #   2D 는 옆에서만 보이니 몸통 비틀기(yaw)를 크게 줘 3인칭 뒤에서도 '어깨로 미는' 게 보이게 옮김. 손바닥 끝 정지 2틱으로 묵직함) ═════════
 PRB_R_FIST = HR((0.45, -0.7, 0.55), (0.3, 1.0, -0.12))          # 오른주먹 허리
 PRB_L_OPEN = HL((-0.12, -0.35, -0.93), (-0.12, 1.36, -0.62))    # 왼손바닥을 가슴 높이 앞으로 세움
-PRB_STANCE = solved(G(body=(-8, 28, 0), rl=(20, 16, 34), ll=(-26, 16, 40), look=(4, -24), sink=0.08, rightArm=PRB_R_FIST, leftArm=PRB_L_OPEN))
-anim("stance_prb", 60, seq([(0, LIN, PRB_STANCE), (30, IO, dict(body=(-9, 28, 0), leftArm=HL((-0.12, -0.38, -0.92), (-0.12, 1.34, -0.62)))), (60, IO, PRB_STANCE)]), loop=True, ret=0)
+PRB_STANCE = solved(G(body=(-4, 14, 0), rl=(10, 9, 14), ll=(-14, 7, 20), look=(2, -12), sink=0.03, rightArm=PRB_R_FIST, leftArm=PRB_L_OPEN))
+anim("stance_prb", 60, seq([(0, LIN, PRB_STANCE), (30, IO, dict(body=(-5, 14, 0), leftArm=HL((-0.12, -0.38, -0.92), (-0.12, 1.34, -0.62)))), (60, IO, PRB_STANCE)]), loop=True, ret=0)
 anim("stance_prb_arms", 40, seq([(0, LIN, dict(body=(-6, 18, 0), head=(0, -18, 0), rightArm=PRB_R_FIST, leftArm=PRB_L_OPEN)), (40, IO, dict(body=(-6, 18, 0)))]), loop=True, ret=0)
 # 타락: 같은 자세에서 두 팔을 조금 벌리고 손바닥을 아래로 — 여유 있게 내려다보는 자세
 PRF_STANCE = solved(G(body=(-2, 14, 0), rl=STAND_RL, ll=STAND_LL, look=(6, -12), rightArm=HR((0.45, -0.85, -0.2), (0.42, 0.85, -0.25)), leftArm=HL((-0.4, -0.6, -0.7), (-0.3, 1.1, -0.55))))

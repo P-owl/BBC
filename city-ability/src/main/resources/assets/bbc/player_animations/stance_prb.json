@@ -18,8 +18,8 @@
     "easing": "LINEAR",
     "turn": 0,
     "body": {
-     "pitch": -8,
-     "yaw": 28,
+     "pitch": -4,
+     "yaw": 14,
      "roll": 0
     }
    },
@@ -28,8 +28,8 @@
     "easing": "LINEAR",
     "turn": 0,
     "head": {
-     "pitch": -4,
-     "yaw": 4,
+     "pitch": -2,
+     "yaw": 2,
      "roll": 0
     }
    },
@@ -38,10 +38,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "rightLeg": {
-     "pitch": 8.8,
-     "yaw": -19.6,
-     "roll": 16,
-     "bend": 42.8
+     "pitch": 2.0,
+     "yaw": -9.8,
+     "roll": 9,
+     "bend": 22.3
     }
    },
    {
@@ -49,10 +49,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "leftLeg": {
-     "pitch": -58.1,
-     "yaw": -19.6,
-     "roll": -16,
-     "bend": 84.8
+     "pitch": -28.2,
+     "yaw": -9.8,
+     "roll": -7,
+     "bend": 40.0
     }
    },
    {
@@ -61,7 +61,7 @@
     "turn": 0,
     "body": {
      "x": 0,
-     "y": -0.117,
+     "y": 0.018,
      "z": 0.0
     }
    },
@@ -92,8 +92,8 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "body": {
-     "pitch": -9,
-     "yaw": 28,
+     "pitch": -5,
+     "yaw": 14,
      "roll": 0
     }
    },
@@ -113,8 +113,8 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "body": {
-     "pitch": -8,
-     "yaw": 28,
+     "pitch": -4,
+     "yaw": 14,
      "roll": 0
     }
    },
@@ -123,8 +123,8 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "head": {
-     "pitch": -4,
-     "yaw": 4,
+     "pitch": -2,
+     "yaw": 2,
      "roll": 0
     }
    },
@@ -133,10 +133,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "rightLeg": {
-     "pitch": 8.8,
-     "yaw": -19.6,
-     "roll": 16,
-     "bend": 42.8
+     "pitch": 2.0,
+     "yaw": -9.8,
+     "roll": 9,
+     "bend": 22.3
     }
    },
    {
@@ -144,10 +144,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "leftLeg": {
-     "pitch": -58.1,
-     "yaw": -19.6,
-     "roll": -16,
-     "bend": 84.8
+     "pitch": -28.2,
+     "yaw": -9.8,
+     "roll": -7,
+     "bend": 40.0
     }
    },
    {
@@ -156,7 +156,7 @@
     "turn": 0,
     "body": {
      "x": 0,
-     "y": -0.117,
+     "y": 0.018,
      "z": 0.0
     }
    },

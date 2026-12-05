@@ -115,7 +115,7 @@ public final class PriestJob implements JobType {
     /** 신부 · 흑건 사수 · 봉인 수녀 기술 (체술 대행자 · 타락은 BodyArts 의 카드 7장 — 각성하면 통째로 바뀜) */
     static final JobSkills.Skill[] SKILLS = {
             new JobSkills.Skill("흑건 투척", "흑건", 1, 15, 4, "흑건 세 자루를 부채꼴로 던짐 (10칸). 흡혈 계열 · 언데드에겐 신성 피해"),
-            new JobSkills.Skill("세례영창", "영창", 1, 30, 25, "서서 10카운트를 셈 — 8칸 안 흡혈 계열 · 언데드가 셀수록 아파하고 10에서 정화. 사람 · 일반 몹은 0. 맞아 경직되면 끊김"),
+            new JobSkills.Skill("세례영창", "영창", 1, 30, 25, "서서 6초 영창 (10단계) — 8칸 안 흡혈 계열 · 언데드가 셀수록 아파하고 10에서 정화. 사람 · 일반 몹은 0. 맞아 경직되면 끊김"),
             new JobSkills.Skill("성역 결계", "결계", 1, 35, 30, "6칸 결계 8초: 아군 재생 + 받는 피해 −20%, 흡혈 계열 · 언데드는 둔화 + 지속 신성 피해"),
             new JobSkills.Skill("정화의 손바닥", "정화", 1, 15, 6, "짧게 파고드는 손바닥 일격 (평타로 다시 이어짐), 내 해로운 효과를 지움"),
             new JobSkills.Skill("말뚝 박기", "말뚝", 2, 20, 8, "흑건을 모아 깊게 찔러 박음 — 긴 경직, 흡혈 계열은 5초 동안 회복 불가 (부활 부정)"),
@@ -312,23 +312,24 @@ public final class PriestJob implements JobType {
         if (Awaken.active(p)) { CHANT.put(id, 10); Motion.play(p, "pr_amen"); chantEnd(p, true); return; }   // 성령 강림: 즉시 10
         CHANT.put(id, 0);
         Motion.play(p, "pr_chant");
+        PriestSounds.voice(p, "chant1");   // 영창 대사 (카운트 대신): 첫 구절 → 3에서 둘째 구절 → 10에서 마지막 구절과 함께 정화
         float hp0 = p.getHealth();
         for (int k = 1; k <= 10; k++) {
             final int count = k;
-            Tasks.later(k * 10, () -> {
+            Tasks.later(k * 12, () -> {
                 if (!CHANT.containsKey(id)) return;
                 bbc.combat.Fighter f = Combat.peek(p);
-                if (!p.isAlive() || (f != null && f.stunned())) { CHANT.remove(id); JobSkills.bar(p, "영창이 끊겼다", Formatting.RED); Motion.play(p, "stance"); return; }
+                if (!p.isAlive() || (f != null && f.stunned())) { CHANT.remove(id); JobSkills.bar(p, "영창이 끊겼다", Formatting.RED); Motion.play(p, "stance"); PriestSounds.quiet(p); return; }
                 CHANT.put(id, count);
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 14, 2, false, false));
+                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 16, 2, false, false));
                 JobSkills.bar(p, "✝ 세례영창 " + count + " / 10", Formatting.YELLOW);
-                if (count <= 9) PriestSounds.voice(p, "count" + count);
+                if (count == 3) PriestSounds.voice(p, "chant2");
                 w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.PLAYERS, 0.6f, 0.6f + count * 0.08f);
                 WorldFx.circle(w, p.getPos().add(0, 0.05, 0), 1 + count * 0.7, 12, 0xFFE9A0, 1);
                 Hit tick = new Hit(0.4f * count, Hit.Kind.HIT, 6, 0, 0, 0, false, false).noParry();
                 for (LivingEntity t : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(8), x -> x != p && x.isAlive() && unholy(x) && bbc.job.alchemy.Targets.canHit(p, x))) {
                     Combat.hit(p, t, tick);
-                    t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 14, 1, false, true));
+                    t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 16, 1, false, true));
                 }
                 if (count == 10) { Motion.play(p, "pr_amen"); chantEnd(p, false); }
             });
@@ -349,7 +350,7 @@ public final class PriestJob implements JobType {
         }
         WorldFx.halo(w, p.getPos().add(0, 0.1, 0), 8, 24);
         WorldFx.flash(w, p.getEyePos(), 2);
-        PriestSounds.voice(p, "chant_end");
+        PriestSounds.voice(p, instant ? "chant_now" : "chant_end");
         w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BELL_USE, SoundCategory.PLAYERS, 1.4f, 0.7f);
         PlayerData.Entry e = Jobs.entry(p);
         e.addNum(P + "chants", 1);

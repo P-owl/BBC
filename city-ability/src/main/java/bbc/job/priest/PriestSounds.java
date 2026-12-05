@@ -26,23 +26,45 @@ public final class PriestSounds {
             ROCK = snd("priest_se.rock"), MUD = snd("priest_se.mud"), DARK = snd("priest_se.dark");
 
     /** 목소리 줄 (리소스팩 sounds.json 의 이벤트 이름과 같음) */
-    public static final String[] VOICES = {"count1", "count2", "count3", "count4", "count5", "count6", "count7", "count8", "count9",
-            "chant_end", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death",
-            "f_skill", "f_atk", "f_laugh", "f_awaken", "f_transform", "f_welcome", "f_kill", "f_death", "heart1", "heart2", "heart3"};
+    public static final String[] VOICES = {"chant1", "chant2", "chant_end", "chant_now", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death", "f_transform", "f_welcome", "f_awaken", "f_skill", "f_atk", "f_laugh", "heart1", "heart2", "heart3", "f_kill", "f_death"};
     private static final Map<String, SoundEvent> V = new HashMap<>();
     static { for (String k : VOICES) V.put(k, snd("priest_voice." + k)); }
+    /** 줄 길이 (틱, 팩의 가장 긴 변형 기준 — 팩을 다시 만들면 build.py 의 .lens.json 으로 갱신) */
+    private static final Map<String, Integer> LEN = new HashMap<>();
+    static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 20, "awaken", 25, "flash", 39, "slam", 39, "keys", 40, "combo", 55, "ult_start", 76, "ult_end", 26, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 41, "death", 71, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
+    /** 우선순위: 3 = 영창 · 각성 · 각성기 · 변신 · 죽음 (말하던 걸 끊고 바로), 2 = 기술 이름 · 처치 · 웃음, 1 = 잡담(평타 기합) — 다른 말 중이면 안 함 */
+    private static int prio(String k) {
+        if (k.startsWith("chant") || k.startsWith("ult") || k.startsWith("heart") || k.equals("awaken") || k.equals("f_awaken")
+                || k.startsWith("fall") || k.equals("f_transform") || k.equals("f_welcome") || k.endsWith("death")) return 3;
+        if (k.equals("combo") || k.equals("f_atk")) return 1;
+        return 2;
+    }
+    private record Talk(String key, int prio, long until) {}
+    private static final Map<UUID, Talk> TALK = new HashMap<>();
 
-    private static final Map<UUID, Long> LAST = new HashMap<>();
-    /** 목소리 (같은 사람은 0.8초에 한 번만 — 겹쳐 말하지 않게) */
+    /**
+     * 목소리 — 한 사람은 한 번에 한 줄만. 말하는 중에 더 중요한 줄(같거나 높은 우선순위)이 오면 앞 줄을 끊고 바로,
+     * 낮은 줄은 버림. (예전엔 0.8초 잠금 하나라 영창 · 각성기 대사가 앞의 기합에 막혀 통째로 안 나오는 일이 있었음)
+     */
     public static void voice(ServerPlayerEntity p, String key) {
         SoundEvent s = V.get(key);
         if (s == null) return;
         long now = p.getServerWorld().getTime();
-        Long last = LAST.get(p.getUuid());
-        if (last != null && now - last < 16) return;
-        LAST.put(p.getUuid(), now);
-        p.getServerWorld().playSound(null, p.getBlockPos(), s, SoundCategory.PLAYERS, 1.2f, 1f);
+        int pr = prio(key);
+        Talk cur = TALK.get(p.getUuid());
+        if (cur != null && now < cur.until()) {
+            if (pr < cur.prio() || pr == 1) return;
+            stop(p, cur.key());
+        }
+        TALK.put(p.getUuid(), new Talk(key, pr, now + LEN.getOrDefault(key, 30) + 2));
+        p.getServerWorld().playSound(null, p.getX(), p.getY() + 1.5, p.getZ(), s, SoundCategory.PLAYERS, 1.4f, 1f);
     }
+    /** 하던 말 끊기 (근처 사람 모두에게) */
+    private static void stop(ServerPlayerEntity p, String key) {
+        var pkt = new net.minecraft.network.packet.s2c.play.StopSoundS2CPacket(Identifier.of("bbc", "priest_voice." + key), SoundCategory.PLAYERS);
+        for (ServerPlayerEntity o : p.getServerWorld().getPlayers()) if (o.squaredDistanceTo(p) < 48 * 48) o.networkHandler.sendPacket(pkt);
+    }
+    public static void quiet(ServerPlayerEntity p) { Talk t = TALK.remove(p.getUuid()); if (t != null) stop(p, t.key()); }
     /** 가끔만 (확률) */
     public static void voiceMaybe(ServerPlayerEntity p, String key, float chance) { if (p.getRandom().nextFloat() < chance) voice(p, key); }
 
