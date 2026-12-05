@@ -246,6 +246,7 @@ public class TalentScreen extends Screen {
     /** 등급 색: {밝은, 바탕, 어두운, 글자} — 일반 = 철, 희귀 = 다이아몬드, 전설 = 금 */
     static int[] rarityCols(int r) {
         return switch (r) {
+            case 3 -> new int[]{0xFFC8F4FF, 0xFF55C8F0, 0xFF1A5A7A, 0xFF55E0FF};   // 보스
             case 2 -> new int[]{0xFFFFFFA0, 0xFFFCDB43, 0xFF9C6A10, 0xFFFFD84A};
             case 1 -> new int[]{0xFFC8FFF8, 0xFF4AEDD9, 0xFF1A7A72, 0xFF55FFFF};
             default -> new int[]{0xFFF0F0F0, 0xFFB4B4B4, 0xFF5A5A5A, 0xFFE6E6E6};
@@ -253,7 +254,7 @@ public class TalentScreen extends Screen {
     }
 
     static int groupCol(String g) {
-        return switch (g) { case "전투" -> 0xFFFF6A5A; case "생존" -> 0xFF6AE06A; case "생활" -> 0xFFF0C050; default -> 0xFFC080FF; };
+        return switch (g) { case "전투" -> 0xFFFF6A5A; case "생존" -> 0xFF6AE06A; case "생활" -> 0xFFF0C050; case "보스" -> 0xFF55E0FF; default -> 0xFFC080FF; };
     }
 
     /** 카드 틀: 바닐라 상자 모양, 등급 색 테두리 3줄 + 어두운 몸통 + 네 귀퉁이 리벳 */
@@ -294,7 +295,7 @@ public class TalentScreen extends Screen {
         Ui.tex(ctx, "card/" + id, x + 8, y + 19, 84, 52);
         if (hover && !burnHover) ctx.fill(x + 8, y + 19, x + 92, y + 71, 0x30FFFFFF);
         // 분류 · 등급
-        String gs = group, sep = " · ", rs = r == 2 ? "전설" : r == 1 ? "희귀" : "일반";
+        String gs = group, sep = " · ", rs = r == 3 ? "보스" : r == 2 ? "전설" : r == 1 ? "희귀" : "일반";
         int tw = tr.getWidth(gs + sep + rs), tx = x + CW / 2 - tw / 2;
         ctx.drawText(tr, gs, tx, y + 75, groupCol(group), true);
         ctx.drawText(tr, sep, tx + tr.getWidth(gs), y + 75, Ui.TEXT_DIM, true);

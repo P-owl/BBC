@@ -26,14 +26,14 @@ public final class Loot {
             if (!(src.getAttacker() instanceof ServerPlayerEntity p) || dead == p) return;
             Relic.onKill(p);
             if (!(dead instanceof Monster) || dead.getCommandTags().contains("bbc_dummy") || dead.getCommandTags().contains("bbc_pillar_boss")) return;
-            drop(dead, dead.getCommandTags().contains("bbc_ai_boss") ? 2 : 0);
+            drop(dead, dead.getCommandTags().contains("bbc_ai_boss") ? 2 : 0, 1 + Bonus.get(p, Bonus.Key.LOOT));
         });
     }
 
     /** luck 0 = 보통 몬스터, 2 = 숙련 몬스터 (MobAI 보스 등급) */
-    static void drop(LivingEntity dead, int luck) {
+    static void drop(LivingEntity dead, int luck, double lootMul) {
         Random r = dead.getRandom();
-        double m = 1 + luck * 1.5;
+        double m = (1 + luck * 1.5) * lootMul;
         if (r.nextFloat() < 0.12f * m) dead.dropStack(new ItemStack(BbcItems.ENHANCE_SHARD, 1 + r.nextInt(2)));
         if (r.nextFloat() < 0.03f * m) dead.dropStack(new ItemStack(BbcItems.ENHANCE_STONE));
         if (r.nextFloat() < 0.006f * m) dead.dropStack(new ItemStack(BbcItems.REFINED_STONE));

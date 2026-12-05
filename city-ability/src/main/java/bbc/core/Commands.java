@@ -73,6 +73,8 @@ public final class Commands {
                                 .executes(c -> { var p = c.getSource().getPlayerOrThrow();
                                     bbc.item.Inv.give(p, bbc.item.Loot.randomGear(p.getRandom(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "luck"))); return 1; })))
                         .then(CommandManager.literal("kit").executes(c -> { bbc.item.BbcItems.kit(c.getSource().getPlayerOrThrow()); return 1; }))
+                        .then(CommandManager.literal("bosscard").executes(c -> { bbc.grow.Growth.bossCard(c.getSource().getPlayerOrThrow(), "wind"); return 1; }))
+                        .then(CommandManager.literal("cards").executes(c -> { bbc.grow.Growth.rollCards(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("opponent")
                                 .then(CommandManager.literal("grunt").executes(c -> { bbc.combat.MobAI.spawnOpponent(c.getSource().getPlayerOrThrow(), bbc.combat.MobAI.Tier.GRUNT); return 1; }))
                                 .then(CommandManager.literal("skilled").executes(c -> { bbc.combat.MobAI.spawnOpponent(c.getSource().getPlayerOrThrow(), bbc.combat.MobAI.Tier.SKILLED); return 1; }))

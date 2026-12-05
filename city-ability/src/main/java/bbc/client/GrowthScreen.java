@@ -26,6 +26,7 @@ public class GrowthScreen extends Screen {
     private static final int W = 300, H = 212;
     private int tab = 0;
     private int selCard = 0;
+    private int cardScroll = 0, cardMaxScroll = 0;
     private int selSlot = -1;   // 기술 탭: 장착할 칸 (-1 = 첫 빈 칸)
     private final Ui.Hits hits = new Ui.Hits();
     private float sc = 1;
@@ -229,16 +230,17 @@ public class GrowthScreen extends Screen {
         JsonArray cards = GrowthClient.state.getAsJsonArray("cards");
         int lx = 8, ly = 18, lw = 150, lh = H - 26;
         Ui.inset(ctx, lx, ly, lw, lh, Ui.SLOT);
-        int y = ly + 4;
-        String[] heads = {"전설", "희귀", "일반"};
-        int[] order = {2, 1, 0};
-        int[] cols = {Ui.GOLD, Ui.AQUA, Ui.WHITE};
+        int y0 = ly + 4, y = y0 - cardScroll;
+        int top = ly + 2, bottom = ly + lh - 2;   // 이 안에 들어오는 줄만 그림 (휠로 굴림)
+        String[] heads = {"보스", "전설", "희귀", "일반"};
+        int[] order = {3, 2, 1, 0};
+        int[] cols = {0xFF55E0FF, Ui.GOLD, Ui.AQUA, Ui.WHITE};
         List<Integer> flat = new ArrayList<>();
-        for (int g = 0; g < 3; g++) {
+        for (int g = 0; g < 4; g++) {
             boolean any = false;
             for (int i = 0; i < cards.size(); i++) if (cards.get(i).getAsJsonObject().get("rarity").getAsInt() == order[g]) any = true;
             if (!any) continue;
-            ctx.drawText(tr, heads[g], lx + 4, y, Ui.GRAY, false);
+            if (y >= top && y + 9 <= bottom) ctx.drawText(tr, heads[g] + " (" + count(cards, order[g]) + ")", lx + 4, y, Ui.GRAY, false);
             y += 11;
             for (int i = 0; i < cards.size(); i++) {
                 JsonObject c = cards.get(i).getAsJsonObject();
@@ -246,14 +248,22 @@ public class GrowthScreen extends Screen {
                 boolean sel = flat.size() == selCard;
                 int fi = flat.size();
                 flat.add(i);
-                boolean hov = Ui.Hits.inside(mx, my, lx + 2, y - 1, lw - 4, 12);
-                if (sel) { ctx.fill(lx + 2, y - 2, lx + lw - 2, y + 10, 0xFF3A3A44); ctx.fill(lx + 2, y - 2, lx + 4, y + 10, Ui.TITLE); }
-                else if (hov) ctx.fill(lx + 2, y - 2, lx + lw - 2, y + 10, 0x30FFFFFF);
-                ctx.drawTextWithShadow(tr, c.get("name").getAsString(), lx + 8, y, cols[g]);
-                hits.add(lx + 2, y - 2, lw - 4, 12, () -> selCard = fi, null, null);
+                if (y - 2 >= top && y + 10 <= bottom) {
+                    boolean hov = Ui.Hits.inside(mx, my, lx + 2, y - 1, lw - 4, 12);
+                    if (sel) { ctx.fill(lx + 2, y - 2, lx + lw - 2, y + 10, 0xFF3A3A44); ctx.fill(lx + 2, y - 2, lx + 4, y + 10, Ui.TITLE); }
+                    else if (hov) ctx.fill(lx + 2, y - 2, lx + lw - 2, y + 10, 0x30FFFFFF);
+                    ctx.drawTextWithShadow(tr, c.get("name").getAsString(), lx + 8, y, cols[g]);
+                    hits.add(lx + 2, y - 2, lw - 4, 12, () -> selCard = fi, null, null);
+                }
                 y += 12;
             }
             y += 4;
+        }
+        cardMaxScroll = Math.max(0, (y + cardScroll) - y0 - (lh - 8));
+        if (cardMaxScroll > 0) {   // 스크롤 막대
+            int barH = Math.max(10, (lh - 4) * (lh - 4) / (lh - 4 + cardMaxScroll));
+            int barY = ly + 2 + (int) ((lh - 4 - barH) * (cardScroll / (float) cardMaxScroll));
+            ctx.fill(lx + lw - 4, barY, lx + lw - 2, barY + barH, 0xFF8A8A94);
         }
         if (cards.isEmpty()) {
             ctx.drawTextWithShadow(tr, "아직 카드가 없습니다", lx + 6, ly + 6, Ui.GRAY);
@@ -265,6 +275,18 @@ public class GrowthScreen extends Screen {
             TalentScreen.drawCard(ctx, tr, c, cx - TalentScreen.CW / 2, cy, false, false, 1f);
         } else TalentScreen.drawBack(ctx, cx - TalentScreen.CW / 2, cy, 1f);
         if (!GrowthClient.state.getAsJsonArray("pick").isEmpty()) pickButton(ctx, tr, cx - 60, cy + TalentScreen.CH + 6, mx, my);
+    }
+
+    private static int count(JsonArray cards, int r) {
+        int n = 0;
+        for (int i = 0; i < cards.size(); i++) if (cards.get(i).getAsJsonObject().get("rarity").getAsInt() == r) n++;
+        return n;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double h, double v) {
+        if (tab == 1 && cardMaxScroll > 0) { cardScroll = Math.max(0, Math.min(cardMaxScroll, cardScroll - (int) Math.round(v * 12))); return true; }
+        return super.mouseScrolled(mouseX, mouseY, h, v);
     }
 
     // ═════════ 기술 (장착 + 숙련) ═════════

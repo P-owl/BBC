@@ -96,8 +96,10 @@ public enum Relic {
     /** 처치 (GrowthEvents AFTER_DEATH 에서) */
     public static void onKill(ServerPlayerEntity p) {
         if (equipped(p, FANG_NECKLACE)) p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, 60, 0, false, true));
-        double heal = Bonus.get(p, Key.KILL_HEAL);
+        double heal = Bonus.get(p, Key.KILL_HEAL), st = Bonus.get(p, Key.KILL_STAMINA), aw = Bonus.get(p, Key.KILL_AWAKEN);
         if (heal > 0) p.heal((float) heal);
+        if (st > 0) bbc.job.Stamina.give(p, st);
+        if (aw > 0) bbc.combat.Awaken.add(p, aw);
     }
 
     // ═════════ T 키 ═════════

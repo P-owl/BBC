@@ -30,7 +30,7 @@ public final class Stamina {
 
     public static double max(ServerPlayerEntity p) {
         int rank = Jobs.rank(Jobs.entry(p));
-        return 150 + rank * 30 + bbc.grow.Growth.staminaBonus(p);
+        return 150 + rank * 30 + bbc.grow.Growth.staminaBonus(p) + bbc.item.Bonus.get(p, bbc.item.Bonus.Key.STAMINA_MAX);
     }
 
     public static double regenPerSecond(ServerPlayerEntity p) {

@@ -201,7 +201,7 @@ public final class GrowthNet {
         JsonArray a = new JsonArray();
         for (Talent t : l) {
             JsonObject c = new JsonObject();
-            c.addProperty("id", t.id); c.addProperty("name", t.name); c.addProperty("group", t.group); c.addProperty("rarity", t.rarity);
+            c.addProperty("id", t.id); c.addProperty("name", t.name); c.addProperty("group", t.group); c.addProperty("rarity", t.boss() ? 3 : t.rarity);
             c.addProperty("effect", t.effect); c.addProperty("cond", t.cond);
             a.add(c);
         }

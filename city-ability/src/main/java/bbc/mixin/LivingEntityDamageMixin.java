@@ -5,16 +5,27 @@ import net.minecraft.entity.damage.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** 받는 피해 감소 (장비 옵션 · 유물 · 임플란트 · 소모품) — 방어구 · 저항 계산 뒤 마지막에 곱함 */
+/** 받는 피해 감소 · 가시 반사 · 받는 회복 (장비 옵션 · 유물 · 임플란트 · 재능 카드 · 소모품) */
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityDamageMixin {
+    /** 방어구 · 저항 계산 뒤 마지막에 곱함 */
     @Inject(method = "modifyAppliedDamage", at = @At("RETURN"), cancellable = true, require = 0)
     private void bbc$taken(DamageSource source, float amount, CallbackInfoReturnable<Float> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.getWorld().isClient) return;
         float m = bbc.item.Bonus.taken(self, source);
-        if (m != 1f) cir.setReturnValue(cir.getReturnValue() * m);
+        float out = cir.getReturnValue() * m;
+        if (m != 1f) cir.setReturnValue(out);
+        bbc.item.Bonus.reflect(self, source, out);
+    }
+
+    @ModifyVariable(method = "heal", at = @At("HEAD"), argsOnly = true, require = 0)
+    private float bbc$heal(float amount) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (self.getWorld().isClient || amount <= 0) return amount;
+        return amount * bbc.item.Bonus.healMul(self);
     }
 }

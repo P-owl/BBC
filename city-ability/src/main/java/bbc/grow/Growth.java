@@ -86,6 +86,7 @@ public final class Growth {
         Race r = race(e);
         if (r == Race.HUMAN) amount *= 1.1;
         if (s == Stat.INT && r == Race.BEAST) amount *= 0.8;
+        amount *= 1 + bbc.item.Bonus.get(p, bbc.item.Bonus.Key.STAT_EXP);
         double x = exp(e, s) + amount;
         int pend = pending(e, s);
         boolean got = false;
@@ -107,6 +108,7 @@ public final class Growth {
 
     public static void gainEp(ServerPlayerEntity p, double amount, String why) {
         if (amount <= 0) return;
+        amount *= 1 + bbc.item.Bonus.get(p, bbc.item.Bonus.Key.EP_GAIN);
         PlayerData.Entry e = e(p);
         e.addNum("g.ep", amount);
         Jobs.dirty(p);
@@ -162,7 +164,7 @@ public final class Growth {
     public static void rollCards(ServerPlayerEntity p, int minRarity) {
         PlayerData.Entry e = e(p);
         List<Talent> pool = new ArrayList<>();
-        for (Talent t : Talent.values()) if (t.rarity >= minRarity && !has(e, t) && !burned(e, t) && t.ok.test(e)) pool.add(t);
+        for (Talent t : Talent.values()) if (!t.boss() && t.rarity >= minRarity && !has(e, t) && !burned(e, t) && t.ok.test(e)) pool.add(t);
         int want = race(e) == Race.HUMAN ? 4 : 3;
         List<String> got = new ArrayList<>();
         var rnd = p.getRandom();
@@ -187,6 +189,30 @@ public final class Growth {
         Jobs.dirty(p);
         p.sendMessage(Text.literal("재능 카드: " + t.name + " — " + t.effect).formatted(t.color()), false);
         apply(p);
+        bbc.item.Bonus.dirty(p);
+        GrowthNet.sync(p, 0);
+    }
+
+    /** 보스를 쓰러뜨림 → 그 보스 카드 중 아직 없는 것 하나 (다 모았으면 유물 파편) */
+    public static void bossCard(ServerPlayerEntity p, String boss) {
+        PlayerData.Entry e = e(p);
+        String[] set = Talent.BOSS_SETS.get(boss);
+        if (set == null) return;
+        List<Talent> left = new ArrayList<>();
+        for (String id : set) { Talent t = Talent.byId(id); if (t != null && !has(e, t)) left.add(t); }
+        if (left.isEmpty()) {
+            bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.RELIC_SHARD, 6));
+            p.sendMessage(Text.literal("이 보스의 카드를 모두 모았습니다 — 유물 파편 6개").formatted(Formatting.GRAY), false);
+            return;
+        }
+        Talent t = left.get(p.getRandom().nextInt(left.size()));
+        String cur = e.str("g.cards");
+        e.str("g.cards", cur.isEmpty() ? t.id : cur + "," + t.id);
+        Jobs.dirty(p);
+        p.sendMessage(Text.literal("◆ 보스 재능 카드: " + t.name + " — " + t.effect).formatted(Formatting.DARK_AQUA, Formatting.BOLD), false);
+        p.playSoundToPlayer(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundCategory.PLAYERS, 0.8f, 1.4f);
+        apply(p);
+        bbc.item.Bonus.dirty(p);
         GrowthNet.sync(p, 0);
     }
 

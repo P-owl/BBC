@@ -457,7 +457,7 @@ public final class Combat {
                 setVel(t, away(atk, t).multiply(0.3).add(0, t.getVelocity().y, 0));
                 return Result.HIT;
             }
-            if (!deal(atk, t, h.damage() * Tuning.GUARD_DAMAGE_TAKEN)) return Result.MISS;
+            if (!deal(atk, t, h.damage() * Tuning.GUARD_DAMAGE_TAKEN * (float) Math.max(0.2, 1 - bbc.item.Bonus.get(t, bbc.item.Bonus.Key.GUARD_DR)))) return Result.MISS;
             setVel(t, away(atk, t).multiply(0.15).add(0, t.getVelocity().y, 0));
             sound(t, SoundEvents.ITEM_SHIELD_BLOCK, 0.8f, 1.1f);
             if (t instanceof ServerPlayerEntity gp) bbc.grow.Growth.gainExp(gp, bbc.grow.Stat.END, 2);   // 가드로 막기 → 내구
@@ -496,6 +496,7 @@ public final class Combat {
 
         if (!deal(atk, t, dmg)) { v.comboHits--; return Result.MISS; }
         Awaken.onHit(atk, t, dmg);
+        bbc.item.Bonus.afterHit(atk, t, dmg);
         if (atk instanceof ServerPlayerEntity jp2) {                         // 직업: 피해를 줬을 때 (뱀파이어 흡혈)
             bbc.job.JobType jt2 = bbc.job.Jobs.type(bbc.job.Jobs.entry(jp2));
             if (jt2 != null) jt2.onDealt(jp2, t, dmg, FROM_M1.get());
@@ -667,7 +668,7 @@ public final class Combat {
         w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 14, 0.3, 0.3, 0.3, 0.3);
         sound(v.e, SoundEvents.ITEM_SHIELD_BLOCK, 1f, 1.8f);
         Motion.play(v.e, "parry");
-        bbc.item.Relic.onParry(v.e);
+        bbc.item.Bonus.onParry(v.e);
         Vec3d mid = c.lerp(atk.getEyePos(), 0.5);
         Fx.word(w, mid.add(0, 0.9, 0), Fx.Sfx.GAGIN, 1.1f);
         Fx.burst(w, mid, null, 1.0f);

@@ -397,6 +397,9 @@ public final class BossWind {
         String who = src.getAttacker() instanceof PlayerEntity p ? p.getName().getString() : "누군가";
         for (ServerPlayerEntity p : w.getServer().getPlayerManager().getPlayerList())
             p.sendMessage(Text.literal("🏆 " + who + " 일행이 '바람의 전사'를 쓰러뜨렸다!").formatted(Formatting.GOLD, Formatting.BOLD), false);
+        // 보스 재능 카드: 근처 40칸에서 함께 싸운 플레이어 모두
+        for (ServerPlayerEntity p : w.getPlayers(x -> x.isAlive() && !x.isSpectator() && x.squaredDistanceTo(b) < 40 * 40))
+            bbc.grow.Growth.bossCard(p, "wind");
     }
 
     /** 전리품: 바람 돌격 · 브리즈 막대 · 다이아몬드 · 에메랄드 · 황금 사과 */

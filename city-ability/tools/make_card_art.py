@@ -1,4 +1,4 @@
-"""재능 카드 그림 14장 — Deepwoken 카드처럼 '흰 종이 위 먹선으로 그린 상징 하나'를 도트로.
+"""재능 카드 그림 (처음 14장은 이 파일, 나머지는 card_symbols.py) — Deepwoken 카드처럼 '흰 종이 위 먹선으로 그린 상징 하나'를 도트로.
 (그림은 직접 만든 상징이고 Deepwoken 그림을 베끼지 않음)
 4배 크기에 거친 붓질로 그린 뒤 84x52 로 줄이고, 진하기에 따라 먹 / 회색 / 종이 세 단계로 나눠 픽셀을 딱 떨어지게.
 붓 자국 느낌: 먹 픽셀 일부를 회색으로 (마른 붓), 주변에 먹 점 몇 개.
@@ -279,17 +279,32 @@ ART = {
 
 
 def main():
+    """처음 14장(위 함수) + 2차 묶음(card_symbols.A) 을 talent_data.CARDS 순서대로 전부 그림"""
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    from talent_data import CARDS
+    from card_symbols import A, V
     os.makedirs(f'{GUI}/card', exist_ok=True)
-    sheet = Image.new('RGBA', (7 * 88, 2 * 56), (40, 40, 46, 255))
-    for i, (k, fn) in enumerate(ART.items()):
+    ids = [c[1] for c in CARDS]
+    missing = [k for k in ids if k not in ART and k not in A]
+    if missing:
+        raise SystemExit('그림 없는 카드: ' + ', '.join(missing))
+    cols = 10
+    sheet = Image.new('RGBA', (cols * 88, ((len(ids) + cols - 1) // cols) * 56), (40, 40, 46, 255))
+    for i, k in enumerate(ids):
         random.seed(k)
         p = Ink()
-        fn(p)
+        if k in ART:
+            ART[k](p)
+        else:
+            A[k](V(p))
         im = p.render()
         im.save(f'{GUI}/card/{k}.png')
-        sheet.alpha_composite(im, ((i % 7) * 88 + 2, (i // 7) * 56 + 2))
-    os.makedirs('/tmp/pv', exist_ok=True)
-    sheet.resize((sheet.width * 3, sheet.height * 3), Image.NEAREST).save('/tmp/pv/card_art.png')
+        sheet.alpha_composite(im, ((i % cols) * 88 + 2, (i // cols) * 56 + 2))
+    out = sys.argv[1] if len(sys.argv) > 1 else '/tmp/pv/card_art.png'
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).save(out)
+    print(len(ids), 'cards drawn')
 
 
 if __name__ == '__main__':

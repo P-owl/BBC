@@ -83,7 +83,7 @@ public final class Awaken {
             return;
         }
         if (f.stunned()) return; // 콤보 맞는 중엔 못 함
-        f.awakenUntil = Combat.now + DURATION;
+        f.awakenUntil = Combat.now + Math.round(DURATION * (1 + bbc.item.Bonus.get(e, bbc.item.Bonus.Key.AWAKEN_TIME)));
         f.ultUsed = false;
         f.invulnUntil = Math.max(f.invulnUntil, Combat.now + INVULN);
         if (isBoss(e)) { if (BOSS_HEAL > 0) e.heal(e.getMaxHealth() * BOSS_HEAL); }   // 보스는 조금만 (2페이즈)
