@@ -37,6 +37,8 @@ public final class JobSkills {
         default boolean softCost() { return false; }
         /** 추가 조건. null 이면 사용 가능, 아니면 이유 */
         default String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) { return null; }
+        /** 재사용 · 비용 확인보다 먼저: 이미 하고 있는 기술을 같은 칸으로 마무리할 때 등. true 면 여기서 끝 (비용 · 재사용 없음) */
+        default boolean intercept(ServerPlayerEntity p, PlayerData.Entry e, int skill) { return false; }
     }
 
     private static final Map<UUID, Map<Integer, Long>> COOLDOWN = new HashMap<>();
@@ -136,6 +138,7 @@ public final class JobSkills {
         Skill[] skills = set.skills(p, e);
         if (skill < 0 || skill >= skills.length || skills[skill] == null) return false;
         Skill s = skills[skill];
+        if (set.intercept(p, e, skill)) return false;
         if (bbc.grow.Growth.mastered(e, skill))   // 숙달: 재사용·비용 −20%
             s = new Skill(s.name(), s.shortName(), s.rank(), s.cost() * 0.8, Math.max(1, (int) Math.round(s.cooldown() * 0.8)), s.desc());
         if (Jobs.rank(e) < s.rank()) { bar(p, s.name() + " — " + Jobs.type(e).rankName(s.rank()) + "부터 쓸 수 있습니다", Formatting.RED); return false; }

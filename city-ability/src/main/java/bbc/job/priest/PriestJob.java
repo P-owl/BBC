@@ -170,6 +170,10 @@ public final class PriestJob implements JobType {
             return body ? BodyArts.list(p, e) : SKILLS;   // 기둥 속 사내처럼: 각성 중엔 카드 7장이 통째로 바뀜
         }
 
+        @Override public boolean intercept(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
+            if (BodyArts.bodyChanting(p)) { if (skill == 5) BodyArts.releaseChant(p); return true; }   // 체술 영창 중: 같은 칸 = 키리에, 다른 기술은 막음
+            return false;
+        }
         @Override public String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
             if (BodyArts.fallen(e)) return null;
             if (BodyArts.body(e)) return skill == 5 && p.isOnGround() && !Combat.inM1Chain(p) ? chantBlocked(e) : null;   // 체술: 땅에서 쓰는 세례영창만 신앙심 필요 (파생 정화의 손바닥은 아님)

@@ -458,14 +458,10 @@ public final class PriestFx2 {
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
             float t = age + delta, k = fade(t, 6, ttl, 6) * (0.65f + stage * 0.04f);
             double down = Math.min(1, t / 6.0), top = c.y + h, bot = top - h * down;   // 하늘에서 내려와 섬
-            int n = 14;
-            for (int q = 0; q < n; q++) {
-                double a = Math.PI * 2 * q / n + t * 0.02;
-                Vec3d p = new Vec3d(c.x + Math.cos(a) * rad, 0, c.z + Math.sin(a) * rad);
-                ribbon(vc, m, new Vec3d(p.x, bot, p.z), new Vec3d(p.x, top, p.z), (float) (rad * 0.5), SKY[0], SKY[1], SKY[2], 0.12f * k);
-            }
-            ribbon(vc, m, new Vec3d(c.x, bot, c.z), new Vec3d(c.x, top, c.z), (float) (rad * 1.3), ICE[0], ICE[1], ICE[2], 0.35f * k);
-            ribbon(vc, m, new Vec3d(c.x, bot, c.z), new Vec3d(c.x, top, c.z), (float) (rad * 0.45), 1f, 1f, 1f, 0.55f * k);
+            // 부드러운 원통 두 겹 (아래가 밝고 위로 갈수록 옅음 — 가장자리가 겹쳐 밝아 보여 빛기둥 느낌) + 가는 흰 심
+            cyl(vc, m, c, rad, bot, top, SKY, 0.16f * k, t);
+            cyl(vc, m, c, rad * 0.55, bot, top, ICE, 0.22f * k, -t);
+            ribbon(vc, m, new Vec3d(c.x, bot, c.z), new Vec3d(c.x, top, c.z), (float) (rad * 0.22), 1f, 1f, 1f, 0.5f * k);
             for (List<Vec3d> b : cracks) drawBolt(vc, m, b, 0.025f, SKY, 0.75f * k);
             UltimateFx.ring(vc, m, c.add(0, 0.06, 0), rad * (1.05 + 0.08 * Math.sin(t * 0.3)), 0.5, ICE, 0.7f * k);
             UltimateFx.ring(vc, m, c.add(0, 0.06, 0), rad * 1.6, 0.2, SKY, 0.35f * k);
@@ -476,6 +472,17 @@ public final class PriestFx2 {
             ribbon(vc, m, x.add(b[1].multiply(-s * 1.4)), x.add(b[1].multiply(s * 1.0)), (float) (s * 0.28), 1f, 1f, 1f, 0.85f * k);
             ribbon(vc, m, x.add(b[0].multiply(-s * 0.7)).add(b[1].multiply(s * 0.35)), x.add(b[0].multiply(s * 0.7)).add(b[1].multiply(s * 0.35)), (float) (s * 0.28), 1f, 1f, 1f, 0.85f * k);
             blob(vc, m, x, (float) (s * 1.6), ICE, 0.5f * k);
+        }
+    }
+    static void cyl(VertexConsumer vc, Matrix4f m, Vec3d c, double r, double bot, double top, float[] col, float al, float t) {
+        int n = 28;
+        for (int i = 0; i < n; i++) {
+            double a0 = Math.PI * 2 * i / n + t * 0.01, a1 = Math.PI * 2 * (i + 1) / n + t * 0.01;
+            float f0 = 0.75f + 0.25f * (float) Math.sin(a0 * 3 + t * 0.15), f1 = 0.75f + 0.25f * (float) Math.sin(a1 * 3 + t * 0.15);   // 줄무늬처럼 일렁임
+            Vec3d p0 = new Vec3d(c.x + Math.cos(a0) * r, bot, c.z + Math.sin(a0) * r), p1 = new Vec3d(c.x + Math.cos(a1) * r, bot, c.z + Math.sin(a1) * r);
+            double mid = bot + (top - bot) * 0.35;
+            quad(vc, m, p0, p1, new Vec3d(p1.x, mid, p1.z), new Vec3d(p0.x, mid, p0.z), col[0], col[1], col[2], al * f0, al * f1, al * f1, al * f0);
+            quad(vc, m, new Vec3d(p0.x, mid, p0.z), new Vec3d(p1.x, mid, p1.z), new Vec3d(p1.x, top, p1.z), new Vec3d(p0.x, top, p0.z), col[0], col[1], col[2], al * f0, al * f1, 0, 0);
         }
     }
     /** 키리에: 빛기둥이 위로 터져 오름 + 큰 섬광 + 퍼지는 고리 */

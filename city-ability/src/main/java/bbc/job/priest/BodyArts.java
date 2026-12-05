@@ -485,46 +485,92 @@ public final class BodyArts {
 
     static boolean chant(ServerPlayerEntity p) { if (PriestJob.chanting(p)) return false; PriestJob.chant(p); return true; }
 
-    // ═════════ 체술 대행자 세례영창 (참고 영상: 상대의 얼굴을 움켜쥐고 → 하늘에서 빛기둥 십자가 내려와 섬 → 영창이 이어질수록 강해짐 → '키리에') ═════════
-    // 구절 아홉 (목소리 bchant1~9, 길이만큼 한 단계). 웅크리면 그 자리에서 '키리에 엘레이손'으로 마무리 — 단계가 높을수록 크게. 맞아 경직되면 끊김
-    private record BChant(Vec3d c, int stage, long stageEnd) {}
+    // ═════════ 체술 대행자 세례영창 (참고 영상 · 컷신 prb_chant): 상대에게 내달려 얼굴을 움켜쥐고 땅에 내리꽂음 → 무릎을 꿇고 누른 채 '告げる' →
+    //   하늘에서 빛기둥이 십자와 함께 내려옴 → 영창 아홉 구절 (목소리 bchant1~9, 구절마다 강해짐) → '키리에 엘레이손' 으로 빛기둥이 위로 터짐.
+    //   영창 내내 무적. 같은 기술 칸을 다시 누르면 그 자리에서 키리에로 마무리. 흡혈 계열 · 언데드는 끝까지 눌려 있고, 사람 · 일반 몹은 4초 뒤 풀려남
+    private record BChant(Vec3d c, int stage, long stageEnd, LivingEntity target, Vec3d pin, long started) {}
     private static final java.util.Map<java.util.UUID, BChant> BCH = new java.util.HashMap<>();
     static final Hit GRAB = new Hit(1.5f, Hit.Kind.HIT, 46, 0, 0, 0, true, false).noParry();
+    static final Hit PIN = new Hit(0.5f, Hit.Kind.HIT, 46, 0, 0, 0, true, false).noParry();
+    static final int CHANT_INTRO = 82, KYRIE_AT = 1180;
     public static boolean bodyChanting(ServerPlayerEntity p) { return BCH.containsKey(p.getUuid()); }
+    /** 영창 중 같은 칸을 다시 누름 → 키리에 (PriestJob.SET.intercept) */
+    public static boolean releaseChant(ServerPlayerEntity p) {
+        BChant b = BCH.get(p.getUuid());
+        if (b == null) return false;
+        if (Combat.now() - b.started() >= CHANT_INTRO + 10) kyrie(p, b.c(), Math.max(1, b.stage()));
+        return true;
+    }
 
-    static boolean bodyChant(ServerPlayerEntity p) {
+    private static List<ServerPlayerEntity> viewers(ServerPlayerEntity p, LivingEntity t) {
+        List<ServerPlayerEntity> v = new ArrayList<>(List.of(p));
+        if (t instanceof ServerPlayerEntity sp) v.add(sp);
+        return v;
+    }
+    private static void cut(List<ServerPlayerEntity> vs, String shot, ServerPlayerEntity p, LivingEntity t) {
+        bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload(shot, p.getId(), t != null ? t.getId() : -1);
+        for (ServerPlayerEntity vw : vs) if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(vw, bbc.net.CutscenePayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(vw, pl);
+    }
+
+    static boolean bodyChant(ServerPlayerEntity p) { return startChant(p, false); }
+    /** 각성 '즉결': 같은 도입 (내달려 내리꽂음) → 빛기둥이 꽂히자마자 키리에 (4구절 위력) */
+    static boolean instantBodyChant(ServerPlayerEntity p) { return startChant(p, true); }
+
+    private static boolean startChant(ServerPlayerEntity p, boolean instant) {
         if (BCH.containsKey(p.getUuid()) || PriestJob.chanting(p)) return false;
-        Vec3d c = grabFace(p);
-        BCH.put(p.getUuid(), new BChant(c, 0, Combat.now() + 12));
-        JobSkills.bar(p, "✝ 세례영창 — 웅크리면 '키리에'로 마무리", Formatting.YELLOW);
-        Tasks.later(12, () -> { Motion.play(p, "prb_chant"); nextStage(p); });
-        Tasks.later(14, () -> chantStep(p));
-        return true;
-    }
-    /** 각성 '즉결': 움켜쥐고 빛기둥이 꽂히자마자 키리에 (4단계 위력) */
-    static boolean instantBodyChant(ServerPlayerEntity p) {
-        if (BCH.containsKey(p.getUuid())) return false;
-        Vec3d c = grabFace(p);
-        fx(p.getServerWorld(), c, "lpillar:" + v(c) + ",3.4,16,26,6");
-        Tasks.later(14, () -> kyrie(p, c, 4));
-        return true;
-    }
-    /** 앞 3.5칸 적의 얼굴을 움켜쥐어 들어 올림 → 빛기둥 자리 (없으면 앞 4칸) */
-    static Vec3d grabFace(ServerPlayerEntity p) {
-        Motion.play(p, "prb_chant_grab");
-        LivingEntity t = PriestJob.aimed(p, 3.5);
-        if (t == null) t = closest(p, 2.5);
-        Vec3d c = t != null ? ground(p, t.getPos()) : ground(p, p.getPos().add(look(p).multiply(4)));
-        if (t != null) {
-            final LivingEntity tt = t;
-            Tasks.later(3, () -> {
-                Combat.hit(p, tt, GRAB);
-                Combat.move(tt, new Vec3d(0, 0.35, 0));
-                palmFx(p.getServerWorld(), tt, 0.9, false);
-                PriestSounds.se(p, PriestSounds.PALM, 1f, 0.7f);
+        ServerWorld w = p.getServerWorld();
+        LivingEntity t = PriestJob.aimed(p, 9);
+        if (t == null) t = closest(p, 8);
+        if (t == null) { JobSkills.bar(p, "앞에 대상이 없습니다 (9칸)", Formatting.GRAY); return false; }
+        final LivingEntity tg = t;
+        Vec3d start = p.getPos(), P = tg.getPos();
+        Vec3d dir = new Vec3d(start.x - P.x, 0, start.z - P.z);
+        dir = dir.lengthSquared() < 1e-4 ? look(p).multiply(-1) : dir.normalize();
+        double h = Math.max(0.9, tg.getHeight());
+        Vec3d kneel = P.add(dir.multiply(h + 0.55));
+        if (!w.isSpaceEmpty(p, p.getBoundingBox().offset(kneel.subtract(p.getPos())))) kneel = P.add(dir.multiply(1.0));
+        final Vec3d K = kneel, D = dir;
+        float yaw = (float) Math.toDegrees(Math.atan2(D.x, -D.z)), pitch = 20;   // 상대 쪽 (-dir)
+        float tyaw = (float) Math.toDegrees(Math.atan2(D.x, -D.z)) + 180;     // 상대는 사제 반대쪽을 봄 → 누우면 머리가 사제 쪽
+        List<ServerPlayerEntity> vs = viewers(p, tg);
+        BCH.put(p.getUuid(), new BChant(P, 0, Long.MAX_VALUE, tg, P, Combat.now()));
+        Combat.invuln(p, CHANT_INTRO + 14);
+        cut(vs, "prb_chant", p, tg);
+        Motion.play(p, "stance_prb");
+        // 0~18 상대가 돌아봄 · 18~28 내달림 · 31 움켜쥐어 내리꽂음
+        for (int i = 0; i <= CHANT_INTRO; i++) {
+            final int k = i;
+            Tasks.later(i, () -> {
+                if (!BCH.containsKey(p.getUuid()) || !p.isAlive()) return;
+                Vec3d q = k < 18 ? start : k < 28 ? start.lerp(K, 1 - Math.pow(1 - (k - 18) / 10.0, 2)) : K;
+                p.networkHandler.requestTeleport(q.x, q.y, q.z, yaw, pitch);
+                p.setVelocity(0, 0, 0);
+                if (tg.isAlive()) { hold(tg, P); if (k >= 31) { tg.setYaw(tyaw); tg.setBodyYaw(tyaw); tg.setHeadYaw(tyaw); } }
+                if (k >= 19 && k <= 27 && k % 2 == 1) WorldFx.puff(w, q.add(0, 0.15, 0), 0.7, 14, 0xB8AE9C);
             });
         }
-        return c;
+        Tasks.later(18, () -> { Motion.play(p, "prb_chant_grab"); PriestSounds.se(p, PriestSounds.DARK, 0.7f, 1.6f); });
+        Tasks.later(31, () -> {
+            if (!tg.isAlive()) return;
+            Combat.hit(p, tg, GRAB);
+            Motion.play(tg, "#pin:on");
+            Vec3d head = ground(p, P.add(D.multiply(h * 0.85)));
+            fx(w, head, "stomp:" + v(head) + ",2.2,60," + seed(w));
+            WorldFx.puff(w, head.add(0, 0.2, 0), 1.4, 18, 0x9A8A7A);
+            bbc.combat.Fx.shakeAround(w, head, 12, 0.5f);
+            PriestSounds.se(p, PriestSounds.ROCK, 1.3f, 0.8f);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.0f, 0.6f);
+        });
+        Tasks.later(58, () -> { if (BCH.containsKey(p.getUuid())) Motion.play(p, "prb_chant"); });
+        Tasks.later(62, () -> { if (BCH.containsKey(p.getUuid())) PriestSounds.voice(p, "bchant0"); });
+        Tasks.later(74, () -> { if (BCH.containsKey(p.getUuid())) fx(w, P, "lpillar:" + v(P) + ",1.6,18,20,1"); });   // 푸른빛이 듦
+        Tasks.later(CHANT_INTRO, () -> {
+            if (!BCH.containsKey(p.getUuid())) return;
+            if (instant) { fx(w, P, "lpillar:" + v(P) + ",3.4,18,30,6"); Tasks.later(10, () -> kyrie(p, P, 4)); return; }
+            nextStage(p);
+            chantStep(p);
+        });
+        return true;
     }
     private static void nextStage(ServerPlayerEntity p) {
         BChant b = BCH.get(p.getUuid());
@@ -532,34 +578,44 @@ public final class BodyArts {
         int s = b.stage() + 1;
         if (s > 9) { kyrie(p, b.c(), 9); return; }
         int len = PriestSounds.len("bchant" + s);
-        BCH.put(p.getUuid(), new BChant(b.c(), s, Combat.now() + len + 4));
+        BCH.put(p.getUuid(), new BChant(b.c(), s, Combat.now() + len + 4, b.target(), b.pin(), b.started()));
         PriestSounds.voice(p, "bchant" + s);
         fx(p.getServerWorld(), b.c(), "lpillar:" + v(b.c()) + "," + n(2.2 + s * 0.28) + ",18," + (len + 14) + "," + s);
         p.getServerWorld().playSound(null, p.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_BELL_RESONATE, net.minecraft.sound.SoundCategory.PLAYERS, 0.5f, 0.7f + s * 0.06f);
-        JobSkills.bar(p, "✝ 세례영창 " + s + " / 9 — 웅크리면 '키리에'", Formatting.YELLOW);
+        JobSkills.bar(p, "✝ 세례영창 " + s + " / 9 — 같은 칸을 다시 누르면 '키리에'", Formatting.YELLOW);
     }
     private static void chantStep(ServerPlayerEntity p) {
         BChant b = BCH.get(p.getUuid());
         if (b == null) return;
-        bbc.combat.Fighter f = Combat.peek(p);
-        if (!p.isAlive() || (f != null && f.stunned())) { BCH.remove(p.getUuid()); PriestSounds.quiet(p); JobSkills.bar(p, "영창이 끊겼다", Formatting.RED); Motion.play(p, "stance"); return; }
-        if (p.isSneaking() && b.stage() >= 1) { kyrie(p, b.c(), b.stage()); return; }
+        if (!p.isAlive()) { BCH.remove(p.getUuid()); PriestSounds.quiet(p); return; }
+        Combat.invuln(p, 10);   // 영창 내내 무적
         if (Combat.now() >= b.stageEnd()) { nextStage(p); b = BCH.get(p.getUuid()); if (b == null) return; }
         int s = Math.max(1, b.stage());
         double r = 2.2 + s * 0.28;
-        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 14, 3, false, false));
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 14, 6, false, false));
+        LivingEntity tg = b.target();
+        long since = Combat.now() - b.started();
+        if (tg != null && tg.isAlive()) {
+            boolean keep = PriestJob.unholy(tg) || since < CHANT_INTRO + 80;   // 사람 · 일반 몹은 빛기둥이 서고 4초 뒤 풀림
+            if (keep) { hold(tg, b.pin()); if (since % 40 < 5) Combat.hit(p, tg, PIN); }
+            else if (b.pin() != null) { Motion.play(tg, "#pin:off"); BCH.put(p.getUuid(), new BChant(b.c(), b.stage(), b.stageEnd(), null, null, b.started())); }
+        }
         Hit tick = new Hit(0.4f + 0.2f * s, Hit.Kind.HIT, 8, 0, 0, 0, false, false).noParry();
         for (LivingEntity t : near(p, b.c().add(0, 1, 0), r + 0.5)) {
             Vec3d in = b.c().subtract(t.getPos()).multiply(0.15);
-            if (PriestJob.unholy(t)) { Combat.hit(p, t, tick); Combat.move(t, new Vec3d(in.x, 0.02, in.z)); }
+            if (PriestJob.unholy(t)) { Combat.hit(p, t, tick); if (t != tg) Combat.move(t, new Vec3d(in.x, 0.02, in.z)); }
             t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 14, PriestJob.unholy(t) ? 3 : 1, false, true));
         }
         Tasks.later(5, () -> chantStep(p));
     }
     /** 키리에 엘레이손: 빛기둥이 위로 터짐 — 흡혈 계열 · 언데드에게 단계만큼 큰 피해 (사람 · 일반 몹은 밀려날 뿐) */
     static void kyrie(ServerPlayerEntity p, Vec3d c, int stage) {
-        BCH.remove(p.getUuid());
+        BChant b = BCH.remove(p.getUuid());
         ServerWorld w = p.getServerWorld();
+        LivingEntity tg = b != null ? b.target() : null;
+        cut(viewers(p, tg), "#cutjump:" + KYRIE_AT, p, tg);   // 컷신: 키리에 장면으로
+        Combat.invuln(p, 46);
+        if (tg != null) Tasks.later(40, () -> Motion.play(tg, "#pin:off"));
         Motion.play(p, "prb_kyrie");
         PriestSounds.voice(p, "bchant_fin");
         double r = 3 + stage * 0.5;
@@ -967,13 +1023,28 @@ public final class BodyArts {
     static void awaken(ServerPlayerEntity p, PlayerData.Entry e) {
         ServerWorld w = p.getServerWorld();
         if (fallen(e)) {
-            Motion.play(p, "prf_vortex");
+            Motion.play(p, "prf_awaken");
+            Combat.invuln(p, 24);
+            Tasks.later(22, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); dim(w, p.getPos(), 20, 0x7A0012, 0.35, 16); WorldFx.ink(w, p.getPos().add(0, 1.2, 0), 8, 1.6); PriestSounds.se(p, PriestSounds.DARK, 1.3f, 0.7f); });
             WorldFx.ring(w, p.getPos().add(0, 1, 0), new Vec3d(0, 0, 1).rotateY((float) Math.toRadians(-p.getYaw())), 0.6, 1.8, 0.14, 16, 0xE0203A);
             dim(w, p.getPos(), 16, 0x5A0010, 0.35, 16);
             WorldFx.puff(w, p.getPos().add(0, 0.1, 0), 1.4, 16, 0xF0E0E8);
             PriestSounds.voice(p, "f_awaken");
             PriestSounds.se(p, PriestSounds.DARK, 1.2f, 1f);
             JobSkills.bar(p, "✝ 진흙의 축복 — 피해 ×1.25 · 기술이 바뀜", Formatting.DARK_RED);
+        } else if (body(e)) {
+            Motion.play(p, "prb_awaken");
+            Combat.invuln(p, 20);
+            Tasks.later(18, () -> {   // 진각 + 두 손바닥으로 기를 터뜨림
+                Vec3d g = ground(p, p.getPos());
+                fx(w, g, "stomp:" + v(g) + ",2.6,50," + seed(w));
+                fx(w, p.getPos(), "aura:" + p.getId() + ",1,24");
+                WorldFx.ring(w, p.getPos().add(0, 1.2, 0), new Vec3d(0, 1, 0), 0.4, 3.2, 0.14, 12, 0xFFF0D0);
+                bbc.combat.Fx.shakeAround(w, g, 10, 0.4f);
+                PriestSounds.se(p, PriestSounds.PALM_BIG, 1.2f, 0.7f);
+            });
+            PriestSounds.voice(p, "awaken");
+            JobSkills.bar(p, "✝ 성령 강림 — 피해 ×1.2 · 기술이 바뀜", Formatting.YELLOW);
         } else {
             Motion.play(p, "pr_awaken");
             WorldFx.halo(w, p.getPos().add(0, 0.1, 0), 3, 30);
@@ -1091,7 +1162,7 @@ public final class BodyArts {
         cutin(p, 0x8A0A1A, 30);
         PriestSounds.voice(p, "heart1");
         Motion.play(p, "prf_ult");
-        Combat.invuln(p, 30);
+        Combat.invuln(p, 112);   // 각성기 내내 무적
         LivingEntity aim = PriestJob.aimed(p, 16);
         Vec3d c = aim != null ? aim.getPos() : p.getPos().add(look(p).multiply(5));
         Vec3d sun = c.add(0, 14, 0);

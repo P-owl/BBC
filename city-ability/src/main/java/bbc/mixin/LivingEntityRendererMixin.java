@@ -27,6 +27,14 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity, M extend
         if (model instanceof BipedEntityModel<?> b) CombatHudBridge.pose(entity, b, delta);
     }
 
+    /** 체술 세례영창: 땅에 박힌 대상을 등을 대고 눕힘 (머리가 등 뒤쪽 = 시전자 쪽으로) */
+    @Inject(method = "setupTransforms", at = @At("TAIL"), require = 0)
+    private void bbc$pinned(T entity, MatrixStack matrices, float animationProgress, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+        if (!bbc.client.Pinned.is(entity.getId())) return;
+        matrices.translate(0, 0.22, 0);
+        matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(90));
+    }
+
     /** 탄생 장면 · 해를 등진 컷: 시전자 몸을 거의 검게 (빛 앞 역광 실루엣). 먼저 그리는 엔티티를 기억해 두고 빛 값만 바꿈 */
     private static int bbc$drawing = -1;
     @Inject(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",

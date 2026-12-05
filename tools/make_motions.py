@@ -2817,6 +2817,15 @@ anim("prb_helix", 22, seq([(0, LIN, PRB_STANCE),
      (16, LIN, dict(body=(-20, -14, 0))), (22, IO, PRB_STANCE)]))
 # 각성기 '섬광 연무' 돌진: 섬광 장타 자세를 길게
 anim("prb_rush", 30, seq([(0, LIN, PRB_STANCE), (3, OQ, PRB_LUNGE), (30, LIN, PRB_LUNGE)]))
+# 체술 각성 '성령 강림': 숨을 들이쉬며 두 손을 허리로 → 진각(발을 내리찍음)과 함께 두 손바닥을 양옆으로 내밀어 기를 터뜨림 → 천천히 거둠
+PRBA_IN = G(body=(4, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 0), rightArm=R_CHAMBER, leftArm=L_CHAMBER)
+PRBA_OUT = G(body=(-6, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(6, 0), sink=0.22, rightArm=HR((0.97, -0.1, -0.2), (1.18, 1.3, -0.25)), leftArm=HL((-0.97, -0.1, -0.2), (-1.18, 1.3, -0.25)))
+anim("prb_awaken", 40, seq([(0, LIN, PRB_STANCE), (10, IO, PRBA_IN), (16, LIN, dict(PRBA_IN, body=(6, 0, 0))), (18, EX, PRBA_OUT), (32, LIN, dict(PRBA_OUT, body=(-7, 0, 0))), (40, IO, PRB_STANCE)]))
+# 타락 각성 '진흙의 축복': 몸을 웅크려 감싸 쥐었다가 → 고개를 젖히고 두 팔을 활짝 벌려 웃음 (어깨가 들썩임)
+PRFA_CURL = G(body=(-36, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(26, 0), sink=0.25, rightArm=HR((-0.3, -0.6, -0.74), (-0.1, 1.05, -0.35)), leftArm=HL((0.3, -0.6, -0.74), (0.1, 1.0, -0.35)))
+PRFA_OPEN = G(body=(18, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-34, 0), rightArm=HR((0.95, 0.15, -0.1), (1.15, 1.55, -0.1)), leftArm=HL((-0.95, 0.15, -0.1), (-1.15, 1.55, -0.1)))
+anim("prf_awaken", 50, seq([(0, LIN, PRF_STANCE), (8, IO, PRFA_CURL), (18, LIN, dict(PRFA_CURL, body=(-40, 0, 0))), (22, EX, PRFA_OPEN),
+     (28, IO, dict(PRFA_OPEN, body=(20, 0, 0))), (32, IO, dict(PRFA_OPEN, body=(16, 0, 0))), (36, IO, dict(PRFA_OPEN, body=(20, 0, 0))), (44, LIN, PRFA_OPEN), (50, IO, PRF_STANCE)]))
 # 체술 각성기 '진각 붕권' (150틱, 참고 영상의 흐름 · 컷신 prb_ult 와 같은 틱):
 #   0~14 곧게 서서 노려봄 → 15~23 왼무릎을 높이 들어 → 24 진각 (발을 내리찍으며 깊게 주저앉음) → 33~48 낮게 숙여 내달림 →
 #   49~86 상대 가슴에 오른주먹을 붙이고 힘을 모음 → 87 허리를 비틀며 깊게 내딛어 주먹을 내지름 (붕권) → 끝까지 그 자세로 버팀 → 제자리로
@@ -2912,14 +2921,16 @@ anim("pr_chant_seal", 40, seq([(0, LIN, PR_STANCE), (5, IO, PR_CHANT_SEAL), (20,
 anim("pr_chant_seal_end", 16, seq([(0, LIN, PR_CHANT_SEAL),
      (4, EX, G(body=(-16, 0, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 0), sink=0.06, rightArm=HR((0.2, -0.2, -0.95), (0.2, 1.0, -0.85)), leftArm=PR_L_BEAD)),
      (10, LIN, dict(body=(-16, 0, 0))), (16, IO, PR_STANCE)]))
-# 체술 대행자 (참고 영상): 오른손을 뻗어 상대의 얼굴을 움켜쥠(3) → 들어 올려 붙듦 → 영창 내내 왼손바닥을 빛기둥 쪽으로 세우고 오른손은 가슴에 → 키리에: 두 팔을 하늘로
-PRB_GRAB = G(body=(-10, -8, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, 8), sink=0.06, z=0.14, rightArm=HR((0.12, 0.2, -0.97), (0.14, 1.55, -0.9)), leftArm=PRB_R_FIST if False else HL((-0.4, -0.75, -0.5), (-0.3, 0.9, -0.1)))
-PRB_LIFT = G(body=(-2, -8, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-6, 8), rightArm=HR((0.12, 0.55, -0.82), (0.14, 1.95, -0.75)), leftArm=HL((-0.4, -0.75, -0.5), (-0.3, 0.9, -0.1)))
-anim("prb_chant_grab", 16, seq([(0, LIN, PRB_STANCE), (3, EX, PRB_GRAB), (8, IO, PRB_LIFT), (16, LIN, dict(PRB_LIFT, body=(-3, -8, 0)))]))
-PRB_HOLY = G(body=(-4, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(14, 0), rightArm=HR((0.35, -0.7, -0.6), (0.06, 1.3, -0.3)), leftArm=HL((-0.1, -0.15, -0.98), (-0.08, 1.48, -0.8)))
-anim("prb_chant", 60, seq([(0, LIN, PRB_LIFT), (8, IO, PRB_HOLY), (30, IO, dict(PRB_HOLY, body=(-5, 0, 0), head=(-18, 0, 0))), (60, IO, PRB_HOLY)]), loop=True, ret=8)
+# 체술 대행자 (참고 영상 · 컷신 prb_chant 와 같은 틱): 낮게 내달림(0~10) → 오른손으로 상대의 얼굴을 움켜쥠(10) → 그대로 땅에 내리꽂으며 한쪽 무릎을 꿇음(13~16) →
+#   영창 내내 무릎을 꿇은 채 오른손은 상대의 얼굴을 누르고 왼손은 가슴 앞에 세움 (고개를 숙임) → 키리에: 일어서며 두 팔을 하늘로
+PRB_CDASH = G(body=(-32, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(26, 0), sink=0.2, z=0.15, rightArm=HR((0.2, -0.2, -0.95), (0.15, 1.15, -0.75)), leftArm=L_CHAMBER)
+PRB_GRAB = G(body=(-14, -6, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 6), sink=0.08, z=0.2, rightArm=HR((0.12, 0.25, -0.96), (0.12, 1.55, -0.9)), leftArm=L_CHAMBER)
+PRB_PIN = G(body=(-30, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(34, 0), rightArm=HR((0.12, -0.45, -0.88), (0.12, 0.3, -0.7)), leftArm=L_CHAMBER)
+PRB_PIN_PRAY = G(body=(-24, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(30, 0), rightArm=HR((0.12, -0.45, -0.88), (0.12, 0.3, -0.7)), leftArm=HL((-0.3, -0.55, -0.78), (-0.06, 1.0, -0.42)))
+anim("prb_chant_grab", 40, seq([(0, LIN, PRB_STANCE), (3, IO, PRB_CDASH), (10, OQ, PRB_GRAB), (13, LIN, PRB_GRAB), (16, EX, PRB_PIN), (40, LIN, dict(PRB_PIN, body=(-28, 0, 0)))]))
+anim("prb_chant", 60, seq([(0, LIN, PRB_PIN), (10, IO, PRB_PIN_PRAY), (30, IO, dict(PRB_PIN_PRAY, body=(-26, 0, 0), head=(-4, 0, 0))), (60, IO, PRB_PIN_PRAY)]), loop=True, ret=10)
 PRB_KYRIE = G(body=(16, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-30, 0), rightArm=HR((0.6, 0.75, -0.2), (0.7, 2.15, -0.3)), leftArm=HL((-0.6, 0.75, -0.2), (-0.7, 2.15, -0.3)))
-anim("prb_kyrie", 30, seq([(0, LIN, PRB_HOLY), (5, EX, PRB_KYRIE), (22, LIN, dict(PRB_KYRIE, body=(18, 0, 0))), (30, IO, PRB_STANCE)]))
+anim("prb_kyrie", 40, seq([(0, LIN, PRB_PIN_PRAY), (8, IO, dict(PRB_PIN_PRAY, body=(-10, 0, 0))), (12, EX, PRB_KYRIE), (32, LIN, dict(PRB_KYRIE, body=(18, 0, 0))), (40, IO, PRB_STANCE)]))
 
 
 if __name__ == "__main__":
