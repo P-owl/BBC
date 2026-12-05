@@ -983,44 +983,103 @@ public final class BodyArts {
         }
     }
 
-    static final Hit RUSH = new Hit(1.6f, Hit.Kind.HIT, 16, 0.05, 0, 8, false, false).noParry();
-    static final Hit RUSH_END = new Hit(12f, Hit.Kind.KNOCK, 30, 2.4, 0.6, 60, true, false).noParry();
-    /** 체술 각성기 '섬광 연무': 컷인 → 붉은 빛 돌진 → 장타 6연타 → 쌍장 */
-    static boolean rushUlt(ServerPlayerEntity p) {
+    static final Hit ULT_PUNCH = new Hit(18f, Hit.Kind.KNOCK, 40, 0, 0, 80, true, true).noParry();
+    static final Hit ULT_CRASH = new Hit(6f, Hit.Kind.DOWN, 40, 0, 0, 30, true, true).noParry();
+    static final int ULT_SCENE = 150;
+    /**
+     * 체술 각성기 '진각 붕권' (참고: 받은 영상 — 구도 · 이펙트 · 자세를 컷신 prb_ult · 모션 prb_ult 와 같은 틱으로):
+     * 0 노려봄 → 24 진각 (바닥이 갈라지고 먼지 고리) → 33~48 낮게 내달려 상대 코앞 → 67~86 가슴에 붙인 주먹에 힘이 모임 →
+     * 88 붕권 (흰 섬광 · 겹겹 충격 고리) → 상대가 연기를 끌며 곧게 날아가 벽(없으면 땅)에 박혀 구덩이 → 113 피를 토함 → 124 마무리 대사
+     */
+    static boolean bodyUlt(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
-        cutin(p, 0xC81828, 26);
-        PriestSounds.voice(p, "ult_start");
-        Motion.play(p, "prb_rush");
-        Combat.invuln(p, 44);
-        dash(p, 4, 12, 1.3, (t, start) -> {
-            Combat.move(p, Vec3d.ZERO);
-            WorldFx.beam(w, start.add(0, 1, 0), p.getPos().add(0, 1, 0), 0.5, 10, 0xFF2A3A);
-            if (t == null) return;
-            Vec3d hold = t.getPos();
-            String[] m = {"prb_1", "prb_2", "prb_3", "prb_1", "prb_2", "prb_4"};
-            for (int k = 0; k < m.length; k++) {
-                final int kk = k;
-                Tasks.later(1 + k * 4, () -> {
-                    if (!t.isAlive()) return;
-                    Motion.play(p, m[kk]);
-                    hold(t, hold);
-                    Combat.hit(p, t, RUSH);
-                    palmFx(w, t, 0.9 + kk * 0.08, false);
-                    PriestSounds.se(p, PriestSounds.PALM, 0.9f, 0.9f + kk * 0.05f);
-                });
-            }
-            Tasks.later(26, () -> { Motion.play(p, "prb_5"); PriestSounds.voice(p, "ult_end"); });
-            Tasks.later(32, () -> {
-                if (!t.isAlive()) return;
-                Combat.hit(p, t, RUSH_END);
-                Vec3d c = chest(t);
-                fx(w, c, "palm:" + v(c) + ",2.2,10,15742010");
-                WorldFx.flash(w, c, 2.4);
-                WorldFx.ring(w, c, look(p), 0.5, 3.0, 0.2, 10, 0xFFFFFF);
-                dim(w, c, 8, 0xFFFFFF, 0.35, 18);
-                PriestSounds.se(p, PriestSounds.PALM_BIG, 1.4f, 0.75f);
+        LivingEntity t = PriestJob.aimed(p, 10);
+        if (t == null) t = closest(p, 9);
+        if (t == null) { JobSkills.bar(p, "앞에 대상이 없습니다 (10칸)", Formatting.GRAY); return false; }
+        final LivingEntity tg = t;
+        Motion.play(p, "prb_ult");
+        Combat.invuln(p, ULT_SCENE);
+        Combat.afterSkill(p, ULT_SCENE - 8);
+        Awaken.extend(p, ULT_SCENE);
+        List<ServerPlayerEntity> viewers = new ArrayList<>(List.of(p));
+        if (tg instanceof ServerPlayerEntity sp) viewers.add(sp);
+        bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload("prb_ult", p.getId(), tg.getId());
+        for (ServerPlayerEntity vw : viewers) if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(vw, bbc.net.CutscenePayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(vw, pl);
+        Tasks.later(2, () -> PriestSounds.voice(p, "ult_start"));
+        Vec3d fw = look(p), start = p.getPos();
+        float yaw = p.getYaw(), pitch = p.getPitch();
+        double dist = Math.max(4, Math.min(7, Math.sqrt(tg.squaredDistanceTo(p))));
+        Vec3d want = start.add(fw.multiply(dist));
+        Vec3d hold = w.isSpaceEmpty(tg, tg.getBoundingBox().offset(want.subtract(tg.getPos()))) ? want : tg.getPos();
+        double stopAt = Math.max(0, hold.subtract(start).dotProduct(fw) - 1.1);
+        double[] reached = {0};
+        Vec3d[] flight = {hold};
+        boolean[] landed = {false};
+        for (int i = 0; i < ULT_SCENE - 6; i++) {
+            final int k = i;
+            Tasks.later(i, () -> {
+                if (!p.isAlive()) return;
+                // 상대: 붕권 전까지 제자리, 뒤로는 날아간 자리에 붙듦
+                if (tg.isAlive() && (k < 88 || landed[0])) hold(tg, flight[0]);
+                // 시전자: 33~48 낮게 내달림
+                double a = k < 33 ? 0 : k < 48 ? stopAt * (1 - Math.pow(1 - (k - 33) / 15.0, 2)) : stopAt;
+                if (a > reached[0]) {
+                    Vec3d q = start.add(fw.multiply(a));
+                    if (w.isSpaceEmpty(p, p.getBoundingBox().offset(q.subtract(p.getPos())))) reached[0] = a;
+                }
+                Vec3d q = start.add(fw.multiply(reached[0]));
+                p.networkHandler.requestTeleport(q.x, q.y, q.z, yaw, pitch);
+                p.setVelocity(0, 0, 0);
+                if (k >= 34 && k <= 48 && k % 2 == 0) WorldFx.puff(w, q.add(0, 0.15, 0), 0.7, 14, 0xB8AE9C);
             });
+        }
+        // 24 진각
+        Tasks.later(24, () -> {
+            Vec3d g = ground(p, p.getPos());
+            fx(w, g, "stomp:" + v(g) + ",3.2,60," + seed(w));
+            bbc.combat.Fx.shakeAround(w, g, 14, 0.5f);
+            PriestSounds.se(p, PriestSounds.ROCK, 1.4f, 0.7f);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.0f, 0.5f);
         });
+        Tasks.later(34, () -> PriestSounds.se(p, PriestSounds.DARK, 0.8f, 1.6f));
+        // 67~86 주먹에 힘이 모임
+        Tasks.later(67, () -> { fx(w, p.getPos(), "fistglow:" + p.getId() + ",21"); PriestSounds.se(p, PriestSounds.KEY, 0.6f, 0.5f); });
+        // 88 붕권
+        Tasks.later(88, () -> {
+            if (!tg.isAlive()) return;
+            Combat.hit(p, tg, ULT_PUNCH);
+            Vec3d c = chest(tg);
+            fx(w, c, "impact:" + v(c) + "," + n(fw.x) + ",0," + n(fw.z) + ",1.2");
+            palmFx(w, tg, 2.0, false);
+            bbc.combat.Fx.shakeAround(w, c, 16, 0.9f);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.6f, 0.6f);
+            PriestSounds.se(p, PriestSounds.ROCK, 1.2f, 0.9f);
+            WorldFx.puff(w, c, 1.6, 18, 0x404048);
+        });
+        // 89~ 곧게 날아감 (한 틱 1.1칸, 14칸까지) → 막히면 벽에, 끝까지 가면 땅에 박힘
+        for (int i = 0; i < 13; i++) {
+            final int k = i;
+            Tasks.later(89 + i, () -> {
+                if (landed[0] || !tg.isAlive()) return;
+                Vec3d next = flight[0].add(fw.multiply(1.1)).add(0, k < 6 ? 0.08 : -0.06, 0);
+                boolean blocked = !w.isSpaceEmpty(tg, tg.getBoundingBox().offset(next.subtract(tg.getPos())));
+                if (!blocked) { flight[0] = next; hold(tg, next); WorldFx.puff(w, chest(tg), 1.0, 22, 0x3A3A40); }
+                if (blocked || k == 12) {
+                    landed[0] = true;
+                    Vec3d hit = blocked ? flight[0].add(0, tg.getHeight() * 0.55, 0).add(fw.multiply(tg.getWidth() / 2 + 0.25)) : ground(p, flight[0]);
+                    Vec3d nrm = blocked ? fw.multiply(-1) : new Vec3d(0, 1, 0);
+                    fx(w, hit, "crater:" + v(hit) + "," + n(nrm.x) + "," + n(nrm.y) + "," + n(nrm.z) + ",2.2,300," + seed(w));
+                    { Vec3d rg = ground(p, flight[0]); fx(w, rg, "rocks:" + v(rg) + ",10,1.2,90," + seed(w)); }
+                    WorldFx.puff(w, hit, 2.2, 30, 0x8A8478);
+                    Combat.hit(p, tg, ULT_CRASH);
+                    bbc.combat.Fx.shakeAround(w, hit, 16, 0.7f);
+                    PriestSounds.se(p, PriestSounds.ROCK, 1.6f, 0.6f);
+                }
+            });
+        }
+        // 113 피를 토함 · 124 마무리 대사
+        Tasks.later(113, () -> { if (tg.isAlive()) blood(w, tg.getEyePos().add(fw.multiply(-0.3)), 0.8, 14); });
+        Tasks.later(124, () -> PriestSounds.voice(p, "ult_end"));
         return true;
     }
 

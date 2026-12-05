@@ -2817,6 +2817,19 @@ anim("prb_helix", 22, seq([(0, LIN, PRB_STANCE),
      (16, LIN, dict(body=(-20, -14, 0))), (22, IO, PRB_STANCE)]))
 # 각성기 '섬광 연무' 돌진: 섬광 장타 자세를 길게
 anim("prb_rush", 30, seq([(0, LIN, PRB_STANCE), (3, OQ, PRB_LUNGE), (30, LIN, PRB_LUNGE)]))
+# 체술 각성기 '진각 붕권' (150틱, 참고 영상의 흐름 · 컷신 prb_ult 와 같은 틱):
+#   0~14 곧게 서서 노려봄 → 15~23 왼무릎을 높이 들어 → 24 진각 (발을 내리찍으며 깊게 주저앉음) → 33~48 낮게 숙여 내달림 →
+#   49~86 상대 가슴에 오른주먹을 붙이고 힘을 모음 → 87 허리를 비틀며 깊게 내딛어 주먹을 내지름 (붕권) → 끝까지 그 자세로 버팀 → 제자리로
+PRBU_READY = G(body=(-2, 6, 0), rl=STAND_RL, ll=STAND_LL, look=(4, -6), rightArm=R_CHAMBER, leftArm=L_CHAMBER)
+PRBU_KNEE = dict(G(body=(4, 10, 0), rl=STAND_RL, ll=STAND_LL, look=(10, -8), rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.4, -0.85), (-0.2, 1.25, -0.5))), leftLeg=(-108, -6, -6, 122))
+PRBU_STOMP = G(body=(-8, 16, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, -12), sink=0.28, rightArm=R_CHAMBER, leftArm=HL((-0.25, -0.35, -0.9), (-0.2, 1.15, -0.6)))
+PRBU_DASH = G(body=(-34, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(28, 0), sink=0.22, z=0.15, rightArm=R_CHAMBER, leftArm=HL((-0.2, -0.3, -0.93), (-0.15, 1.0, -0.65)))
+PRBU_PRESS = G(body=(-6, -10, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(8, 10), sink=0.1, rightArm=HR((0.25, -0.5, -0.83), (0.12, 1.3, -0.55)), leftArm=HL((-0.3, -0.55, -0.78), (-0.05, 1.2, -0.42)))
+PRBU_STRIKE = G(body=(-14, -34, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, 30), sink=0.24, z=0.18, rightArm=HR((0.08, 0.05, -1.0), (0.1, 1.36, -0.98)), leftArm=HL((-0.45, -0.7, 0.55), (-0.32, 1.0, 0.05)))
+anim("prb_ult", 150, seq([(0, LIN, PRB_STANCE), (6, IO, PRBU_READY), (14, LIN, dict(PRBU_READY, body=(-2, 8, 0))),
+     (20, IO, PRBU_KNEE), (23, LIN, PRBU_KNEE), (24, EX, PRBU_STOMP), (32, LIN, PRBU_STOMP),
+     (35, IO, PRBU_DASH), (48, LIN, PRBU_DASH), (52, IO, PRBU_PRESS), (70, LIN, dict(PRBU_PRESS, body=(-7, -12, 0))), (86, LIN, dict(PRBU_PRESS, body=(-6, -6, 0))),
+     (88, EX, PRBU_STRIKE), (140, LIN, dict(PRBU_STRIKE, body=(-12, -34, 0))), (150, IO, PRB_STANCE)]))
 
 # ── 타락 기술 ──
 PRF_PUSH = G(body=(-16, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, 0), sink=0.2, z=0.2,

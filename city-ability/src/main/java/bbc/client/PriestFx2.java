@@ -43,6 +43,10 @@ public final class PriestFx2 {
             case "eclipse" -> new Eclipse(v(a, 0), d(a, 3), i(a, 4));
             case "lpillar" -> new LPillar(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6));
             case "lburst" -> new LBurst(v(a, 0), d(a, 3));
+            case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
+            case "fistglow" -> new FistGlow(i(a, 0), i(a, 1));
+            case "impact" -> new Impact(v(a, 0), v(a, 3), d(a, 6));
+            case "crater" -> new Crater(v(a, 0), v(a, 3), d(a, 6), i(a, 7), i(a, 8));
             default -> null;
         };
     }
@@ -485,6 +489,135 @@ public final class PriestFx2 {
             ribbon(vc, m, c, c.add(0, up, 0), (float) (wd * 0.7), 1f, 1f, 1f, 0.85f * k);
             UltimateFx.ring(vc, m, c.add(0, 0.08, 0), rad * (1 + t * 0.35), 0.8, ICE, 0.8f * k);
             if (t < 8) blob(vc, m, c.add(0, 1.2, 0), (float) (rad * (1.5 + t * 0.4)), WHT, 0.95f * (1 - t / 8));
+        }
+    }
+
+
+    // ───────── 체술 각성기 '진각 붕권' (참고 영상) ─────────
+    /** 진각: 발밑에서 사방으로 갈라지는 금 + 퍼지는 먼지 고리 + 빠른 흰 충격 고리 */
+    static final class Stomp extends Fx {
+        final Vec3d c; final double rad; final List<List<Vec3d>> cracks = new ArrayList<>(); final double[] dust;
+        Stomp(Vec3d c, double rad, int life, int seed) {
+            super(Math.max(20, life)); this.c = c.add(0, 0.03, 0); this.rad = rad;
+            Random q = new Random(seed);
+            for (int k = 0; k < 11; k++) {
+                double a = Math.PI * 2 * k / 11 + q.nextDouble() * 0.4, len = rad * (0.55 + q.nextDouble() * 0.55);
+                List<Vec3d> pts = new ArrayList<>();
+                Vec3d p = this.c; pts.add(p);
+                for (int s = 1; s <= 6; s++) { double aa = a + (q.nextDouble() - 0.5) * 0.5; p = this.c.add(Math.cos(aa) * len * s / 6, 0, Math.sin(aa) * len * s / 6); pts.add(p); }
+                cracks.add(pts);
+            }
+            dust = new double[16];
+            for (int k = 0; k < dust.length; k++) dust[k] = q.nextDouble() * Math.PI * 2;
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = fade(t, 0.5f, ttl, ttl * 0.35f), g = Math.min(1, t / 3f);
+            for (List<Vec3d> cr : cracks) {
+                int n = Math.max(2, (int) (cr.size() * g));
+                for (int i = 0; i + 1 < n; i++) FxShapes.flatLine(vc, m, cr.get(i), cr.get(i + 1), 0.11 * (1 - i / 7.0), new float[]{0.12f, 0.11f, 0.1f}, 0.9f * k);
+            }
+            double dr = rad * (0.3 + 1.1 * (1 - Math.pow(1 - Math.min(1, t / 14.0), 2)));
+            for (double a : dust) {
+                Vec3d p = c.add(Math.cos(a) * dr, 0.25 + Math.min(1, t / 10.0) * 0.35, Math.sin(a) * dr);
+                disc(vc, m, p, 0.45 + t * 0.03, new float[]{0.72f, 0.66f, 0.56f}, 0.5f * fade(t, 1, ttl, ttl * 0.6f), 0f);
+            }
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            if (t < 7) UltimateFx.ring(vc, m, c.add(0, 0.05, 0), rad * (0.3 + t * 0.35), 0.25, WHT, 0.8f * (1 - t / 7));
+        }
+    }
+    /** 주먹에 힘이 모임: 사방에서 빛줄기가 주먹으로 빨려 들어가고 가운데가 점점 밝아짐 */
+    static final class FistGlow extends Fx {
+        final int id; final double[][] rays = new double[14][];
+        FistGlow(int id, int life) { super(Math.max(6, life)); this.id = id; for (int k = 0; k < rays.length; k++) rays[k] = new double[]{R.nextGaussian(), R.nextGaussian() * 0.6, R.nextGaussian(), R.nextDouble()}; }
+        Vec3d fist(Entity e) {
+            double yr = Math.toRadians(e.getYaw());
+            Vec3d f = new Vec3d(-Math.sin(yr), 0, Math.cos(yr)), r = new Vec3d(-Math.cos(yr), 0, -Math.sin(yr));
+            return e.getLerpedPos(delta).add(f.multiply(0.62)).add(r.multiply(0.16)).add(0, 1.28, 0);
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null) return;
+            float t = age + delta, k = fade(t, 2, ttl, 2), grow = Math.min(1, t / ttl);
+            Vec3d c = fist(e);
+            for (double[] r : rays) {
+                double ph = (t * 0.09 + r[3]) % 1.0, d0 = 1.4 * (1 - ph), d1 = Math.max(0.05, d0 - 0.45);
+                Vec3d dir = new Vec3d(r[0], r[1], r[2]).normalize();
+                streak(vc, m, c.add(dir.multiply(d0)), c.add(dir.multiply(d1)), 0.05f, ph > 0.5 ? WHT : GOLD_, (float) (0.8 * k * Math.sin(Math.PI * ph)));
+            }
+            blob(vc, m, c, (float) (0.18 + 0.32 * grow + 0.05 * Math.sin(t * 1.3)), WHT, 0.9f * k);
+            disc(vc, m, c, 0.35 + 0.4 * grow, GOLD_, 0.35f * k, 0f);
+            for (int q = 0; q < 2; q++) carc(vc, m, c, 0.3 + 0.15 * q + 0.2 * grow, 0.025, t * 0.4 + q * 3, t * 0.4 + q * 3 + 2.2, WHT, 0.7f * k);
+        }
+    }
+    /** 붕권이 꽂힘: 큰 흰 섬광 + 주먹 방향으로 겹겹이 퍼지는 충격 고리 + 사방 속도선 */
+    static final class Impact extends Fx {
+        final Vec3d c, d, u, v; final double rad;
+        Impact(Vec3d c, Vec3d d, double rad) {
+            super(18); this.c = c; this.d = d.normalize(); this.rad = rad;
+            Vec3d up = Math.abs(this.d.y) > 0.95 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
+            u = this.d.crossProduct(up).normalize(); v = this.d.crossProduct(u).normalize();
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            if (t < 5) blob(vc, m, c, (float) (rad * (1.6 + t * 0.5)), WHT, 0.95f * (1 - t / 5));
+            for (int q = 0; q < 3; q++) {
+                float tq = t - q * 1.5f;
+                if (tq < 0 || tq > 12) continue;
+                double r = rad * (0.3 + tq * 0.22) * (1 + q * 0.25);
+                FxShapes.bandRing(vc, m, c.add(d.multiply(0.25 + q * 0.7 + tq * 0.08)), u, v, r, rad * 0.18, WHT, 0.85f * (1 - tq / 12), 32);
+            }
+            for (int q = 0; q < 18; q++) {
+                double a = q * Math.PI * 2 / 18 + q * 0.3;
+                Vec3d dir = u.multiply(Math.cos(a)).add(v.multiply(Math.sin(a)));
+                double s0 = rad * (0.6 + t * 0.35), s1 = s0 + rad * (0.9 + (q % 3) * 0.4);
+                if (t < 10) streak(vc, m, c.add(dir.multiply(s1)), c.add(dir.multiply(s0)), 0.09f, WHT, 0.8f * (1 - t / 10));
+            }
+        }
+    }
+    /** 박힌 자리의 구덩이 (벽이든 땅이든, n = 면의 바깥 방향): 검은 구멍 + 사방 금 + 둘레 부스러기 */
+    static final class Crater extends Fx {
+        final Vec3d c, n, u, v; final double rad; final long seed; final List<List<Vec3d>> cracks = new ArrayList<>();
+        Crater(Vec3d c, Vec3d n, double rad, int life, int seed) {
+            super(Math.max(40, life)); this.n = n.normalize(); this.c = c.add(this.n.multiply(0.04)); this.rad = rad; this.seed = seed;
+            Vec3d up = Math.abs(this.n.y) > 0.95 ? new Vec3d(1, 0, 0) : new Vec3d(0, 1, 0);
+            u = this.n.crossProduct(up).normalize(); v = this.n.crossProduct(u).normalize();
+            Random q = new Random(seed);
+            for (int k = 0; k < 14; k++) {
+                double a = Math.PI * 2 * k / 14 + q.nextDouble() * 0.3, len = rad * (0.8 + q.nextDouble() * 0.9);
+                List<Vec3d> pts = new ArrayList<>();
+                for (int s = 0; s <= 6; s++) {
+                    double aa = a + (q.nextDouble() - 0.5) * 0.45, rr = rad * 0.35 + (len - rad * 0.35) * s / 6;
+                    pts.add(this.c.add(u.multiply(Math.cos(aa) * rr)).add(v.multiply(Math.sin(aa) * rr)));
+                }
+                cracks.add(pts);
+            }
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = fade(t, 0.5f, ttl, 40), g = Math.min(1, t / 3f);
+            Random q = new Random(seed);
+            int seg = 14;
+            double[] rr = new double[seg];
+            for (int i = 0; i < seg; i++) rr[i] = rad * 0.45 * (0.75 + q.nextDouble() * 0.45) * g;
+            for (int i = 0; i < seg; i++) {   // 검은 구멍
+                double a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
+                Vec3d e0 = c.add(u.multiply(Math.cos(a0) * rr[i])).add(v.multiply(Math.sin(a0) * rr[i]));
+                Vec3d e1 = c.add(u.multiply(Math.cos(a1) * rr[(i + 1) % seg])).add(v.multiply(Math.sin(a1) * rr[(i + 1) % seg]));
+                quad(vc, m, c, e0, e1, e1, 0.05f, 0.05f, 0.06f, 0.95f * k, 0.9f * k, 0.9f * k, 0.9f * k);
+                Vec3d o0 = c.add(u.multiply(Math.cos(a0) * rr[i] * 1.35)).add(v.multiply(Math.sin(a0) * rr[i] * 1.35));
+                Vec3d o1 = c.add(u.multiply(Math.cos(a1) * rr[(i + 1) % seg] * 1.35)).add(v.multiply(Math.sin(a1) * rr[(i + 1) % seg] * 1.35));
+                quad(vc, m, e0, e1, o1, o0, 0.2f, 0.19f, 0.18f, 0.8f * k, 0.8f * k, 0.2f * k, 0.2f * k);   // 테두리 그늘
+            }
+            for (List<Vec3d> cr : cracks) {
+                int nn = Math.max(2, (int) (cr.size() * g));
+                for (int i = 0; i + 1 < nn; i++) {
+                    Vec3d a = cr.get(i), b = cr.get(i + 1), dd = b.subtract(a), s = dd.crossProduct(n);
+                    if (s.lengthSquared() < 1e-9) continue;
+                    s = s.normalize().multiply(0.05 * (1 - i / 7.0));
+                    quad(vc, m, a.subtract(s), a.add(s), b.add(s), b.subtract(s), 0.1f, 0.1f, 0.11f, 0.9f * k, 0.9f * k, 0.9f * k, 0.9f * k);
+                }
+            }
         }
     }
 

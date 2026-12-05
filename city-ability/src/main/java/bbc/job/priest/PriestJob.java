@@ -78,7 +78,7 @@ public final class PriestJob implements JobType {
     @Override public String stance() { return "stance_pr"; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
-    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "섬광 연무" : "최후의 세례"; }
+    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "진각 붕권" : "최후의 세례"; }
     @Override public String[] summary() {
         return new String[]{"성당교회의 사냥꾼 — 흡혈귀 · 사도 · 이단", "흑건 · 세례영창 · 성역 결계", "수사 → 신부 → 대행자 (스타일 4종) → 매장기관", "성당교회 서약서로 입문"};
     }
@@ -458,7 +458,7 @@ public final class PriestJob implements JobType {
 
     @Override public boolean ultimate(ServerPlayerEntity p, PlayerData.Entry e) {
         if (BodyArts.fallen(e)) return BodyArts.heartUlt(p);
-        if (BodyArts.body(e)) return BodyArts.rushUlt(p);
+        if (BodyArts.body(e)) return BodyArts.bodyUlt(p);
         ServerWorld w = p.getServerWorld();
         Motion.play(p, "pr_ult");
         Combat.invuln(p, 16);

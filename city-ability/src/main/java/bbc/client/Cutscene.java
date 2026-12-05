@@ -27,7 +27,9 @@ import java.util.Map;
 public final class Cutscene {
     private Cutscene() {}
 
-    record Key(int t, double f, double u, double r, double lf, double lu, double lr, boolean cut, boolean lookTarget) {}
+    record Key(int t, double f, double u, double r, double lf, double lu, double lr, boolean cut, boolean lookTarget, boolean onTarget) {
+        Key(int t, double f, double u, double r, double lf, double lu, double lr, boolean cut, boolean lookTarget) { this(t, f, u, r, lf, lu, lr, cut, lookTarget, false); }
+    }
     /** 자막 한 토막: at 틱부터 앞 토막 뒤에 이어 붙어 한 글자씩 나옴 */
     record Line(int at, String text) {}
     record Shot(int len, int blendOut, boolean lock, String title, String sub, int titleAt, Line[] lines, Key... keys) {}
@@ -37,6 +39,9 @@ public final class Cutscene {
     private static Key cut(int t, double f, double u, double r, double lf, double lu, double lr) { return new Key(t, f, u, r, lf, lu, lr, true, false); }
     private static Key kT(int t, double f, double u, double r, double lu) { return new Key(t, f, u, r, 0, lu, 0, false, true); }
     private static Key cutT(int t, double f, double u, double r, double lu) { return new Key(t, f, u, r, 0, lu, 0, true, true); }
+    /** 대상 기준 자리 (앞 · 위 · 오른쪽은 시전자가 처음 본 방향 그대로) 에서 대상의 발 + (0, lu, 0) 을 바라봄 — 날아간 상대를 가까이 잡을 때 */
+    private static Key cutO(int t, double f, double u, double r, double lu) { return new Key(t, f, u, r, 0, lu, 0, true, true, true); }
+    private static Key kO(int t, double f, double u, double r, double lu) { return new Key(t, f, u, r, 0, lu, 0, false, true, true); }
 
     private static final Map<String, Shot> SHOTS = new HashMap<>();
     static {
@@ -250,6 +255,31 @@ public final class Cutscene {
                 k(80, 1.9, 0.35, -0.55, 0.0, 1.6, 0),
                 cut(81, 2.6, 1.0, 1.5, -0.9, 1.1, 0),
                 k(100, 2.3, 1.0, 1.4, -1.0, 1.1, 0)));
+        // 체술 대행자 각성기 '진각 붕권' (150틱, 참고: 받은 영상 — 사제가 진각으로 땅을 밟고 순식간에 파고들어 가슴에 붕권을 꽂고, 상대가 벽까지 날아가 박힘):
+        //   0~14 얼굴 클로즈업 (노려봄) → 15~32 낮게 발 옆 (무릎을 들어 진각, 바닥이 갈라지고 먼지 고리) → 33~48 멀리 옆에서 낮게 내달리는 모습을 따라감 →
+        //   49~58 아래 앞에서 얼굴 → 59~66 상대 얼굴 (놀람) → 67~86 가슴에 붙인 주먹 클로즈업 (빛이 모여듦) → 87~94 옆에서 둘 다 (붕권 · 충격파) →
+        //   95~110 등 뒤 어깨 너머 (상대가 연기를 끌며 날아가 박힘) → 111~120 박힌 상대 가까이 (피를 토함) → 121~ 아주 멀리 뒤에서 (서 있는 사제와 먼 구덩이) + 기술 이름
+        SHOTS.put("prb_ult", new Shot(150, 12, true, "진각 붕권", "체술 대행자 · 각성기", 122, NO_LINES,
+                cut(0, 0.95, 1.55, 0.3, 0, 1.6, 0),
+                k(14, 0.72, 1.6, 0.22, 0, 1.62, 0),
+                cut(15, 0.95, 0.28, 1.05, 0.45, 0.15, -0.1),
+                k(32, 0.9, 0.22, 0.95, 0.45, 0.12, -0.1),
+                cut(33, 0.4, 1.3, 5.5, 1.8, 0.9, 0),
+                k(48, 0.4, 1.3, 5.2, 1.4, 0.9, 0),
+                cut(49, 0.95, 1.2, -0.45, 0, 1.62, 0),
+                k(58, 0.85, 1.25, -0.4, 0, 1.64, 0),
+                cutO(59, -0.75, 1.7, 0.3, 1.6),
+                kO(66, -0.62, 1.72, 0.25, 1.6),
+                cut(67, 0.55, 1.12, 0.85, 0.62, 1.25, 0.2),
+                k(86, 0.62, 1.08, 0.72, 0.62, 1.25, 0.2),
+                cut(87, 0.7, 1.15, 3.4, 0.8, 1.0, 0),
+                k(94, 0.7, 1.2, 3.7, 0.9, 1.0, 0),
+                cut(95, -2.2, 1.7, 1.2, 6.0, 1.0, 0),
+                k(110, -2.4, 1.8, 1.3, 8.0, 0.9, 0),
+                cutO(111, -1.3, 1.1, 0.7, 1.2),
+                kO(120, -1.1, 1.15, 0.6, 1.2),
+                cut(121, -9.0, 3.0, -3.5, 5.0, 1.0, 0),
+                k(150, -9.5, 3.1, -3.7, 5.0, 1.0, 0)));
         // 완전생물 탄생 (554틱 = 27.7초) — 참고: TV 애니 카즈 변신(밤) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도로.
         //   서버가 몸을 서쪽(앞 f+)으로 세움. 해는 동쪽(f−)에서 뜸. 해를 보는 컷(170~220 · 286~464)은 몸 자체를 동쪽으로 돌림 (TURNS)
         //   ① 옆 앞 낮게: 석가면을 쓴 채 쓰러진 몸 위로 무지갯빛 전기 ② 머리 쪽 위: 섬광 속 몸을 젖히며 전기가 크게 터짐 ③ 땅을 움켜쥔 손 옆 낮게 ④ 앞 낮게 멀리: 주저앉아 젖혀진 몸 (빛 · 경련)
@@ -460,7 +490,7 @@ public final class Cutscene {
     }
 
     private static Vec3d[] eval(Key key, Vec3d actor, Vec3d target) {
-        Vec3d cam = frame(actor, key.f(), key.u(), key.r());
+        Vec3d cam = frame(key.onTarget() && target != null ? target : actor, key.f(), key.u(), key.r());
         Vec3d look = key.lookTarget() && target != null ? target.add(0, key.lu(), 0)
                 : frame(actor, key.lookTarget() ? 2.5 : key.lf(), key.lu(), key.lookTarget() ? 0 : key.lr());
         return new Vec3d[]{cam, look};
