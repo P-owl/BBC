@@ -235,6 +235,7 @@ public final class BodyArts {
     /** 흑건 투척 (돌며 뿌림, 흰 고리) · 공중이면 아래로 비스듬히 */
     static boolean keysVolley(ServerPlayerEntity p, int n, boolean down, boolean big) {
         Motion.play(p, down ? "prb_a1" : "pr_throw");
+        PriestJob.hkeys(p, down ? 2 : 5, Math.min(n, 3), false, 0);
         Tasks.later(down ? 2 : 5, () -> {
             Vec3d d = p.getRotationVec(1f);
             if (down) d = new Vec3d(d.x, Math.min(d.y, -0.6), d.z).normalize();
@@ -246,6 +247,7 @@ public final class BodyArts {
     /** 평타 중: 흑건 한 자루를 손목으로 튕김 (짧게 묶음 — 콤보 이어가기) */
     static boolean keyFlick(ServerPlayerEntity p) {
         Motion.play(p, "prb_1");
+        PriestJob.hkeys(p, 2, 1, false, 0);
         Tasks.later(2, () -> {
             Vec3d o = p.getEyePos().add(0, -0.2, 0), d = p.getRotationVec(1f);
             fx(p.getServerWorld(), o, "keys:" + v(o) + "," + n(d.x) + "," + n(d.y) + "," + n(d.z) + ",1,0,5,3");
@@ -269,7 +271,7 @@ public final class BodyArts {
                 if (tt < best) { best = tt; hit = t; }
             }
             double len = hit != null ? best : range;
-            fx(w, o, (dark ? "bkeys:" : "keys:") + v(o) + "," + n(d.x) + "," + n(d.y) + "," + n(d.z) + ",1,0," + n(len) + ",4");
+            fx(w, o, (dark ? "bkeys:" : "keys:") + v(o) + "," + n(d.x) + "," + n(d.y) + "," + n(d.z) + ",1,0," + n(len) + ",4," + (hit != null ? hit.getId() : -1));
             if (hit != null && got.add(hit.getId())) {
                 if (dark) curseStick(p, hit);
                 else Combat.hit(p, hit, PriestJob.unholy(hit) ? KEY_HOLY : KEY);
@@ -282,6 +284,7 @@ public final class BodyArts {
     static boolean keyRain(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Motion.play(p, "pr_throw");
+        PriestJob.hkeys(p, 4, 3, false, 2);
         LivingEntity aim = PriestJob.aimed(p, 14);
         Vec3d c = aim != null ? aim.getPos() : p.getPos().add(look(p).multiply(6));
         for (int k = 0; k < 8; k++) {
@@ -753,6 +756,7 @@ public final class BodyArts {
         ServerWorld w = p.getServerWorld();
         if (big && mode == 0) {   // 흑건 폭우 · 저주
             Motion.play(p, "pr_throw");
+            PriestJob.hkeys(p, 4, 3, true, 2);
             LivingEntity aim = PriestJob.aimed(p, 14);
             Vec3d c = aim != null ? aim.getPos() : p.getPos().add(look(p).multiply(6));
             for (int k = 0; k < 10; k++) {
@@ -768,6 +772,7 @@ public final class BodyArts {
             return true;
         }
         Motion.play(p, mode == 2 ? "prb_a1" : mode == 1 ? "prb_1" : "pr_throw");
+        PriestJob.hkeys(p, mode == 0 ? 5 : 2, Math.min(n, 3), true, 0);
         Tasks.later(mode == 0 ? 5 : 2, () -> {
             Vec3d d = p.getRotationVec(1f);
             if (mode == 2) { d = new Vec3d(d.x, Math.min(d.y, -0.6), d.z).normalize(); Combat.move(p, new Vec3d(0, 0.25, 0)); }

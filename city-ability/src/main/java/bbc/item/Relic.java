@@ -236,12 +236,18 @@ public enum Relic {
                 w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_FISHING_BOBBER_RETRIEVE, SoundCategory.PLAYERS, 1.2f, 1.2f);
             }
             case BLACK_KEYS -> {
+                bbc.combat.Motion.play(p, "#hkeys:3,3,0,0");
                 Vec3d fw = look(p);
                 java.util.Set<Integer> got = new java.util.HashSet<>();
                 for (int k = -1; k <= 1; k++) {
                     Vec3d d = rotY(fw, k * 0.12), o = p.getEyePos().add(0, -0.2, 0);
-                    bbc.combat.WorldFx.beam(w, o, o.add(d.multiply(10)), 0.06, 6, 0x1A1A22);
-                    for (LivingEntity t : line(p, o, d, 10, 0.9)) if (got.add(t.getId())) bbc.combat.Combat.hit(p, t, undead(t) ? KEY_HOLY : KEY_HIT);
+                    LivingEntity first = null; double fd = 10;
+                    for (LivingEntity t : line(p, o, d, 10, 0.9)) {
+                        if (got.add(t.getId())) bbc.combat.Combat.hit(p, t, undead(t) ? KEY_HOLY : KEY_HIT);
+                        double dd = t.getPos().add(0, t.getHeight() / 2, 0).subtract(o).dotProduct(d);
+                        if (dd < fd) { fd = dd; first = t; }
+                    }
+                    bbc.combat.WorldFx.send(w, o, String.format(java.util.Locale.ROOT, "keys:%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,1,0,%.2f,4,%d", o.x, o.y, o.z, d.x, d.y, d.z, Math.max(0.5, fd), first != null ? first.getId() : -1));
                 }
                 w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1f, 1.4f);
             }

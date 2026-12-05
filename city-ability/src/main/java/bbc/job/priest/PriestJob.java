@@ -162,7 +162,7 @@ public final class PriestJob implements JobType {
             if (BodyArts.body(e) || BodyArts.fallen(e)) return BodyArts.use(p, e, skill);
             if (skill >= 6) skill += 2;   // 공통 목록 6~9 → 예전 번호 8~11
             switch (skill) {
-                case 0 -> { Motion.play(p, "pr_throw"); Tasks.later(5, () -> throwKeys(p, 3, 0.16, 10)); }
+                case 0 -> { Motion.play(p, "pr_throw"); hkeys(p, 5, 3, false, 0); Tasks.later(5, () -> throwKeys(p, 3, 0.16, 10)); }
                 case 1 -> { if (CHANT.containsKey(p.getUuid())) return false; chant(p); }
                 case 2 -> sanctuary(p);
                 case 3 -> {
@@ -199,11 +199,13 @@ public final class PriestJob implements JobType {
                 }
                 case 8 -> {   // 흑건 난사
                     Motion.play(p, "pr_volley");
+                    hkeys(p, 15, 3, false, 2);
                     PriestSounds.voiceMaybe(p, "keys", 0.5f);
                     for (int k = 0; k < 6; k++) { final int kk = k; Tasks.later(2 + k * 2 + (k >= 2 ? 1 : 0) + (k >= 4 ? 1 : 0), () -> throwKeys(p, 1, 0, 11, (kk % 2 == 0 ? -1 : 1) * 0.12 * (1 + kk / 2))); }
                 }
                 case 9 -> {   // 벽 튀기
                     Motion.play(p, "air_up");
+                    hkeys(p, 9, 3, false, 2);
                     Combat.move(p, new Vec3d(-look.x * 0.7, 0.85, -look.z * 0.7));
                     Tasks.later(8, () -> {
                         LivingEntity best = null; double bd = 14 * 14;
@@ -212,7 +214,8 @@ public final class PriestJob implements JobType {
                         Motion.play(p, "pr_throw");
                         if (best == null) return;
                         Vec3d o = p.getEyePos(), to = best.getPos().add(0, best.getHeight() * 0.5, 0);
-                        for (int k = 0; k < 3; k++) { Vec3d j = to.add((k - 1) * 0.5, 0, (k - 1) * 0.3); WorldFx.beam(w, o, j, 0.06, 6, 0x1A1A22); }
+                        for (int k = 0; k < 3; k++) { Vec3d j = to.add((k - 1) * 0.35, (k - 1) * 0.2, (k - 1) * 0.25), d = j.subtract(o).normalize();
+                            WorldFx.send(w, o, "keys:" + BodyArts.v(o) + "," + BodyArts.n(d.x) + "," + BodyArts.n(d.y) + "," + BodyArts.n(d.z) + ",1,0," + BodyArts.n(o.distanceTo(j)) + ",3," + best.getId()); }
                         Combat.hit(p, best, unholy(best) ? KEY_HOLY : KEY);
                         final LivingEntity tt = best;
                         Tasks.later(2, () -> { if (tt.isAlive()) Combat.hit(p, tt, KEY); });
@@ -269,7 +272,7 @@ public final class PriestJob implements JobType {
                 if (tt < best) { best = tt; hit = t; }
             }
             Vec3d end = hit != null ? o.add(d.multiply(best)) : o.add(d.multiply(range));
-            WorldFx.send(w, o, "keys:" + BodyArts.v(o) + "," + BodyArts.n(d.x) + "," + BodyArts.n(d.y) + "," + BodyArts.n(d.z) + ",1,0," + BodyArts.n(o.distanceTo(end)) + ",4");
+            WorldFx.send(w, o, "keys:" + BodyArts.v(o) + "," + BodyArts.n(d.x) + "," + BodyArts.n(d.y) + "," + BodyArts.n(d.z) + ",1,0," + BodyArts.n(o.distanceTo(end)) + ",4," + (hit != null ? hit.getId() : -1));
             if (hit != null && got.add(hit.getId())) {
                 boolean h = unholy(hit);
                 Combat.hit(p, hit, h ? KEY_HOLY : KEY);
@@ -279,6 +282,9 @@ public final class PriestJob implements JobType {
         PriestSounds.se(p, PriestSounds.KEY, 0.9f, 1f);
         WorldFx.ring(w, p.getPos().add(0, 1.0, 0), new Vec3d(0, 1, 0), 0.3, 1.3, 0.08, 6, 0xE8ECF4);
     }
+
+    /** 손가락 사이에 낀 흑건 보이기 (틱 동안 · 손 0 오른 1 왼 2 양손) — 놓는 순간 날아가는 흑건으로 이어짐 */
+    static void hkeys(ServerPlayerEntity p, int ticks, int n, boolean dark, int hand) { Motion.play(p, "#hkeys:" + ticks + "," + n + "," + (dark ? 1 : 0) + "," + hand); }
 
     static LivingEntity aimed(ServerPlayerEntity p, double range) {
         Vec3d o = p.getEyePos(), d = p.getRotationVec(1f);
@@ -368,6 +374,10 @@ public final class PriestJob implements JobType {
 
     private static void tick(MinecraftServer s) {
         if (Combat.now() % 10 != 0) return;
+        if (Combat.now() % 20 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {   // 흑건 사수: 싸움 자세면 늘 양손에 흑건
+            PlayerData.Entry e = Jobs.entry(p);
+            if (is(e) && rank(e) >= 3 && Style.of(e) == Style.KEYS && bbc.combat.CombatMode.active(p) && !e.flag(P + "fallen")) Motion.play(p, "#hkeys:hold");
+        }
         for (Iterator<Zone> it = ZONES.iterator(); it.hasNext(); ) {
             Zone z = it.next();
             ServerPlayerEntity owner = s.getPlayerManager().getPlayer(z.owner);

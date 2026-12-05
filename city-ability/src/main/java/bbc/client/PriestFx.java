@@ -6,10 +6,13 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.Random;
 
@@ -32,8 +35,8 @@ public final class PriestFx {
     static Fx make(String k, String[] a) {
         return switch (k) {
             case "palm" -> new Palm(v(a, 0), d(a, 3), i(a, 4), col(a, 5));
-            case "keys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), false);
-            case "bkeys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), true);
+            case "keys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), false, a.length > 10 ? i(a, 10) : -1);
+            case "bkeys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), true, a.length > 10 ? i(a, 10) : -1);
             case "tendril" -> new Tendril(v(a, 0), v(a, 3), d(a, 6), i(a, 7), i(a, 8));
             case "pool" -> new Pool(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "rocks" -> new Rocks(v(a, 0), i(a, 3), d(a, 4), i(a, 5), i(a, 6));
@@ -85,35 +88,65 @@ public final class PriestFx {
         }
     }
 
-    // ───────── 날아가는 흑건 ─────────
+    // ───────── 날아가는 흑건 (3D 모델 BlackKeyModel) ─────────
+    // 날아가며 축으로 조금 돌고, 끝에 닿으면 꽂힌 채 부르르 떨다 사라짐. 맞은 대상이 있으면(id) 그 몸에 붙어 따라감
     static final class Keys extends Fx {
-        final Vec3d o; final Vec3d[] dirs; final double range; final boolean dark;
-        Keys(Vec3d o, Vec3d dir, int n, double spread, double range, int life, boolean dark) {
-            super(Math.max(3, life) + 3); this.o = o; this.range = range; this.dark = dark;
+        final Vec3d o; final Vec3d[] dirs; final double range; final boolean dark; final int fly, target;
+        Vec3d stickOff; float roll0;
+        Keys(Vec3d o, Vec3d dir, int n, double spread, double range, int life, boolean dark, int target) {
+            super(Math.max(3, life) + (dark ? 22 : 12)); this.o = o; this.range = range; this.dark = dark; this.target = target;
+            fly = Math.max(2, life);
             dirs = new Vec3d[n];
             Vec3d d = dir.normalize();
             for (int q = 0; q < n; q++) {
                 double a = (q - (n - 1) / 2.0) * spread, cs = Math.cos(a), sn = Math.sin(a);
                 dirs[q] = new Vec3d(d.x * cs - d.z * sn, d.y, d.x * sn + d.z * cs).normalize();
             }
+            roll0 = (float) (o.x * 13 + o.z * 7) % 6.28f;
         }
-        Vec3d head(Vec3d d) { float t = age + delta; return o.add(d.multiply(range * Math.min(1, t / (ttl - 3)))); }
-        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
-            float t = age + delta, k = t < ttl - 3 ? 1 : Math.max(0, (ttl - t) / 3f);
-            for (Vec3d d : dirs) {
-                Vec3d h = head(d);
-                if (dark) ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.08f, 0.08f, 0.02f, 0.05f, 0.95f * k);
-                else ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.07f, 0.92f, 0.94f, 1f, 0.95f * k);   // 칼날
-                ribbon(vc, m, h.subtract(d.multiply(0.95)), h.subtract(d.multiply(0.75)), 0.11f, 0.12f, 0.1f, 0.14f, 0.95f * k);   // 자루
+        float prog() { return Math.min(1f, (age + delta) / fly); }
+        Vec3d head(Vec3d d, ClientWorld w) {
+            Vec3d end = o.add(d.multiply(range));
+            if (prog() < 1f) return o.add(d.multiply(range * prog()));
+            if (target >= 0) {
+                Entity e = w.getEntityById(target);
+                if (e != null) {
+                    if (stickOff == null) stickOff = end.subtract(e.getLerpedPos(delta)).add(d.multiply(0.35));
+                    return e.getLerpedPos(delta).add(stickOff);
+                }
             }
+            return end.add(d.multiply(0.3));   // 조금 박힘
         }
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
-            float t = age + delta, k = t < ttl - 3 ? 1 : Math.max(0, (ttl - t) / 3f);
+            if (prog() >= 1f) return;
+            for (Vec3d d : dirs) {   // 지나간 자리의 옅은 빛줄기
+                Vec3d h = head(d, w);
+                double tl = Math.min(2.5, h.distanceTo(o));
+                if (dark) ribbon(vc, m, h.subtract(d.multiply(tl)), h.subtract(d.multiply(0.6)), 0.07f, 1f, 0.1f, 0.2f, 0.35f);
+                else ribbon(vc, m, h.subtract(d.multiply(tl)), h.subtract(d.multiply(0.6)), 0.05f, 0.9f, 0.92f, 1f, 0.3f);
+            }
+        }
+        @Override void model(MatrixStack ms, VertexConsumerProvider vcp, ClientWorld w) {
+            if (age >= ttl - 1) return;
+            VertexConsumer vc = BlackKeyModel.buffer(vcp);
+            float t = age + delta;
             for (Vec3d d : dirs) {
-                Vec3d h = head(d);
-                if (dark) ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.12f, 1f, 0.1f, 0.2f, 0.6f * k);   // 붉은 테
-                else ribbon(vc, m, h.subtract(d.multiply(0.2)), h, 0.1f, 0.85f, 0.4f, 1f, 0.8f * k);         // 보랏빛 끝
-                ribbon(vc, m, h.subtract(d.multiply(Math.min(3, h.distanceTo(o)))), h.subtract(d.multiply(0.7)), 0.05f, 0.9f, 0.9f, 1f, 0.25f * k);
+                Vec3d h = head(d, w);
+                ms.push();
+                ms.translate(h.x, h.y, h.z);
+                Quaternionf q = new Quaternionf().rotationTo(0, -1, 0, (float) d.x, (float) d.y, (float) d.z);
+                float stuck = t - fly;
+                if (stuck > 0 && stuck < 6) {   // 꽂힌 뒤 떨림
+                    float wob = (float) Math.sin(stuck * 3.2) * 0.12f * (1 - stuck / 6f);
+                    q.mul(new Quaternionf().rotationX(wob));
+                }
+                q.mul(new Quaternionf().rotationY(roll0 + (stuck < 0 ? t * 0.35f : fly * 0.35f)));
+                ms.multiply(q);
+                float sc = 0.72f * (age > ttl - 4 ? Math.max(0.05f, (ttl - t) / 4f) : 1f);
+                ms.scale(sc, sc, sc);
+                ms.translate(0, BlackKeyModel.TIP / 16f, 0);   // 칼끝을 머리 자리에
+                BlackKeyModel.render(ms, vc, BlackKeyRender.lit(light(w, h)), dark);
+                ms.pop();
             }
         }
     }

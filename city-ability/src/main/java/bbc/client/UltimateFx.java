@@ -160,6 +160,8 @@ public final class UltimateFx {
             // 빛을 다 그린 뒤에 모델 층으로 (층을 바꾸면 앞 층은 그려져 끝남 — 다시 쓰면 안 됨)
             VertexConsumer solid = vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX));
             for (Fx f : LIVE) f.solid(ms, solid, ctx.world());
+            // 자기 텍스처를 쓰는 모델 (흑건 등) — 맨 마지막 층
+            for (Fx f : LIVE) f.model(ms, vcp, ctx.world());
         }
         ms.pop();
     }
@@ -172,6 +174,7 @@ public final class UltimateFx {
         void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {}
         void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {}
         void solid(MatrixStack ms, VertexConsumer vc, ClientWorld w) {}
+        void model(MatrixStack ms, VertexConsumerProvider vcp, ClientWorld w) {}
     }
 
     // ───────── 빛 도구 ─────────
