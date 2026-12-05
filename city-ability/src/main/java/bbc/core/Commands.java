@@ -68,6 +68,11 @@ public final class Commands {
                                         .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> giveTool(c, IntegerArgumentType.getInteger(c, "count"))))))
                         .then(CommandManager.literal("dummy").executes(c -> { bbc.combat.Combat.spawnDummy(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("pillarboss").executes(c -> { bbc.boss.Bosses.spawnWind(c.getSource().getPlayerOrThrow()); return 1; }))
+                        .then(CommandManager.literal("workshop").executes(c -> { bbc.item.WorkshopMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
+                        .then(CommandManager.literal("gear").then(CommandManager.argument("luck", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 5))
+                                .executes(c -> { var p = c.getSource().getPlayerOrThrow();
+                                    bbc.item.Inv.give(p, bbc.item.Loot.randomGear(p.getRandom(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "luck"))); return 1; })))
+                        .then(CommandManager.literal("kit").executes(c -> { bbc.item.BbcItems.kit(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("opponent")
                                 .then(CommandManager.literal("grunt").executes(c -> { bbc.combat.MobAI.spawnOpponent(c.getSource().getPlayerOrThrow(), bbc.combat.MobAI.Tier.GRUNT); return 1; }))
                                 .then(CommandManager.literal("skilled").executes(c -> { bbc.combat.MobAI.spawnOpponent(c.getSource().getPlayerOrThrow(), bbc.combat.MobAI.Tier.SKILLED); return 1; }))

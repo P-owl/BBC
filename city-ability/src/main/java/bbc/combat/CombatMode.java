@@ -100,10 +100,12 @@ public final class CombatMode {
         if (action == KeyPayload.IMPLANT) {
             bbc.core.PlayerData.Entry en = bbc.job.Jobs.entry(p);
             bbc.job.JobType jt = bbc.job.Jobs.type(en);
-            if (jt == null || !jt.implant(p, en)) JobSkills.bar(p, "장착한 임플란트가 없습니다", net.minecraft.util.Formatting.GRAY);
+            if ((jt == null || !jt.implant(p, en)) && !bbc.item.Implant.activate(p))
+                JobSkills.bar(p, "액티브가 있는 임플란트가 없습니다 (부엉이 공방에서 시술)", net.minecraft.util.Formatting.GRAY);
             return;
         }
-        // 유물·마안은 이후에 연결
+        if (action == KeyPayload.RELIC) { bbc.item.Relic.activate(p); return; }
+        // 마안은 이후에 연결
     }
 
     /** 기술 카드 HUD 를 지금 보냄 (직업이 잠깐 선택지를 띄우면 그걸) */

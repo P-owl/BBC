@@ -407,5 +407,6 @@ public final class BossWind {
         b.dropStack(new ItemStack(Items.DIAMOND, 2 + r.nextInt(3)));
         b.dropStack(new ItemStack(Items.EMERALD, 5 + r.nextInt(6)));
         b.dropStack(new ItemStack(Items.GOLDEN_APPLE, 1 + r.nextInt(2)));
+        bbc.item.Loot.windBoss(b);
     }
 }

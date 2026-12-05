@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" F ", "ITI", "PPP"],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "T": { "item": "minecraft:crafting_table" },
+    "P": { "tag": "minecraft:planks" }
+  },
+  "result": { "id": "bbc:owl_workshop", "count": 1 }
+}

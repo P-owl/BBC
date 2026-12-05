@@ -35,7 +35,7 @@ public final class Stamina {
 
     public static double regenPerSecond(ServerPlayerEntity p) {
         int rank = Jobs.rank(Jobs.entry(p));
-        return (5 + rank * 1.2) * bbc.grow.Growth.staminaRegenMul(p);
+        return (5 + rank * 1.2) * bbc.grow.Growth.staminaRegenMul(p) * (1 + bbc.item.Bonus.get(p, bbc.item.Bonus.Key.STAMINA_REGEN));
     }
 
     public static double get(ServerPlayerEntity p) {

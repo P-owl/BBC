@@ -27,5 +27,12 @@
   "key.bbc.pick": "캐릭터 선택 (테스트용)",
   "item.bbc.aja_stone": "에이자의 적석",
   "subtitles.bbc.ultimate_se": "완전생물 소리",
-  "entity.bbc.pillar_boss": "바람의 전사"
+  "entity.bbc.pillar_boss": "바람의 전사",
+  "item.bbc.enhance_shard": "강화 파편",
+  "item.bbc.enhance_stone": "강화석",
+  "item.bbc.refined_stone": "정제된 강화석",
+  "item.bbc.relic_shard": "유물 파편",
+  "item.bbc.circuit_board": "회로 기판",
+  "item.bbc.wind_essence": "바람의 정수",
+  "block.bbc.owl_workshop": "부엉이 공방"
 }

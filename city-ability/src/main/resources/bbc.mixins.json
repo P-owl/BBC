@@ -6,7 +6,8 @@
   "mixins": [
     "DisplayEntityAccessor",
     "BlockDisplayAccessor",
-    "TextDisplayAccessor"
+    "TextDisplayAccessor",
+    "LivingEntityDamageMixin"
   ],
   "client": [
     "MinecraftClientMixin",

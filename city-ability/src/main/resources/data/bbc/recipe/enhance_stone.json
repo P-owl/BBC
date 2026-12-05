@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [{ "item": "bbc:enhance_shard" }, { "item": "bbc:enhance_shard" }, { "item": "bbc:enhance_shard" }, { "item": "bbc:enhance_shard" }],
+  "result": { "id": "bbc:enhance_stone", "count": 1 }
+}

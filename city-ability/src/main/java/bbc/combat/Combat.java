@@ -446,7 +446,7 @@ public final class Combat {
         if (v.guardHeld && v.state == Fighter.State.IDLE && now >= v.recoveryUntil && front(t, atk.getPos())) {
             if (now <= v.parryUntil && parryable(h)) { parry(v, atk); return Result.PARRIED; }
             v.guardUsedAt = now;
-            v.guardGauge -= h.guardDmg() * (bbc.grow.Growth.has(atk, bbc.grow.Talent.PROVOKER) ? 1.3 : 1.0);
+            v.guardGauge -= h.guardDmg() * (bbc.grow.Growth.has(atk, bbc.grow.Talent.PROVOKER) ? 1.3 : 1.0) / (1 + bbc.item.Bonus.get(v.e, bbc.item.Bonus.Key.GUARD_GAUGE));
             if (h.guardBreak() || v.guardGauge <= 0) {
                 breakGuard(v);
                 ServerWorld bw = (ServerWorld) t.getWorld();
@@ -485,7 +485,8 @@ public final class Combat {
         // 땅에서 기술(평타 말고)로 맞힌 경직은 기술 후딜 + 평타 선딜보다 길게 → 기술 뒤 평타가 이어짐 (지상 익스텐더)
         boolean groundSkill = !FROM_M1.get() && h.kind() == Hit.Kind.HIT;
         if (groundSkill) stun = Math.max(stun, Tuning.SKILL_MIN_STUN);
-        float dmg = h.damage() * scale * bbc.grow.Growth.damageMul(atk, FROM_M1.get(), Weapon.current(atk));   // 성장 스탯·특성·종족
+        float dmg = h.damage() * scale * bbc.grow.Growth.damageMul(atk, FROM_M1.get(), Weapon.current(atk));
+                * bbc.item.Bonus.dealt(atk, t, FROM_M1.get(), Weapon.current(atk) != null);   // 성장 스탯·특성·종족 · 장비·유물·임플란트
         if (FROM_M1.get() && now < a.awakenUntil) dmg *= Awaken.M1_BONUS; // 각성 중 평타 강화
         if (now < a.dmgBuffUntil) dmg *= a.dmgBuffMul;                      // 직업 버프
         if (atk instanceof ServerPlayerEntity jp) {                          // 직업 상시 배수 (뱀파이어 밤·포만 / 갈증)
@@ -666,6 +667,7 @@ public final class Combat {
         w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 14, 0.3, 0.3, 0.3, 0.3);
         sound(v.e, SoundEvents.ITEM_SHIELD_BLOCK, 1f, 1.8f);
         Motion.play(v.e, "parry");
+        bbc.item.Relic.onParry(v.e);
         Vec3d mid = c.lerp(atk.getEyePos(), 0.5);
         Fx.word(w, mid.add(0, 0.9, 0), Fx.Sfx.GAGIN, 1.1f);
         Fx.burst(w, mid, null, 1.0f);
@@ -719,8 +721,9 @@ public final class Combat {
         f.guardHeld = true;
         if (!f.stunned()) Motion.play(p, guardMotion(p));
         if (now >= f.parryLockUntil) {
-            f.parryUntil = now + Tuning.PARRY_WINDOW;
-            f.parryLockUntil = now + Tuning.PARRY_WINDOW + Tuning.PARRY_FAIL_LOCK;
+            int extra = (int) Math.round(bbc.item.Bonus.get(p, bbc.item.Bonus.Key.PARRY_TICKS));
+            f.parryUntil = now + Tuning.PARRY_WINDOW + extra;
+            f.parryLockUntil = now + Tuning.PARRY_WINDOW + extra + Tuning.PARRY_FAIL_LOCK;
         }
     }
 
@@ -755,7 +758,7 @@ public final class Combat {
             if (bbc.grow.Growth.has(gp, bbc.grow.Talent.SHADOW_STEP)) gp.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.INVISIBILITY, 6, 0, false, false));
         }
         f.invulnUntil = Math.max(f.invulnUntil, now + Tuning.DASH_INVULN);
-        f.dashCdUntil = now + Tuning.DASH_COOLDOWN;
+        f.dashCdUntil = now + Math.round(Tuning.DASH_COOLDOWN * bbc.item.Bonus.cdMul(p, bbc.item.Bonus.Key.DASH_CD));
         Motion.play(p, switch (dir) { case 1 -> "dash_b"; case 2 -> "dash_l"; case 3 -> "dash_r"; default -> "dash_f"; });
         act(p, "dash");
         sound(p, SoundEvents.ENTITY_PHANTOM_FLAP, 0.6f, 1.6f);
@@ -779,7 +782,7 @@ public final class Combat {
         f.dashTicks = Tuning.DASH_TICKS;
         f.lastDashAt = now;
         f.invulnUntil = Math.max(f.invulnUntil, now + Tuning.DASH_INVULN);
-        f.dashCdUntil = now + Tuning.DASH_COOLDOWN;
+        f.dashCdUntil = now + Math.round(Tuning.DASH_COOLDOWN * bbc.item.Bonus.cdMul(p, bbc.item.Bonus.Key.DASH_CD));
         if (v.state == Fighter.State.AIR) f.airComboUntil = Math.max(f.airComboUntil, now + Tuning.DASH_TICKS + 24);
         Motion.play(p, "dash_f");
         sound(p, SoundEvents.ENTITY_PHANTOM_FLAP, 0.7f, 1.9f);
@@ -792,7 +795,7 @@ public final class Combat {
         if (left > 0) { if (p instanceof ServerPlayerEntity sp) JobSkills.bar(sp, "회피기 재사용까지 " + (left / 20 + 1) + "초", Formatting.GRAY); return; }
         setState(f, Fighter.State.IDLE, 0);
         f.invulnUntil = now + Tuning.EVADE_INVULN;
-        f.evadeCdUntil = now + (bbc.grow.Growth.has(p, bbc.grow.Talent.LEFTOVER) ? Tuning.EVADE_COOLDOWN * 22 / 30 : Tuning.EVADE_COOLDOWN);
+        f.evadeCdUntil = now + Math.round((bbc.grow.Growth.has(p, bbc.grow.Talent.LEFTOVER) ? Tuning.EVADE_COOLDOWN * 22 / 30 : Tuning.EVADE_COOLDOWN) * bbc.item.Bonus.cdMul(p, bbc.item.Bonus.Key.EVADE_CD));
         if (p instanceof ServerPlayerEntity gp) bbc.grow.Growth.gainExp(gp, bbc.grow.Stat.AGI, 4);
         Entity from = f.lastAttacker == null ? null : ((ServerWorld) p.getWorld()).getEntity(f.lastAttacker);
         Vec3d away = from != null ? horizontal(p.getPos().subtract(from.getPos())) : p.getRotationVec(1f).negate().multiply(1, 0, 1).normalize();

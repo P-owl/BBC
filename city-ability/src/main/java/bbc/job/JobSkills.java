@@ -149,7 +149,7 @@ public final class JobSkills {
         }
         if (!set.use(p, e, skill)) return false;
         set.pay(p, e, s);
-        setCooldown(p.getUuid(), skill, System.currentTimeMillis() + s.cooldown() * 1000L);
+        setCooldown(p.getUuid(), skill, System.currentTimeMillis() + Math.round(s.cooldown() * 1000L * bbc.item.Bonus.cdMul(p, bbc.item.Bonus.Key.SKILL_CD)));
         bbc.grow.Growth.onSkillUsed(p, skill, s.name());
         Jobs.dirty(p);
         return true;

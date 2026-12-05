@@ -57,6 +57,7 @@ public class Bbc implements ModInitializer {
         bbc.job.alchemy.AlchemistJob.register();
         bbc.job.vampire.VampireJob.register();   // 석가면 뱀파이어 (직업 등록·석가면 아이템·하인)
         bbc.boss.Bosses.register();               // 보스 (바람의 전사)
+        bbc.item.BbcItems.register();             // 장비 등급 · 유물 · 임플란트 · 소모품 · 부엉이 공방
 
         Tasks.register();
         Stamina.register();

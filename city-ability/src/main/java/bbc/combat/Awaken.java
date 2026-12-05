@@ -70,6 +70,7 @@ public final class Awaken {
     public static void add(LivingEntity e, double amt) {
         Fighter f = Combat.of(e);
         if (Combat.now < f.awakenUntil) return;
+        if (amt > 0) amt *= 1 + bbc.item.Bonus.get(e, bbc.item.Bonus.Key.AWAKEN_GAIN);
         f.awakenGauge = Math.min(MAX, f.awakenGauge + amt);
     }
 

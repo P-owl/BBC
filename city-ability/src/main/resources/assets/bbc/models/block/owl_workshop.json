@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "bbc:block/owl_workshop_side",
+    "up": "bbc:block/owl_workshop_top",
+    "down": "bbc:block/owl_workshop_bottom",
+    "north": "bbc:block/owl_workshop_front",
+    "south": "bbc:block/owl_workshop_front",
+    "east": "bbc:block/owl_workshop_side",
+    "west": "bbc:block/owl_workshop_side"
+  }
+}
