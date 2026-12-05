@@ -43,6 +43,7 @@ public final class PriestFx2 {
             case "eclipse" -> new Eclipse(v(a, 0), d(a, 3), i(a, 4));
             case "lpillar" -> new LPillar(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6));
             case "lburst" -> new LBurst(v(a, 0), d(a, 3));
+            case "heartwound" -> new HeartWound(i(a, 0), i(a, 1));
             case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3));
             case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "fistglow" -> new FistGlow(i(a, 0), i(a, 1));
@@ -629,6 +630,69 @@ public final class PriestFx2 {
         }
     }
 
+
+
+    // ───────── 체술 '주먹뿐': 가슴의 검은 상처 (참고 영상 — 가슴에 뚫린 검은 구멍에서 붉은 금이 번지고 붉은 거품이 떠오름) ─────────
+    static final class HeartWound extends Fx {
+        final int id; final double[][] bub = new double[7][];
+        HeartWound(int id, int life) {
+            super(Math.max(6, life)); this.id = id;
+            for (int k = 0; k < bub.length; k++) bub[k] = new double[]{R.nextDouble() * Math.PI * 2, 0.35 + R.nextDouble() * 0.35, R.nextDouble(), 0.04 + R.nextDouble() * 0.06};
+        }
+        Vec3d[] frame(Entity e) {
+            float by = e instanceof net.minecraft.entity.LivingEntity le ? net.minecraft.util.math.MathHelper.lerp(delta, le.prevBodyYaw, le.bodyYaw) : e.getYaw();
+            double yr = Math.toRadians(by);
+            Vec3d f = new Vec3d(-Math.sin(yr), 0, Math.cos(yr)), r = new Vec3d(-Math.cos(yr), 0, -Math.sin(yr));
+            Vec3d c = e.getLerpedPos(delta).add(0, 1.12, 0).add(f.multiply(0.2));
+            return new Vec3d[]{c, f, r};
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible()) return;
+            float t = age + delta, k = fade(t, 2, ttl, 3);
+            Vec3d[] fr = frame(e); Vec3d c = fr[0], r = fr[2], up = new Vec3d(0, 1, 0);
+            double rad = 0.13 + 0.02 * Math.sin(t * 0.35);
+            int n = 10;
+            for (int i = 0; i < n; i++) {   // 검은 구멍 (가슴 면 위)
+                double a0 = Math.PI * 2 * i / n, a1 = Math.PI * 2 * (i + 1) / n, w0 = rad * (0.85 + 0.25 * Math.sin(i * 2.3)), w1 = rad * (0.85 + 0.25 * Math.sin((i + 1) * 2.3));
+                quad(vc, m, c, c.add(r.multiply(Math.cos(a0) * w0)).add(up.multiply(Math.sin(a0) * w0)), c.add(r.multiply(Math.cos(a1) * w1)).add(up.multiply(Math.sin(a1) * w1)),
+                        c.add(r.multiply(Math.cos(a1) * w1)).add(up.multiply(Math.sin(a1) * w1)), 0.02f, 0f, 0.02f, 0.95f * k, 0.95f * k, 0.95f * k, 0.95f * k);
+            }
+            Random q = new Random(id * 31L);
+            for (int v = 0; v < 6; v++) {   // 검은 핏줄
+                double a = q.nextDouble() * Math.PI * 2, len = 0.18 + q.nextDouble() * 0.14;
+                List<Vec3d> pts = bolt(c, c.add(r.multiply(Math.cos(a) * len)).add(up.multiply(Math.sin(a) * len)), 0.025, 2, q);
+                line(vc, m, pts, 0.035, 0.01, BLK, 0.85f * k);
+            }
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible()) return;
+            float t = age + delta, k = fade(t, 2, ttl, 3), pulse = 0.6f + 0.4f * (float) Math.sin(t * 0.35);
+            Vec3d[] fr = frame(e); Vec3d c = fr[0], r = fr[2], up = new Vec3d(0, 1, 0);
+            FxShapes.bandRing(vc, m, c, r, up, 0.16, 0.06, CRIM, 0.8f * k * pulse, 16);
+            blob(vc, m, c, 0.22f * pulse, CRIM, 0.5f * k);
+            Random q = new Random(id * 31L + 7);
+            for (int v = 0; v < 5; v++) {   // 붉은 금
+                double a = q.nextDouble() * Math.PI * 2, len = 0.2 + q.nextDouble() * 0.15;
+                List<Vec3d> pts = bolt(c.add(r.multiply(Math.cos(a) * 0.12)).add(up.multiply(Math.sin(a) * 0.12)), c.add(r.multiply(Math.cos(a) * len)).add(up.multiply(Math.sin(a) * len)), 0.02, 2, q);
+                line(vc, m, pts, 0.02, 0.006, CRIM, 0.8f * k * pulse);
+            }
+            Vec3d base = e.getLerpedPos(delta);
+            for (double[] b : bub) {   // 몸 둘레로 떠오르는 붉은 거품
+                double ph = (t * 0.015 + b[2]) % 1.0;
+                Vec3d p = base.add(Math.cos(b[0] + t * 0.02) * b[1], 0.3 + ph * 2.0, Math.sin(b[0] + t * 0.02) * b[1]);
+                float al = (float) (0.75 * k * Math.sin(Math.PI * ph));
+                FxShapes.disc(vc, m, p, b[3], CRIM, al, 0.2f);
+                cring(vc, m, p, b[3], b[3] * 0.25, PINK, al, 0f);
+            }
+            for (int s = 0; s < 6; s++) {   // 몸을 따라 오르는 옅은 붉은 기운
+                double a = s * 1.047 + t * 0.05, ph = (t * 0.05 + s * 0.31) % 1.0;
+                Vec3d b = base.add(Math.cos(a) * 0.45, ph * 1.9, Math.sin(a) * 0.45);
+                streak(vc, m, b, b.add(0, 0.5, 0), 0.16f, CRIM, (float) (0.35 * k * Math.sin(Math.PI * ph)));
+            }
+        }
+    }
 
     // ───────── 체술 각성 '주먹뿐': 뜯어낸 십자가 목걸이가 떨어짐 ─────────
     static final class CrossDrop extends Fx {

@@ -78,7 +78,7 @@ public final class PriestJob implements JobType {
     @Override public String stance() { return "stance_pr"; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
-    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "없음 (주먹뿐)" : "최후의 세례"; }
+    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "최후의 일격 (버팀 뒤)" : "최후의 세례"; }
     @Override public String[] summary() {
         return new String[]{"성당교회의 사냥꾼 — 흡혈귀 · 사도 · 이단", "흑건 · 세례영창 · 성역 결계", "수사 → 신부 → 대행자 (스타일 4종) → 매장기관", "성당교회 서약서로 입문"};
     }
@@ -91,7 +91,11 @@ public final class PriestJob implements JobType {
     @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.fist(p) ? "stance_prk" : BodyArts.body(e) ? "stance_prb" : "stance_pr"; }
     @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); }
     @Override public void onQuit(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistQuit(p); }
-    @Override public String noUltimate(ServerPlayerEntity p) { return BodyArts.fist(p) ? "각성기는 없다 — 주먹뿐" : null; }
+    @Override public String noUltimate(ServerPlayerEntity p) {
+        if (!BodyArts.fist(p)) return null;
+        if (!BodyArts.revived(p)) return "아직이다 — 한 번 쓰러질 뻔하고 일어선 뒤에 '최후의 일격'";
+        return aimed(p, 8) == null && BodyArts.closest(p, 7) == null ? "앞에 대상이 없습니다 (8칸)" : null;   // 대상이 없으면 공통 '난무'로 새지 않게
+    }
     @Override public String guardMotion(ServerPlayerEntity p) { return BodyArts.body(Jobs.entry(p)) ? "guard_prb" : "guard_pr"; }
     @Override public void m1Fx(ServerPlayerEntity p, String motion) { if (motion.startsWith("prb_") || motion.startsWith("prk_")) BodyArts.m1Fx(p, motion); }
     @Override public void onDealt(ServerPlayerEntity p, LivingEntity t, float dmg, boolean m1) { if (BodyArts.body(Jobs.entry(p))) BodyArts.onDealt(p, t, m1); }
@@ -470,6 +474,7 @@ public final class PriestJob implements JobType {
 
     @Override public boolean ultimate(ServerPlayerEntity p, PlayerData.Entry e) {
         if (BodyArts.fallen(e)) return BodyArts.heartUlt(p);
+        if (BodyArts.fist(p)) return BodyArts.fistFinal(p);
         if (BodyArts.body(e)) return BodyArts.bodyUlt(p);
         ServerWorld w = p.getServerWorld();
         Motion.play(p, "pr_ult");

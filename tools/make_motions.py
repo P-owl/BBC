@@ -2927,6 +2927,22 @@ PRK_CROSS = G(body=(-2, 4, 0), rl=STAND_RL, ll=STAND_LL, look=(16, -4), rightArm
 PRK_TEAR = G(body=(2, -10, 0), rl=STAND_RL, ll=STAND_LL, look=(-4, 20), rightArm=HR((0.9, -0.2, -0.3), (0.95, 1.3, -0.35)), leftArm=HL((-0.1, -0.99, 0.05), (-0.3, 0.74, 0.02)))
 anim("prk_awaken", 100, seq([(0, LIN, PRB_STANCE), (36, LIN, dict(PRB_STANCE, body=(1, 6, 0))), (44, IO, PRK_CROSS), (50, LIN, dict(PRK_CROSS, body=(-3, 4, 0))), (53, EX, PRK_TEAR), (64, LIN, dict(PRK_TEAR, body=(3, -12, 0))),
      (67, EX, dict(PRK_TEAR, rightArm=HR((0.9, -0.35, -0.2), (0.95, 1.15, -0.25)))), (80, LIN, dict(PRK_TEAR, rightArm=HR((0.9, -0.35, -0.2), (0.95, 1.15, -0.25)))), (88, IO, dict(PRK_STANCE, head=(-6, -12, 0))), (100, LIN, PRK_STANCE)]))
+# 주먹뿐 패시브 '버팀' (200틱, 참고 영상 2:31~2:40): 쓰러질 듯 웅크렸다 비틀거리며 일어섬 → 손으로 입을 막고 피를 토함 → 선 채로 입가를 훔침 → 손을 내리고 가슴(검은 상처)을 펴고 노려봄
+PRKR_HUNCH = G(body=(-42, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(30, 0), sink=0.3, rightArm=HR((0.2, -0.9, -0.3), (0.3, 0.55, -0.45)), leftArm=HL((-0.2, -0.9, -0.3), (-0.3, 0.6, -0.4)))
+PRKR_RISE = G(body=(-18, 8, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(14, -6), sink=0.12, rightArm=HR((0.2, -0.95, -0.1), (0.35, 0.7, -0.2)), leftArm=HL((-0.3, -0.9, -0.2), (-0.35, 0.75, -0.25)))
+PRKR_COVER = G(body=(-14, 4, 0), rl=STAND_RL, ll=STAND_LL, look=(18, 0), rightArm=HR((0.2, -0.45, -0.87), (0.02, 1.55, -0.22)), leftArm=HL((-0.15, -0.95, -0.2), (-0.3, 0.8, -0.2)))
+PRKR_WIPE = G(body=(-4, 4, 0), rl=STAND_RL, ll=STAND_LL, look=(8, 0), rightArm=HR((0.25, -0.55, -0.8), (0.05, 1.5, -0.25)), leftArm=HL((-0.1, -0.99, 0.05), (-0.3, 0.76, -0.02)))
+PRKR_TALL = G(body=(6, 0, 0), rl=(2, 6, 4), ll=(-4, 6, 6), look=(-6, 0), rightArm=HR((0.15, -0.98, 0.1), (0.35, 0.76, 0.05)), leftArm=HL((-0.15, -0.98, 0.1), (-0.35, 0.76, 0.05)))
+anim("prk_revive", 200, seq([(0, LIN, PRKR_HUNCH), (20, LIN, dict(PRKR_HUNCH, body=(-44, 0, 0))), (40, IO, PRKR_RISE), (52, IO, dict(PRKR_RISE, body=(-14, -6, 0))), (60, IO, PRKR_RISE),
+     (66, IO, PRKR_COVER), (80, IO, dict(PRKR_COVER, body=(-18, 4, 0))), (88, IO, PRKR_COVER), (96, IO, dict(PRKR_COVER, body=(-20, 4, 0))), (110, LIN, PRKR_COVER),
+     (120, IO, PRKR_WIPE), (150, LIN, dict(PRKR_WIPE, body=(-3, 2, 0))), (160, IO, PRKR_TALL), (192, LIN, dict(PRKR_TALL, body=(8, 0, 0))), (200, IO, PRK_STANCE)]))
+# 최후의 일격 (110틱, 참고 영상 2:56): 발을 내리찍으며 파고듦(0~14) → 오른 주먹을 꽂음(20) → 고개를 들어 울부짖음(35~60, 두 팔을 뒤로) → 온몸을 실은 마지막 주먹(62) → 내지른 채 버팀
+PRKF_STOMP = G(body=(-16, 20, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, -14), sink=0.26, rightArm=HR((0.6, -0.3, 0.75), (0.45, 1.4, 0.3)), leftArm=PRK_L)
+PRKF_HIT = G(body=(-20, -36, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 28), sink=0.18, z=0.3, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=L_CHAMBER)
+PRKF_ROAR = G(body=(-22, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-10, 0), sink=0.2, rightArm=HR((0.35, -0.85, 0.4), (0.45, 0.78, 0.38)), leftArm=HL((-0.35, -0.85, 0.4), (-0.45, 0.78, 0.38)))
+PRKF_FINAL = G(body=(-30, -46, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, 34), sink=0.28, z=0.42, rightArm=HR((0.02, 0.05, -1), (0.02, 1.36, -1.08)), leftArm=L_BACK_LO)
+anim("prk_final", 110, seq([(0, LIN, PRK_STANCE), (8, IO, PRKF_STOMP), (12, EX, dict(PRKF_STOMP, body=(-20, 20, 0))), (20, EX, PRKF_HIT), (32, LIN, PRKF_HIT),
+     (38, IO, PRKF_ROAR), (56, LIN, dict(PRKF_ROAR, body=(-24, 0, 0))), (58, IO, dict(PRKF_STOMP, body=(-6, 40, 0))), (62, EX, PRKF_FINAL), (100, LIN, dict(PRKF_FINAL, body=(-28, -46, 0))), (110, IO, PRK_STANCE)]))
 # 각성이 끝남: 무릎이 꺾이며 쓰러짐 (모든 걸 쏟아냄)
 anim("prk_end", 100, seq([(0, LIN, PRK_STANCE), (20, IO, dict(PRK_STANCE, body=(-16, 6, 0))), (60, LIN, dict(PRK_STANCE, body=(-20, 6, 0))),
      (80, IO, G(body=(-30, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(30, 0), rightArm=HR((0.1, -0.99, 0.05), (0.25, 0.4, -0.1)), leftArm=HL((-0.1, -0.99, 0.05), (-0.25, 0.4, -0.1)))), (100, LIN, G(body=(-34, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(34, 0), rightArm=HR((0.1, -0.99, 0.05), (0.25, 0.4, -0.1)), leftArm=HL((-0.1, -0.99, 0.05), (-0.25, 0.4, -0.1))))]))
