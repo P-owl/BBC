@@ -126,10 +126,10 @@ final class Anim {
     private static final java.util.Map<Integer, Long> MOVED_AT = new java.util.HashMap<>(), RAN_AT = new java.util.HashMap<>();
     /** 걷기 판이 있는 자세 (자세 + '_walk' = 위몸은 그 자세, 다리는 걷기. 재생 속도 = 이동 속도) */
     private static final java.util.Set<String> WALKS = java.util.Set.of("stance", "stance_sword", "stance_spear", "stance_gs",
-            "stance_al", "stance_vm", "stance_ph", "stance_pw", "stance_pl", "stance_ul", "stance_pr", "stance_prb", "stance_prf");
+            "stance_al", "stance_vm", "stance_ph", "stance_pw", "stance_pl", "stance_ul", "stance_pr", "stance_prb", "stance_prf", "stance_prk");
     /** 다리까지 잡은 대기 자세 → 공중에선 팔만 잡은 판으로 (다리는 다리 층) */
     private static final java.util.Map<String, String> ARMS_ONLY = java.util.Map.of("stance_al", "stance_al_arms", "stance_vm", "stance_vm_arms",
-            "stance_ph", "stance_ph_arms", "stance_pw", "stance_pw_arms", "stance_pl", "stance_pl_arms", "stance_ul", "stance_ul_arms", "stance_pr", "stance_pr_arms", "stance_prb", "stance_prb_arms", "stance_prf", "stance_prf_arms");
+            "stance_ph", "stance_ph_arms", "stance_pw", "stance_pw_arms", "stance_pl", "stance_pl_arms", "stance_ul", "stance_ul_arms", "stance_pr", "stance_pr_arms", "stance_prb", "stance_prb_arms", "stance_prf", "stance_prf_arms", "stance_prk", "stance_prk_arms");
     /** 걷기 모션이 1배속으로 맞는 이동 속도 (칸/틱). 바닐라 걷기(0.216)에선 1.35배 = 두 걸음에 약 12틱 (바닐라 다리 흔들기와 비슷한 빠르기) */
     private static final double WALK_SPEED = 0.16;
     /** 마지막으로 땅에 있던 틱 · 지금 다리 층에 깐 모션 */
@@ -137,7 +137,7 @@ final class Anim {
     private static final java.util.Map<Integer, String> LEGS_ON = new java.util.HashMap<>();
     /** 직업 대기 자세 → 맨손으로 달릴 때 쓸 달리기 (연금술사 = 주먹 모은 잔걸음, 뱀파이어 = 숙이고 팔을 뒤로 펼친 질주,
      *  바람 = 출렁임 없이 미끄러지는 질주). 열(에시디시)과 직업 없으면 공용 run */
-    private static final java.util.Map<String, String> RUN_VARIANT = java.util.Map.of("stance_al", "run_al", "stance_vm", "run_vm", "stance_pw", "run_pw", "stance_pr", "run_pr", "stance_prb", "run", "stance_prf", "run_pr");
+    private static final java.util.Map<String, String> RUN_VARIANT = java.util.Map.of("stance_al", "run_al", "stance_vm", "run_vm", "stance_pw", "run_pw", "stance_pr", "run_pr", "stance_prb", "run", "stance_prf", "run_pr", "stance_prk", "run");
 
     /** 지금 이 플레이어 모션의 굽힘 {축, 각도} (playerAnimator HeldItemMixin 과 같은 값) */
     static float[] bend(AbstractClientPlayerEntity player, String part) {

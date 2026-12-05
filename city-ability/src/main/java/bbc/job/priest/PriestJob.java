@@ -78,7 +78,7 @@ public final class PriestJob implements JobType {
     @Override public String stance() { return "stance_pr"; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
-    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "진각 붕권" : "최후의 세례"; }
+    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "없음 (주먹뿐)" : "최후의 세례"; }
     @Override public String[] summary() {
         return new String[]{"성당교회의 사냥꾼 — 흡혈귀 · 사도 · 이단", "흑건 · 세례영창 · 성역 결계", "수사 → 신부 → 대행자 (스타일 4종) → 매장기관", "성당교회 서약서로 입문"};
     }
@@ -87,8 +87,11 @@ public final class PriestJob implements JobType {
     @Override public bbc.combat.Weapon.M1Profile m1() { return M1; }
     /** 체술 대행자 · 타락: 손바닥 평타 세트 (빠르고 짧음) */
     private static final bbc.combat.Weapon.M1Profile M1_BODY = new bbc.combat.Weapon.M1Profile(5, 3, 2, 1.1f, 0.2, "prb_", 6);
-    @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { return BodyArts.body(Jobs.entry(p)) ? M1_BODY : M1; }
-    @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.body(e) ? "stance_prb" : "stance_pr"; }
+    @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { return BodyArts.fist(p) ? BodyArts.M1_FIST : BodyArts.body(Jobs.entry(p)) ? M1_BODY : M1; }
+    @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.fist(p) ? "stance_prk" : BodyArts.body(e) ? "stance_prb" : "stance_pr"; }
+    @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); }
+    @Override public void onQuit(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistQuit(p); }
+    @Override public String noUltimate(ServerPlayerEntity p) { return BodyArts.fist(p) ? "각성기는 없다 — 주먹뿐" : null; }
     @Override public String guardMotion(ServerPlayerEntity p) { return BodyArts.body(Jobs.entry(p)) ? "guard_prb" : "guard_pr"; }
     @Override public void m1Fx(ServerPlayerEntity p, String motion) { if (motion.startsWith("prb_")) BodyArts.m1Fx(p, motion); }
     @Override public void onDealt(ServerPlayerEntity p, LivingEntity t, float dmg, boolean m1) { if (BodyArts.body(Jobs.entry(p))) BodyArts.onDealt(p, t, m1); }
@@ -114,6 +117,8 @@ public final class PriestJob implements JobType {
                     + (before < FAITH_CHANT && now >= FAITH_CHANT ? " · 세례영창을 쓸 수 있다" : before >= FAITH_CHANT && now < FAITH_CHANT ? " · 세례영창을 잃었다" : ""), d > 0 ? Formatting.GOLD : Formatting.DARK_RED);
         Jobs.dirty(p);
     }
+    /** 체술 '진각 붕권' 얻는 조건 */
+    static boolean jingak(PlayerData.Entry e) { return e.flag(P + "jingak") || (e.num(P + "boss") >= 2 && e.num(P + "exo") >= 1000); }
     /** 세례영창을 쓸 수 있나 — 안 되면 이유 */
     static String chantBlocked(PlayerData.Entry e) {
         return faith(e) >= FAITH_CHANT ? null : "신앙심이 모자라다 (" + (int) faith(e) + " / " + FAITH_CHANT + ") — 퇴마 · 영창으로 신앙을 쌓으세요";
@@ -176,7 +181,10 @@ public final class PriestJob implements JobType {
         }
         @Override public String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
             if (BodyArts.fallen(e)) return null;
-            if (BodyArts.body(e)) return skill == 5 && p.isOnGround() && !Combat.inM1Chain(p) ? chantBlocked(e) : null;   // 체술: 땅에서 쓰는 세례영창만 신앙심 필요 (파생 정화의 손바닥은 아님)
+            if (BodyArts.body(e)) {
+                if (skill == 7 && !BodyArts.fist(p) && !jingak(e)) return "진각 붕권 — 얻는 조건: 보스 처치 2 · 퇴마 1000 (지금 보스 " + (int) e.num(P + "boss") + " · 퇴마 " + (int) e.num(P + "exo") + ")";
+                return skill == 5 && !BodyArts.fist(p) && p.isOnGround() && !Combat.inM1Chain(p) ? chantBlocked(e) : null;
+            }   // 체술: 땅에서 쓰는 세례영창만 신앙심 필요 (파생 정화의 손바닥은 아님)
             if (skill == 1) { String why = chantBlocked(e); if (why != null) return why; }
             Style need = skill < SKILL_STYLE.length ? SKILL_STYLE[skill] : null;
             if (need == null) return null;
@@ -541,7 +549,7 @@ public final class PriestJob implements JobType {
         ServerTickEvents.END_SERVER_TICK.register(PriestJob::tick);
         ServerTickEvents.END_SERVER_TICK.register(BodyArts::tick);
         PriestSounds.init();
-        ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> !(ent instanceof ServerPlayerEntity sp && BodyArts.guts(sp)));   // 타락 '죽지 않는 자'
+        ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> !(ent instanceof ServerPlayerEntity sp && (BodyArts.guts(sp) || BodyArts.fistHold(sp, src))));   // 타락 '죽지 않는 자'
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
             if (dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
             if (!(src.getAttacker() instanceof ServerPlayerEntity p)) return;

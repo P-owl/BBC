@@ -40,7 +40,7 @@ public final class BodyArts {
     static final String P = PriestJob.P;
     public static final int TAINT_NEED = 100;
     /** 장착 판 (목록이 바뀌면 장착을 처음 상태로) */
-    static final String EQV_BODY = "prb2", EQV_FALL = "prf3";
+    static final String EQV_BODY = "prb3", EQV_FALL = "prf3";
 
     public static boolean fallen(PlayerData.Entry e) { return PriestJob.is(e) && e.flag(P + "fallen"); }
     public static boolean body(PlayerData.Entry e) { return PriestJob.is(e) && PriestJob.rank(e) >= 3 && PriestJob.Style.of(e) == PriestJob.Style.BODY; }
@@ -54,6 +54,7 @@ public final class BodyArts {
             new JobSkills.Skill("나선 장타", "나선", 3, 25, 10, "손바닥을 박아 붉은 나선에 감아 네 번 + 튕겨냄 · 평타 중: 짧게 세 번 · 공중: 나선째 땅에 박음"),
             new JobSkills.Skill("세례영창", "영창", 3, 30, 25, "[신앙심 " + PriestJob.FAITH_CHANT + "↑] 앞 적의 얼굴을 움켜쥐면 하늘에서 빛기둥이 내려옴 — 영창 아홉 구절이 이어질수록 강해짐, 웅크리면 '키리에'로 터뜨림 (흡혈 계열 · 언데드만 아파함) · 평타 중 · 공중: 정화의 손바닥"),
             new JobSkills.Skill("등판 박치기", "박치기", 3, 25, 10, "몸을 돌려 등과 어깨로 들이받음 (가드 깨기 · 멀리 날림) · 평타 중: 짧게 · 공중: 몸으로 내리누름"),
+            new JobSkills.Skill("진각 붕권", "붕권", 3, 50, 90, "[얻는 조건: 보스 2 · 퇴마 1000] 진각으로 땅을 밟고 순식간에 파고들어 가슴에 붕권 — 상대가 연기를 끌며 벽까지 날아가 박힘 (컷신 · 무적)"),
     };
     static final JobSkills.Skill[] B_AWAKE = {
             new JobSkills.Skill("흑건 폭우", "폭우", 3, 15, 6, "앞 적 둘레에 흑건 여덟 자루가 하늘에서 쏟아짐 · 평타 중: 코앞에 셋 · 공중: 아래로 다섯"),
@@ -86,7 +87,14 @@ public final class BodyArts {
 
     static JobSkills.Skill[] list(ServerPlayerEntity p, PlayerData.Entry e) {
         boolean aw = Awaken.active(p);
-        return fallen(e) ? (aw ? F_AWAKE : F_LIST) : (aw ? B_AWAKE : B_LIST);
+        if (fallen(e)) return aw ? F_AWAKE : F_LIST;
+        if (fist(p)) {   // 주먹뿐: 첫 칸에 장착한 자리에만 연계 기술 하나, 나머지는 비움
+            JobSkills.Skill[] l = new JobSkills.Skill[B_LIST.length];
+            int at = JobSkills.equipped(e)[0];
+            l[at >= 0 && at < l.length ? at : 0] = FIST_COMBO;
+            return l;
+        }
+        return B_LIST;
     }
     static String eqv(PlayerData.Entry e) { return fallen(e) ? EQV_FALL : EQV_BODY; }
 
@@ -105,7 +113,7 @@ public final class BodyArts {
             case 6 -> aw ? undying(p) : feast(p, m);
             default -> false;
         };
-        else ok = aw ? switch (i) {
+        else ok = fist(p) ? fistCombo(p, m) : false ? switch (i) {
             case 0 -> m == 0 ? keyRain(p) : keysVolley(p, m == 2 ? 5 : 3, m == 2, true);
             case 1 -> m == 2 ? dive(p, true) : m == 1 ? stepPalm(p, 2) : flash(p, true);
             case 2 -> m == 2 ? airSpin(p, 2) : keyRise(p, m == 1 ? 0 : 6, true);
@@ -122,6 +130,7 @@ public final class BodyArts {
             case 4 -> helix(p, m == 1 ? 3 : 4, false, m == 2);
             case 5 -> m == 0 ? bodyChant(p) : cleansePalm(p);
             case 6 -> m == 2 ? bodyPress(p) : backSlam(p, m == 1);
+            case 7 -> bodyUlt(p);
             default -> false;
         };
         if (ok && fallen(e)) PriestSounds.voiceMaybe(p, aw ? "f_skill" : "f_atk", 0.45f);
@@ -203,6 +212,11 @@ public final class BodyArts {
     }
     static void onDealt(ServerPlayerEntity p, LivingEntity t, boolean m1) {
         if (!m1) return;
+        if (fist(p)) {   // 맨주먹: 피가 튐
+            if (p.getRandom().nextFloat() < 0.5f) blood(p.getServerWorld(), chest(t), 0.6, 5);
+            PriestSounds.se(p, PriestSounds.PALM, 0.8f, 0.7f + p.getRandom().nextFloat() * 0.15f);
+            return;
+        }
         palmFx(p.getServerWorld(), t, 0.75, fallenP(p));
         PriestSounds.se(p, PriestSounds.PALM, 0.7f, 0.95f + p.getRandom().nextFloat() * 0.15f);
     }
@@ -1019,6 +1033,131 @@ public final class BodyArts {
         });
     }
 
+    // ═════════ 체술 각성 '주먹뿐' (참고: 받은 마지막 싸움 장면) ═════════
+    // 모든 걸 내려놓음: 가슴의 십자가를 뜯어 던지고 맨주먹으로만. 4분 30초 동안 이동 속도 +35% · 평타 피해 +60%, 기술은 연계 기술 '멱살 난타' 하나뿐,
+    // 각성기 없음. 그동안 체력이 다 깎여도 1로 버팀 — 끝나면 쓰러져 죽음. 테마곡은 음성팩에 (priest.fist_theme)
+    public static final int FIST_TIME = 5400;
+    static final JobSkills.Skill FIST_COMBO = new JobSkills.Skill("멱살 난타", "난타", 3, 18, 5, "멱살을 잡고 주먹 셋 → 크게 휘둘러 내리침 · 평타 중: 맞받아치기 (엇갈리는 큰 주먹) · 공중: 두 주먹으로 내리침");
+    static final bbc.combat.Weapon.M1Profile M1_FIST = new bbc.combat.Weapon.M1Profile(5, 3, 2, 1.0f, 0.15, "prk_", 6);
+    static final Hit FIST_PUNCH = new Hit(2.6f, Hit.Kind.HIT, 18, 0.05, 0, 12, false, false), FIST_HAY = new Hit(8f, Hit.Kind.KNOCK, 30, 1.8, 0.45, 45, true, false);
+    static final Hit FIST_COUNTER = new Hit(7f, Hit.Kind.KNOCK, 28, 1.5, 0.35, 40, true, false), FIST_HAMMER = new Hit(6f, Hit.Kind.DOWN, 30, 0.3, -0.8, 30, true, false);
+    private static final java.util.Map<java.util.UUID, Long> FIST = new java.util.HashMap<>(), DYING = new java.util.HashMap<>(), TAUNT = new java.util.HashMap<>();
+    private static final java.util.Set<java.util.UUID> MUSIC = new java.util.HashSet<>();
+    public static boolean fist(ServerPlayerEntity p) { return FIST.containsKey(p.getUuid()); }
+
+    static void fistAwaken(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        FIST.put(p.getUuid(), Combat.now() + FIST_TIME);
+        Awaken.extend(p, FIST_TIME - Awaken.DURATION);
+        Combat.invuln(p, 60);
+        Motion.play(p, "prk_awaken");
+        PriestSounds.voice(p, "fist_awaken");
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.SPEED, 0.35, FIST_TIME);
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.M1_DMG, 0.6, FIST_TIME);
+        music(p, true);
+        Tasks.later(17, () -> {   // 십자가를 뜯어냄
+            Vec3d hand = p.getPos().add(0, 1.3, 0).add(look(p).rotateY((float) Math.toRadians(-70)).multiply(0.9));
+            fx(w, hand, "crossdrop:" + v(hand) + "," + seed(w));
+            PriestSounds.se(p, PriestSounds.KEY, 0.8f, 1.4f);
+        });
+        Tasks.later(46, () -> {
+            fx(w, p.getPos(), "aura:" + p.getId() + ",0,80");
+            bbc.combat.Fx.shakeAround(w, p.getPos(), 10, 0.4f);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.1f, 0.6f);
+        });
+        Tasks.later(2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 이동 · 평타 강화, 기술은 '멱살 난타' 하나. 체력은 1에서 버티지만 끝나면 쓰러진다", Formatting.DARK_RED));
+    }
+    /** 각성이 끝남 (Awaken → PriestJob.onAwakenEnd): 마지막 대사와 함께 무릎이 꺾여 쓰러짐 → 죽음 */
+    static void fistEnd(ServerPlayerEntity p) {
+        if (FIST.remove(p.getUuid()) == null) return;
+        music(p, false);
+        DYING.put(p.getUuid(), Combat.now() + 110);
+        Motion.play(p, "prk_end");
+        PriestSounds.voice(p, "fist_end");
+        JobSkills.bar(p, "✝ 모든 걸 쏟아냈다", Formatting.DARK_RED);
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 110, 6, false, false));
+        Tasks.later(108, () -> {
+            DYING.remove(p.getUuid());
+            if (p.isAlive()) p.kill();
+        });
+    }
+    /** 죽을 피해: 주먹뿐 · 쓰러지는 중엔 체력 1 로 버팀 (/kill · 공허는 예외) */
+    public static boolean fistHold(ServerPlayerEntity p, net.minecraft.entity.damage.DamageSource src) {
+        if (!FIST.containsKey(p.getUuid()) && !DYING.containsKey(p.getUuid())) return false;
+        if (src.isOf(net.minecraft.entity.damage.DamageTypes.OUT_OF_WORLD) || src.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL)) return false;
+        p.setHealth(1f);
+        Long last = TAUNT.get(p.getUuid());
+        if (FIST.containsKey(p.getUuid()) && (last == null || Combat.now() - last > 400)) { TAUNT.put(p.getUuid(), Combat.now()); PriestSounds.voice(p, "fist_taunt"); }
+        return true;
+    }
+    static void fistQuit(ServerPlayerEntity p) { FIST.remove(p.getUuid()); DYING.remove(p.getUuid()); music(p, false); }
+    private static void music(ServerPlayerEntity p, boolean on) {
+        if (on) MUSIC.add(p.getUuid()); else if (!MUSIC.remove(p.getUuid())) return;
+        bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload(on ? "#music:bbc:priest.fist_theme" : "#music_stop", p.getId(), -1);
+        for (ServerPlayerEntity o : p.getServerWorld().getPlayers())
+            if ((o == p || o.squaredDistanceTo(p) < 24 * 24) && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.CutscenePayload.ID))
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pl);
+    }
+
+    /** 연계 기술 '멱살 난타' */
+    static boolean fistCombo(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        if (m == 1) {   // 맞받아치기
+            Motion.play(p, "prk_counter");
+            Tasks.later(4, () -> {
+                for (LivingEntity t : Combat.targets(p, 3.0, 60, 1)) {
+                    Combat.hit(p, t, FIST_COUNTER);
+                    Vec3d c = chest(t);
+                    fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",0.7");
+                    blood(w, c, 1.0, 10);
+                    bbc.combat.Fx.shakeAround(w, c, 8, 0.4f);
+                }
+                PriestSounds.se(p, PriestSounds.PALM_BIG, 1.2f, 0.65f);
+            });
+            PriestSounds.voiceMaybe(p, "fist_name", 0.25f);
+            return true;
+        }
+        if (m == 2) {   // 두 주먹으로 내리침
+            Motion.play(p, "prk_hammer");
+            plunge(p, 0.1, 1.4, 14, at -> {
+                Vec3d g = ground(p, at);
+                for (LivingEntity t : near(p, g.add(0, 1, 0), 2.6)) { Combat.hit(p, t, FIST_HAMMER); blood(w, chest(t), 0.8, 8); }
+                fx(w, g, "stomp:" + v(g) + ",2.2,40," + seed(w));
+                PriestSounds.se(p, PriestSounds.ROCK, 1.1f, 0.8f);
+            });
+            return true;
+        }
+        Motion.play(p, "prk_grab");
+        List<LivingEntity> ts = Combat.targets(p, 2.8, 50, 1);
+        LivingEntity t = ts.isEmpty() ? PriestJob.aimed(p, 3) : ts.get(0);
+        if (t == null) return true;   // 헛잡음 (모션만)
+        final LivingEntity tg = t;
+        Tasks.later(3, () -> { if (tg.isAlive()) Combat.hit(p, tg, PriestJob.BIND); });
+        for (int k = 0; k < 3; k++) {
+            final int kk = k;
+            Tasks.later(3 + k * 6 + 4, () -> {
+                if (!tg.isAlive()) return;
+                hold(tg, p.getPos().add(look(p).multiply(1.1)));
+                Combat.hit(p, tg, FIST_PUNCH);
+                palmFx(w, tg, 0.8, true);
+                if (kk == 2) blood(w, chest(tg), 0.8, 8);
+                PriestSounds.se(p, PriestSounds.PALM, 1f, 0.75f + kk * 0.08f);
+            });
+        }
+        Tasks.later(24, () -> Motion.play(p, "prk_hay"));
+        Tasks.later(32, () -> {
+            if (!tg.isAlive()) return;
+            Combat.hit(p, tg, FIST_HAY);
+            Vec3d c = chest(tg);
+            fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",0.9");
+            blood(w, c, 1.4, 16);
+            bbc.combat.Fx.shakeAround(w, c, 10, 0.6f);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.4f, 0.55f);
+            PriestSounds.voiceMaybe(p, p.getRandom().nextBoolean() ? "fist_shout" : "fist_name", 0.35f);
+        });
+        return true;
+    }
+
     // ═════════ 각성 · 각성기 ═════════
     static void awaken(ServerPlayerEntity p, PlayerData.Entry e) {
         ServerWorld w = p.getServerWorld();
@@ -1033,6 +1172,8 @@ public final class BodyArts {
             PriestSounds.se(p, PriestSounds.DARK, 1.2f, 1f);
             JobSkills.bar(p, "✝ 진흙의 축복 — 피해 ×1.25 · 기술이 바뀜", Formatting.DARK_RED);
         } else if (body(e)) {
+            fistAwaken(p);
+        } else if (false) {
             Motion.play(p, "prb_awaken");
             Combat.invuln(p, 20);
             Tasks.later(18, () -> {   // 진각 + 두 손바닥으로 기를 터뜨림
@@ -1265,6 +1406,7 @@ public final class BodyArts {
         if (Combat.now() % 20 != 0) return;
         for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
             PlayerData.Entry e = Jobs.entry(p);
+            if (fist(p) && p.isAlive()) { fx(p.getServerWorld(), p.getPos(), "aura:" + p.getId() + ",0,24"); continue; }
             if (!fallen(e) || !bbc.combat.CombatMode.active(p) || !p.isAlive()) continue;
             fx(p.getServerWorld(), p.getPos(), "wisp:" + p.getId() + ",24");
         }

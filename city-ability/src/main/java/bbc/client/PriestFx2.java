@@ -43,6 +43,7 @@ public final class PriestFx2 {
             case "eclipse" -> new Eclipse(v(a, 0), d(a, 3), i(a, 4));
             case "lpillar" -> new LPillar(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6));
             case "lburst" -> new LBurst(v(a, 0), d(a, 3));
+            case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3));
             case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "fistglow" -> new FistGlow(i(a, 0), i(a, 1));
             case "impact" -> new Impact(v(a, 0), v(a, 3), d(a, 6));
@@ -625,6 +626,38 @@ public final class PriestFx2 {
                     quad(vc, m, a.subtract(s), a.add(s), b.add(s), b.subtract(s), 0.1f, 0.1f, 0.11f, 0.9f * k, 0.9f * k, 0.9f * k, 0.9f * k);
                 }
             }
+        }
+    }
+
+
+    // ───────── 체술 각성 '주먹뿐': 뜯어낸 십자가 목걸이가 떨어짐 ─────────
+    static final class CrossDrop extends Fx {
+        Vec3d p, prev, vel; double ground = Double.NaN, spin;
+        CrossDrop(Vec3d c, int seed) {
+            super(90); p = prev = c; Random q = new Random(seed);
+            vel = new Vec3d(q.nextGaussian() * 0.04, 0.12, q.nextGaussian() * 0.04); spin = q.nextDouble() * 6;
+        }
+        @Override void tick(ClientWorld w) {
+            prev = p;
+            if (Double.isNaN(ground)) ground = groundY(w, p);
+            if (p.y > ground + 0.05) { p = p.add(vel); vel = vel.add(0, -0.045, 0); spin += 0.35; }
+            if (p.y < ground + 0.05) { p = new Vec3d(p.x, ground + 0.05, p.z); vel = Vec3d.ZERO; }
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = fade(t, 1, ttl, 15);
+            Vec3d c = prev.lerp(p, delta);
+            boolean down = vel == Vec3d.ZERO;
+            Vec3d u = down ? new Vec3d(Math.cos(spin), 0, Math.sin(spin)) : new Vec3d(0, 1, 0), r = down ? new Vec3d(-Math.sin(spin), 0, Math.cos(spin)) : new Vec3d(Math.cos(spin), 0, Math.sin(spin));
+            float[] g = {0.95f, 0.72f, 0.25f};
+            ribbon(vc, m, c.subtract(u.multiply(0.14)), c.add(u.multiply(0.1)), 0.04f, g[0], g[1], g[2], k);
+            ribbon(vc, m, c.add(u.multiply(0.03)).subtract(r.multiply(0.06)), c.add(u.multiply(0.03)).add(r.multiply(0.06)), 0.04f, g[0], g[1], g[2], k);
+            List<Vec3d> chain = new ArrayList<>();   // 끊어진 줄
+            for (int i = 0; i <= 8; i++) { double a = i / 8.0 * Math.PI; chain.add(c.add(u.multiply(0.1 + Math.sin(a) * 0.12)).add(r.multiply(Math.cos(a) * 0.09))); }
+            line(vc, m, chain, 0.012, 0.012, new float[]{0.75f, 0.75f, 0.78f}, k);
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            if (t < 25) blob(vc, m, prev.lerp(p, delta), 0.12f, GOLD_, 0.6f * (1 - t / 25));
         }
     }
 

@@ -119,6 +119,8 @@ public final class Awaken {
         boolean done = false;
         if (e instanceof ServerPlayerEntity p) {
             JobType job = Jobs.type(Jobs.entry(p));
+            String no = job != null ? job.noUltimate(p) : null;
+            if (no != null) { JobSkills.bar(p, no, Formatting.GRAY); return; }
             long t0 = Combat.now;
             if (job != null) done = job.ultimate(p, Jobs.entry(p));
             if (done) lockSkills(f, e, t0);

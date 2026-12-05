@@ -53,6 +53,8 @@ public interface JobType {
     default void onAction(ServerPlayerEntity p, String kind) {}
     /** 각성기. 썼으면 true. false 를 돌려주면 공통 각성기 ‘난무’가 나간다 */
     default boolean ultimate(ServerPlayerEntity p, PlayerData.Entry e) { return false; }
+    /** 이 각성에는 각성기가 없음 (G 를 눌러도 아무것도 안 나감 — 공통 '난무'도). null 이면 보통 */
+    default String noUltimate(ServerPlayerEntity p) { return null; }
     /** 임플란트 키(H). 썼으면 true (연금술사: 오토메일 칼날) */
     default boolean implant(ServerPlayerEntity p, PlayerData.Entry e) { return false; }
     /** 직업 기술 피해의 기준 스탯 (null 이면 직업 숙련만). 예: 연금술사 = 지능 */

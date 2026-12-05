@@ -179,6 +179,7 @@ public class PickMenu extends ButtonMenu {
         e.flag(bbc.job.priest.PriestJob.P + "fallen", false);
         e.num(bbc.job.priest.PriestJob.P + "faith", 85);   // 시험용: 신앙심 넉넉히 (세례영창 · 대행자 조건)
         e.flag(bbc.job.priest.PriestJob.P + "faithInit", true);
+        e.flag(bbc.job.priest.PriestJob.P + "jingak", true);   // 시험용: 진각 붕권 바로
         bbc.item.Bonus.dirty(p);
     }
 
