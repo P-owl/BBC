@@ -83,6 +83,10 @@ public final class Awaken {
             return;
         }
         if (f.stunned()) return; // 콤보 맞는 중엔 못 함
+        if (e instanceof ServerPlayerEntity np && Jobs.type(Jobs.entry(np)) != null) {
+            String no = Jobs.type(Jobs.entry(np)).noAwaken(np);
+            if (no != null) { JobSkills.bar(np, no, Formatting.GRAY); return; }
+        }
         f.awakenUntil = Combat.now + Math.round(DURATION * (1 + bbc.item.Bonus.get(e, bbc.item.Bonus.Key.AWAKEN_TIME)));
         f.ultUsed = false;
         f.invulnUntil = Math.max(f.invulnUntil, Combat.now + INVULN);

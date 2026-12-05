@@ -2934,12 +2934,6 @@ PRKA_PEEL = G(body=(6, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 0), rightArm=H
 PRKA_SHED = G(body=(2, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(0, 0), rightArm=HR((0.3, -0.8, 0.5), (0.4, 0.72, 0.38)), leftArm=HL((-0.3, -0.8, 0.5), (-0.4, 0.72, 0.38)))
 PRKA_TALL = G(body=(3, 0, 0), rl=(2, 6, 4), ll=(-4, 6, 6), look=(-4, 0), rightArm=HR((0.15, -0.98, 0.1), (0.36, 0.68, 0.05)), leftArm=HL((-0.15, -0.98, 0.1), (-0.36, 0.68, 0.05)))
 PRKA_OUT = G(body=(0, -6, 0), rl=STAND_RL, ll=STAND_LL, look=(10, 14), rightArm=HR((0.95, -0.25, -0.1), (0.95, 1.15, -0.25)), leftArm=HL((-0.12, -1, 0.08), (-0.37, 0.66, 0.06)))
-anim("prk_awaken", 712, seq([(0, LIN, PRKA_HANG), (48, LIN, dict(PRKA_HANG, body=(-1, 2, 0))), (70, IO, PRKA_GRIP), (96, LIN, dict(PRKA_GRIP, body=(-3, 2, 0))),
-     (112, IO, PRKA_HANG), (130, IO, PRKA_COLLAR), (146, LIN, dict(PRKA_COLLAR, body=(-5, 0, 0))), (166, IO, PRKA_PEEL), (178, LIN, PRKA_PEEL), (196, IO, PRKA_SHED), (214, IO, PRKA_TALL),
-     (270, LIN, dict(PRKA_TALL, body=(4, 0, 0))), (330, IO, PRKA_TALL), (420, LIN, dict(PRKA_TALL, head=(8, 0, 0), body=(1, 0, 0))), (480, IO, dict(PRKA_HANG, head=(10, 0, 0))),
-     (512, IO, PRKA_GRIP), (552, LIN, dict(PRKA_GRIP, body=(-4, 4, 0))), (558, EX, dict(PRKA_GRIP, body=(2, -10, 0), head=(-4, 20, 0))), (572, IO, PRKA_OUT), (598, LIN, dict(PRKA_OUT, body=(1, -6, 0))),
-     (602, EX, dict(PRKA_OUT, rightArm=HR((0.95, -0.3, -0.05), (0.97, 1.08, -0.2)))), (644, LIN, dict(PRKA_OUT, rightArm=HR((0.95, -0.3, -0.05), (0.97, 1.08, -0.2)))),
-     (664, IO, dict(PRKA_HANG, head=(6, 0, 0))), (684, IO, dict(PRK_STANCE, body=(-4, 14, 0), head=(-6, -12, 0))), (694, EX, dict(PRK_STANCE, body=(-14, 14, 0))), (712, IO, PRK_STANCE)]))
 # 주먹뿐 패시브 '버팀' (200틱, 참고 영상 2:31~2:40): 쓰러질 듯 웅크렸다 비틀거리며 일어섬 → 손으로 입을 막고 피를 토함 → 선 채로 입가를 훔침 → 손을 내리고 가슴(검은 상처)을 펴고 노려봄
 PRKR_HUNCH = G(body=(-42, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(30, 0), sink=0.3, rightArm=HR((0.2, -0.9, -0.3), (0.3, 0.55, -0.45)), leftArm=HL((-0.2, -0.9, -0.3), (-0.3, 0.6, -0.4)))
 PRKR_RISE = G(body=(-18, 8, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(14, -6), sink=0.12, rightArm=HR((0.2, -0.95, -0.1), (0.35, 0.7, -0.2)), leftArm=HL((-0.3, -0.9, -0.2), (-0.35, 0.75, -0.25)))
@@ -2954,6 +2948,13 @@ PRKF_STOMP = G(body=(-16, 20, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, -14), 
 PRKF_HIT = G(body=(-20, -36, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 28), sink=0.18, z=0.3, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=L_CHAMBER)
 PRKF_ROAR = G(body=(-22, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-10, 0), sink=0.2, rightArm=HR((0.35, -0.85, 0.4), (0.45, 0.78, 0.38)), leftArm=HL((-0.35, -0.85, 0.4), (-0.45, 0.78, 0.38)))
 PRKF_FINAL = G(body=(-30, -46, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, 34), sink=0.28, z=0.42, rightArm=HR((0.02, 0.05, -1), (0.02, 1.36, -1.08)), leftArm=L_BACK_LO)
+anim("prk_awaken", 940, seq([(0, LIN, PRKA_HANG), (48, LIN, dict(PRKA_HANG, body=(-1, 2, 0))), (70, IO, PRKA_GRIP), (88, LIN, dict(PRKA_GRIP, body=(-3, 2, 0))),
+     (102, IO, PRKA_HANG), (120, IO, PRKA_COLLAR), (136, LIN, dict(PRKA_COLLAR, body=(-5, 0, 0))), (156, IO, PRKA_PEEL), (168, LIN, PRKA_PEEL), (186, IO, PRKA_SHED), (204, IO, PRKA_TALL),
+     (300, LIN, dict(PRKA_TALL, body=(4, 0, 0))), (420, IO, PRKA_TALL), (520, LIN, dict(PRKA_TALL, head=(8, 0, 0), body=(1, 0, 0))), (566, IO, dict(PRKA_HANG, head=(10, 0, 0))),
+     (594, IO, PRKA_GRIP), (632, LIN, dict(PRKA_GRIP, body=(-4, 4, 0))), (638, EX, dict(PRKA_GRIP, body=(2, -10, 0), head=(-4, 20, 0))), (652, IO, PRKA_OUT), (778, LIN, dict(PRKA_OUT, body=(1, -6, 0))),
+     (782, EX, dict(PRKA_OUT, rightArm=HR((0.95, -0.3, -0.05), (0.97, 1.08, -0.2)))), (842, LIN, dict(PRKA_OUT, rightArm=HR((0.95, -0.3, -0.05), (0.97, 1.08, -0.2)))),
+     (864, IO, dict(PRKA_HANG, head=(6, 0, 0))), (886, IO, dict(PRK_STANCE, body=(-4, 14, 0), head=(-6, -12, 0))), (910, LIN, PRK_STANCE),
+     (918, IO, PRKF_STOMP), (928, EX, PRKF_HIT), (940, LIN, PRKF_HIT)]))
 anim("prk_final", 182, seq([(0, LIN, PRK_STANCE), (9, IO, PRKF_STOMP), (13, EX, dict(PRKF_STOMP, body=(-20, 20, 0))), (24, EX, PRKF_HIT), (46, LIN, PRKF_HIT),
      (56, IO, PRKF_ROAR), (84, LIN, dict(PRKF_ROAR, body=(-25, 0, 0))), (87, IO, dict(PRKF_STOMP, body=(-6, 40, 0))), (90, EX, PRKF_FINAL), (160, LIN, dict(PRKF_FINAL, body=(-28, -46, 0))), (182, IO, PRK_STANCE)]))
 # 각성이 끝남: 무릎이 꺾이며 쓰러짐 (모든 걸 쏟아냄)

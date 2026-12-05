@@ -72,6 +72,7 @@ public final class GrowthEvents {
         // 한 번 더: 체력이 0 이 될 때 1 로 버팀 (10분에 1번)
         ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> {
             if (!(ent instanceof ServerPlayerEntity p) || !Growth.has(Growth.e(p), Talent.ONCE_MORE)) return true;
+            if (src.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) || src.isOf(net.minecraft.entity.damage.DamageTypes.OUT_OF_WORLD)) return true;   // /kill · 각성 끝 쓰러짐은 못 버팀
             long now = p.getServer().getTicks();
             if (now - ONCE_MORE_AT.getOrDefault(p.getUuid(), -100000L) < 20 * 600) return true;
             ONCE_MORE_AT.put(p.getUuid(), now);

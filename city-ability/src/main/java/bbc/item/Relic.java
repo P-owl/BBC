@@ -50,6 +50,7 @@ public enum Relic {
     BLACK_KEYS("black_keys", "흑건 다발", 1, Family.CHURCH, "언데드에게 +10%", "검 세 자루를 던짐 (10칸)", 12),
     RED_SHROUD("red_shroud", "붉은 성의 조각", 2, Family.CHURCH, "받는 피해 −4%", "6칸 안 적을 3초 동안 묶음", 35),
     BAPTISM_ROSARY("baptism_rosary", "세례 묵주", 1, Family.CHURCH, "받는 회복 +15% · 언데드에게 +8%", "8칸 안 언데드에 큰 피해 · 아군 체력 4 회복", 50),
+    MUD("mud", "진흙", 2, Family.CHURCH, "체술 대행자 전용 — 각성이 '주먹뿐'으로 바뀜 (상대 하나와 마주 서서 모든 걸 내려놓고 주먹으로만 · 4분 30초 · 끝나면 쓰러짐). 보스를 쓰러뜨린 체술 대행자에게서만 나옴", null, 0),
     // ── 마술협회 · 사도 계열 ──
     MANA_GEM("mana_gem", "마력 보석", 1, Family.MAGE, "기술 피해 +6%", "보석을 터뜨려 앞 부채꼴 큰 피해", 30),
     MERCURY_VEIL("mercury_veil", "수은 예장", 2, Family.MAGE, "가드 게이지 +15%", "4초 동안 받는 피해 −40%", 45),

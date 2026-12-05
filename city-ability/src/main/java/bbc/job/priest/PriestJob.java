@@ -78,7 +78,7 @@ public final class PriestJob implements JobType {
     @Override public String stance() { return "stance_pr"; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
-    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? "최후의 일격 (버팀 뒤)" : "최후의 세례"; }
+    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? (BodyArts.mud(e) ? "최후의 일격 (버팀 뒤)" : "진각 붕권") : "최후의 세례"; }
     @Override public String[] summary() {
         return new String[]{"성당교회의 사냥꾼 — 흡혈귀 · 사도 · 이단", "흑건 · 세례영창 · 성역 결계", "수사 → 신부 → 대행자 (스타일 4종) → 매장기관", "성당교회 서약서로 입문"};
     }
@@ -461,7 +461,12 @@ public final class PriestJob implements JobType {
     }
 
     // ═════════ 각성 · 각성기 ═════════
-    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.body(e) && !BodyArts.fallen(e); }   // '주먹뿐' 은 컷신 소리만
+    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e); }   // '주먹뿐' 은 컷신 소리만
+    @Override public String noAwaken(ServerPlayerEntity p) {   // '주먹뿐' 은 마주 설 상대가 있어야
+        PlayerData.Entry e = Jobs.entry(p);
+        if (!BodyArts.body(e) || BodyArts.fallen(e) || !BodyArts.mud(e)) return null;
+        return BodyArts.awakeTarget(p) == null ? "주먹뿐 — 마주 설 상대가 없습니다 (바라보는 적 12칸 · 가까운 적 10칸)" : null;
+    }
     @Override public void onAwaken(ServerPlayerEntity p, PlayerData.Entry e) {
         if (BodyArts.body(e)) { BodyArts.awaken(p, e); return; }
         PriestSounds.voice(p, "awaken");
@@ -557,8 +562,9 @@ public final class PriestJob implements JobType {
         PriestSounds.init();
         ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> !(ent instanceof ServerPlayerEntity sp && (BodyArts.guts(sp) || BodyArts.fistHold(sp, src))));   // 타락 '죽지 않는 자'
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
+            boolean fistGone = dead instanceof ServerPlayerEntity dp0 && BodyArts.fistAny(dp0);   // 주먹뿐 끝 컷신으로 쓰러짐: 장면 소리에 다른 목소리를 섞지 않음
             if (dead instanceof ServerPlayerEntity dp) BodyArts.fistQuit(dp);
-            if (dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
+            if (!fistGone && dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
             if (!(src.getAttacker() instanceof ServerPlayerEntity p)) return;
             PlayerData.Entry e = Jobs.entry(p);
             if (!is(e)) return;
@@ -569,6 +575,11 @@ public final class PriestJob implements JobType {
             else if (dead instanceof net.minecraft.entity.passive.IronGolemEntity) addFaith(p, e, -3);
             if (dead instanceof ServerPlayerEntity && unholy(dead)) e.addNum(P + "hunt", 1);
             if (boss) { e.addNum(P + "boss", 1); addFaith(p, e, 5); }
+            // 유물 '진흙': 보스를 쓰러뜨린 체술 대행자에게서만 (30%, 이미 가졌으면 안 나옴)
+            if (boss && BodyArts.body(e) && !BodyArts.fallen(e) && !p.getInventory().containsAny(st -> st.isOf(bbc.item.BbcItems.relic(bbc.item.Relic.MUD))) && !BodyArts.mud(e) && p.getRandom().nextFloat() < 0.30f) {
+                dead.dropStack(bbc.item.RelicItem.of(bbc.item.Relic.MUD, 0));
+                JobSkills.bar(p, "✝ 유물 '진흙' — 장착하면 각성이 '주먹뿐'으로", Formatting.DARK_RED);
+            }
             BodyArts.onKill(p, e, dead);
             if (dead instanceof ServerPlayerEntity && !BodyArts.fallen(e)) PriestSounds.voiceMaybe(p, "kill", 0.7f);
             checkRank(p, e);

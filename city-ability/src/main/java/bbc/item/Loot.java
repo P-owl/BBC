@@ -18,7 +18,7 @@ public final class Loot {
             Items.CHAINMAIL_HELMET, Items.CHAINMAIL_CHESTPLATE, Items.CHAINMAIL_LEGGINGS, Items.CHAINMAIL_BOOTS,
             Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS};
     /** 일반 몬스터가 떨구는 유물 (보스 유물 제외) */
-    private static final Relic[] FIELD_RELICS = java.util.Arrays.stream(Relic.values()).filter(r -> r != Relic.WIND_HORN).toArray(Relic[]::new);
+    private static final Relic[] FIELD_RELICS = java.util.Arrays.stream(Relic.values()).filter(r -> r != Relic.WIND_HORN && r != Relic.MUD).toArray(Relic[]::new);
 
     public static void register() {
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {

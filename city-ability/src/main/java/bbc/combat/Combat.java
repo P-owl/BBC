@@ -936,6 +936,8 @@ public final class Combat {
 
     private static boolean allowDamage(LivingEntity e, DamageSource src, float amount) {
         if (OURS.get()) return true;
+        // /kill · 공허 · 각성이 끝나 쓰러짐 같은 '반드시 죽음' 은 무적이어도 들어감
+        if (src.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL) || src.isOf(net.minecraft.entity.damage.DamageTypes.OUT_OF_WORLD)) return true;
         // 전투 중 낙하 피해 없음 (띄우기·슬램·추격 대시로 높이 오르내리니까)
         if (src.isIn(DamageTypeTags.IS_FALL)) {
             if (e instanceof ServerPlayerEntity sp && CombatMode.active(sp)) return false;

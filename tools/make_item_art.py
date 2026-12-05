@@ -537,6 +537,16 @@ def _():
     s.line(4, 14, 11, 14, GOLD); s.set(13, 3, ORANGE); s.set(14, 2, AMBER); return fin(s)
 
 
+@art('relic_mud')
+def _():
+    s = S(); s.disc(8, 9.5, 5.6, hx('1a0a12')); s.disc(6.5, 6.5, 3.2, hx('1a0a12')); s.disc(10.5, 7.5, 2.6, hx('24101a'))
+    s.rect(4, 12, 5, 15, hx('1a0a12')); s.rect(11, 13, 12, 15, hx('1a0a12'))
+    s.disc(7.5, 10, 2.6, hx('5a0a1e')); s.disc(7, 9.5, 1.3, hx('a01030'))
+    s.set(5, 6, hx('c8324a')); s.set(10, 8, hx('8a1a3a')); s.set(9, 12, hx('6a1028'))
+    s.rect(11, 3, 11, 6, hx('d8b060')); s.rect(10, 4, 12, 4, hx('d8b060'))
+    return fin(s, 0.15)
+
+
 @art('relic_true_blood')
 def _():
     s = S(); s.rect(6, 1, 9, 2, GOLD); s.rect(6, 3, 9, 4, hx('cfe8f0'))
