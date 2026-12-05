@@ -89,22 +89,25 @@ public final class Awaken {
         if (isBoss(e)) { if (BOSS_HEAL > 0) e.heal(e.getMaxHealth() * BOSS_HEAL); }   // 보스는 조금만 (2페이즈)
         else e.setHealth(e.getMaxHealth());                                           // 각성하면 체력을 가득
         ServerWorld w = (ServerWorld) e.getWorld();
-        w.spawnParticles(ParticleTypes.HEART, e.getX(), e.getY() + 1.6, e.getZ(), 6, 0.4, 0.3, 0.4, 0);
+        boolean quiet = e instanceof ServerPlayerEntity qp && Jobs.type(Jobs.entry(qp)) != null && Jobs.type(Jobs.entry(qp)).quietAwaken(qp, Jobs.entry(qp));
         for (Entity en : w.getOtherEntities(e, e.getBoundingBox().expand(PUSH_RADIUS), x -> x instanceof LivingEntity && x.isAlive() && !(x instanceof ArmorStandEntity))) {
             Vec3d d = Combat.horizontal(en.getPos().subtract(e.getPos()));
             Combat.move((LivingEntity) en, new Vec3d(d.x * 1.1, 0.45, d.z * 1.1));
         }
-        Fx.wave(w, e.getPos().add(0, 0.1, 0), 0.5, 5.0, Fx.GOLD, 9);
-        Fx.wave(w, e.getPos().add(0, 1.0, 0), 0.5, 3.5, Fx.GOLD, 7);
-        Fx.flash(e, 0.55f);
-        Fx.shakeAround(w, e.getPos(), 10, 0.7f);
-        Fx.word(w, e.getPos().add(0, 2.6, 0), Fx.Sfx.GOGO, 1.5f);   // ゴゴゴゴ
-        Fx.rings(w, e.getPos().add(0, 0.2, 0), new Vec3d(0, 1, 0), 5f, 3);
-        Fx.lines(e, 1.0f);
-        w.spawnParticles(ParticleTypes.FLASH, e.getX(), e.getY() + 1, e.getZ(), 1, 0, 0, 0, 0);
-        w.spawnParticles(ParticleTypes.END_ROD, e.getX(), e.getY() + 1, e.getZ(), 40, 0.4, 0.8, 0.4, 0.25);
-        w.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 0.8f, 1.2f);
-        Motion.play(e, "awaken");
+        if (!quiet) {
+            w.spawnParticles(ParticleTypes.HEART, e.getX(), e.getY() + 1.6, e.getZ(), 6, 0.4, 0.3, 0.4, 0);
+            Fx.wave(w, e.getPos().add(0, 0.1, 0), 0.5, 5.0, Fx.GOLD, 9);
+            Fx.wave(w, e.getPos().add(0, 1.0, 0), 0.5, 3.5, Fx.GOLD, 7);
+            Fx.flash(e, 0.55f);
+            Fx.shakeAround(w, e.getPos(), 10, 0.7f);
+            Fx.word(w, e.getPos().add(0, 2.6, 0), Fx.Sfx.GOGO, 1.5f);   // ゴゴゴゴ
+            Fx.rings(w, e.getPos().add(0, 0.2, 0), new Vec3d(0, 1, 0), 5f, 3);
+            Fx.lines(e, 1.0f);
+            w.spawnParticles(ParticleTypes.FLASH, e.getX(), e.getY() + 1, e.getZ(), 1, 0, 0, 0, 0);
+            w.spawnParticles(ParticleTypes.END_ROD, e.getX(), e.getY() + 1, e.getZ(), 40, 0.4, 0.8, 0.4, 0.25);
+            w.playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.ITEM_TOTEM_USE, SoundCategory.PLAYERS, 0.8f, 1.2f);
+            Motion.play(e, "awaken");
+        }
         if (e instanceof ServerPlayerEntity p) {
             JobType job = Jobs.type(Jobs.entry(p));
             long t0 = Combat.now;

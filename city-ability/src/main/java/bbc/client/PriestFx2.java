@@ -44,7 +44,9 @@ public final class PriestFx2 {
             case "lpillar" -> new LPillar(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6));
             case "lburst" -> new LBurst(v(a, 0), d(a, 3));
             case "heartwound" -> new HeartWound(i(a, 0), i(a, 1));
-            case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3));
+            case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3), a.length > 4 && i(a, 4) == 1);
+            case "coatdrop" -> new CoatDrop(v(a, 0), d(a, 3), i(a, 4));
+            case "backdrop" -> new Backdrop(v(a, 0), i(a, 3), i(a, 4));
             case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "fistglow" -> new FistGlow(i(a, 0), i(a, 1));
             case "impact" -> new Impact(v(a, 0), v(a, 3), d(a, 6));
@@ -696,32 +698,101 @@ public final class PriestFx2 {
 
     // ───────── 체술 각성 '주먹뿐': 뜯어낸 십자가 목걸이가 떨어짐 ─────────
     static final class CrossDrop extends Fx {
-        Vec3d p, prev, vel; double ground = Double.NaN, spin;
-        CrossDrop(Vec3d c, int seed) {
-            super(90); p = prev = c; Random q = new Random(seed);
-            vel = new Vec3d(q.nextGaussian() * 0.04, 0.12, q.nextGaussian() * 0.04); spin = q.nextDouble() * 6;
+        Vec3d p, prev, vel; double ground = Double.NaN, spin, swing; final boolean slow;
+        CrossDrop(Vec3d c, int seed, boolean slow) {
+            super(slow ? 130 : 90); p = prev = c; this.slow = slow; Random q = new Random(seed);
+            vel = slow ? new Vec3d(0, 0.01, 0) : new Vec3d(q.nextGaussian() * 0.04, 0.12, q.nextGaussian() * 0.04); spin = q.nextDouble() * 6;
         }
         @Override void tick(ClientWorld w) {
             prev = p;
             if (Double.isNaN(ground)) ground = groundY(w, p);
-            if (p.y > ground + 0.05) { p = p.add(vel); vel = vel.add(0, -0.045, 0); spin += 0.35; }
+            if (p.y > ground + 0.05) {
+                if (slow) {   // 참고 장면처럼 천천히 (줄이 늘어진 채 흔들리며) — 바닥까지 약 55틱
+                    p = p.add(vel); vel = new Vec3d(0, Math.max(-0.03, vel.y - 0.0016), 0); swing += 0.11; spin += 0.04;
+                } else { p = p.add(vel); vel = vel.add(0, -0.045, 0); spin += 0.35; }
+            }
             if (p.y < ground + 0.05) { p = new Vec3d(p.x, ground + 0.05, p.z); vel = Vec3d.ZERO; }
         }
         @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            KEEP = true;
             float t = age + delta, k = fade(t, 1, ttl, 15);
             Vec3d c = prev.lerp(p, delta);
             boolean down = vel == Vec3d.ZERO;
-            Vec3d u = down ? new Vec3d(Math.cos(spin), 0, Math.sin(spin)) : new Vec3d(0, 1, 0), r = down ? new Vec3d(-Math.sin(spin), 0, Math.cos(spin)) : new Vec3d(Math.cos(spin), 0, Math.sin(spin));
+            double tilt = slow && !down ? Math.sin(swing) * 0.35 : 0;
+            Vec3d u = down ? new Vec3d(Math.cos(spin), 0, Math.sin(spin)) : new Vec3d(Math.sin(tilt) * Math.cos(spin), Math.cos(tilt), Math.sin(tilt) * Math.sin(spin)),
+                  r = down ? new Vec3d(-Math.sin(spin), 0, Math.cos(spin)) : new Vec3d(Math.cos(spin), 0, Math.sin(spin));
+            if (slow && !down) { u = u.multiply(-1); }   // 참고 장면: 줄에 매달려 거꾸로 떨어짐
             float[] g = {0.95f, 0.72f, 0.25f};
-            ribbon(vc, m, c.subtract(u.multiply(0.14)), c.add(u.multiply(0.1)), 0.04f, g[0], g[1], g[2], k);
-            ribbon(vc, m, c.add(u.multiply(0.03)).subtract(r.multiply(0.06)), c.add(u.multiply(0.03)).add(r.multiply(0.06)), 0.04f, g[0], g[1], g[2], k);
+            double sz = slow ? 1.35 : 1.0;
+            ribbon(vc, m, c.subtract(u.multiply(0.14 * sz)), c.add(u.multiply(0.1 * sz)), (float) (0.04 * sz), g[0], g[1], g[2], k);
+            ribbon(vc, m, c.add(u.multiply(0.03 * sz)).subtract(r.multiply(0.06 * sz)), c.add(u.multiply(0.03 * sz)).add(r.multiply(0.06 * sz)), (float) (0.04 * sz), g[0], g[1], g[2], k);
             List<Vec3d> chain = new ArrayList<>();   // 끊어진 줄
-            for (int i = 0; i <= 8; i++) { double a = i / 8.0 * Math.PI; chain.add(c.add(u.multiply(0.1 + Math.sin(a) * 0.12)).add(r.multiply(Math.cos(a) * 0.09))); }
+            if (slow && !down) {   // 위로 길게 늘어진 줄 (흔들림)
+                for (int i = 0; i <= 10; i++) { double s0 = i / 10.0; chain.add(c.subtract(u.multiply(0.12 + s0 * 0.5)).add(r.multiply(Math.sin(swing * 1.3 + s0 * 3) * 0.05 * s0))); }
+            } else {
+                for (int i = 0; i <= 8; i++) { double a = i / 8.0 * Math.PI; chain.add(c.add(u.multiply(0.1 + Math.sin(a) * 0.12)).add(r.multiply(Math.cos(a) * 0.09))); }
+            }
             line(vc, m, chain, 0.012, 0.012, new float[]{0.75f, 0.75f, 0.78f}, k);
+            KEEP = false;
         }
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
             float t = age + delta;
             if (t < 25) blob(vc, m, prev.lerp(p, delta), 0.12f, GOLD_, 0.6f * (1 - t / 25));
+        }
+    }
+
+    // ───────── 벗어 던진 웃옷 (각성 컷신): 등 뒤 어깨 높이에서 늘어진 채 떨어져 발치에 구겨져 쌓임 ─────────
+    static final class CoatDrop extends Fx {
+        final Vec3d top0, back, side; final long seed; double ground = Double.NaN;
+        CoatDrop(Vec3d top, double yaw, int seed) {
+            super(520); this.top0 = top; this.seed = seed;
+            double yr = Math.toRadians(yaw);
+            back = new Vec3d(Math.sin(yr), 0, -Math.cos(yr)); side = new Vec3d(-Math.cos(yr), 0, -Math.sin(yr));
+        }
+        @Override void tick(ClientWorld w) { if (Double.isNaN(ground)) ground = groundY(w, top0); }
+        /** 천 위의 점: s = 위에서부터 길이 (0~L), x = 옆 (-1~1) */
+        private Vec3d at(double t, double s, double x) {
+            double L = 1.05, fall = Math.min(top0.y - ground - 0.02, 0.5 * 0.0025 * t * t + 0.012 * t), top = top0.y - fall;
+            double hang = top - ground - 0.03;   // 바닥까지 남은 높이
+            double wob = Math.sin(t * 0.35 + s * 4 + x) * 0.04 * Math.max(0, 1 - t / 40);
+            double halfW = 0.36 + s * 0.08;
+            Vec3d base = top0.add(side.multiply(x * halfW));
+            if (s <= hang) return new Vec3d(base.x, top - s, base.z).add(back.multiply(0.05 + wob + s * 0.12));
+            double lie = s - hang;   // 바닥에 닿은 만큼은 뒤로 눕혀 쌓임 (구김)
+            Vec3d g = new Vec3d(base.x, ground + 0.03 + Math.abs(Math.sin(lie * 9 + x * 2)) * 0.05, base.z);
+            return g.add(back.multiply(0.05 + hang * 0.12 + lie * 0.85));
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            if (Double.isNaN(ground)) return;
+            KEEP = true;
+            float t = age + delta, k = fade(t, 1, ttl, 20);
+            int ns = 8, nx = 4;
+            for (int i = 0; i < ns; i++) for (int j = 0; j < nx; j++) {
+                double s0 = 1.05 * i / ns, s1 = 1.05 * (i + 1) / ns, x0 = -1 + 2.0 * j / nx, x1 = -1 + 2.0 * (j + 1) / nx;
+                float sh = 0.07f + 0.05f * (float) ((i + j) % 2) + (float) (0.03 * Math.sin(i * 1.7 + j));
+                quad(vc, m, at(t, s0, x0), at(t, s0, x1), at(t, s1, x1), at(t, s1, x0), sh, sh * 0.85f, sh * 1.1f, 0.97f * k, 0.97f * k, 0.97f * k, 0.97f * k);
+            }
+            KEEP = false;
+        }
+    }
+
+    // ───────── 각성 컷신 배경: 주위 멀리 붉은 · 분홍 빛 연기가 천천히 일렁임 (참고 장면의 분홍 배경) ─────────
+    static final class Backdrop extends Fx {
+        final Vec3d c; final double[][] puffs;
+        Backdrop(Vec3d c, int life, int seed) {
+            super(Math.max(20, life)); this.c = c;
+            Random q = new Random(seed); puffs = new double[46][];
+            for (int i = 0; i < puffs.length; i++) puffs[i] = new double[]{q.nextDouble() * Math.PI * 2, 5.5 + q.nextDouble() * 3.5, 0.2 + q.nextDouble() * 4.5, 1.6 + q.nextDouble() * 2.2, q.nextDouble() * 6.28, q.nextInt(3)};
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = fade(t, 30, ttl, 20);
+            for (double[] b : puffs) {
+                double a = b[0] + t * 0.0012, r = b[1] + Math.sin(t * 0.02 + b[4]) * 0.4;
+                Vec3d p = c.add(Math.cos(a) * r, b[2] + Math.sin(t * 0.015 + b[4]) * 0.3, Math.sin(a) * r);
+                float[] col = b[5] == 0 ? PINK : b[5] == 1 ? CRIM : new float[]{0.85f, 0.25f, 0.55f};
+                float al = (float) (0.16 * k * (0.7 + 0.3 * Math.sin(t * 0.05 + b[4])));
+                disc(vc, m, p, b[3] * (1 + 0.08 * Math.sin(t * 0.03 + b[4])), col, al, 0f);
+            }
         }
     }
 
@@ -737,6 +808,7 @@ public final class PriestFx2 {
     static void drawScreen(DrawContext ctx, float td) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
+        if (Cutscene.active()) { synchronized (BLOTS) { BLOTS.clear(); } return; }   // 컷신엔 화면 핏자국 없음 (몸을 가림)
         long now = mc.world.getTime();
         int W = ctx.getScaledWindowWidth(), H = ctx.getScaledWindowHeight();
         synchronized (BLOTS) {

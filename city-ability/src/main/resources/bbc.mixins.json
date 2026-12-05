@@ -16,7 +16,8 @@
     "CameraMixin",
     "PlayerRendererMixin",
     "InGameHudMixin",
-    "HeldItemFeatureRendererMixin"
+    "HeldItemFeatureRendererMixin",
+    "EntityRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 1

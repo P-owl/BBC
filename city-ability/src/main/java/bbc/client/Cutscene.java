@@ -322,51 +322,65 @@ public final class Cutscene {
                 k(1196, 1.4, 1.5, 2.2, 0, 1.7, 0),
                 cut(1197, -10.0, 2.0, 4.0, 0, 6.0, 0),
                 k(1240, -11.0, 2.2, 4.5, 0, 9.0, 0)));
-        // 체술 각성 '주먹뿐' (100틱, 참고: 받은 마지막 싸움 장면 처음): 앞에서 서 있는 사제 (대사) → 가슴 클로즈업 (십자가를 움켜쥐어 뜯음) →
-        //   땅 가까이 옆 (떨어지는 십자가) → 낮게 앞에서 두 주먹을 드는 모습. 기술 이름 대신 대사 자막
-        SHOTS.put("prk_awaken", new Shot(100, 10, true, null, null, 0, NO_LINES,
-                cut(0, 2.8, 1.5, 0.35, 0, 1.4, 0),
-                k(38, 2.1, 1.55, 0.25, 0, 1.45, 0),
-                cut(39, 0.95, 1.35, 0.35, 0.1, 1.3, 0),
-                k(56, 0.85, 1.32, 0.3, 0.1, 1.28, 0),
-                cut(57, 1.2, 0.35, 2.2, 0.4, 0.2, 0.9),
-                k(78, 1.1, 0.3, 2.0, 0.4, 0.15, 0.9),
-                cut(79, 3.4, 0.8, -1.2, 0, 1.3, 0),
-                k(100, 2.8, 0.9, -1.0, 0, 1.35, 0)));
-        // 체술 각성이 끝남 (110틱, 참고 영상 끝): 얼굴 앞 (마지막 대사) → 앞 아래에서 무릎이 꺾임 → 높이 올라가며 내려다봄
-        SHOTS.put("prk_death", new Shot(110, 4, true, null, null, 0, NO_LINES,
-                cut(0, 1.3, 1.62, 0.15, 0, 1.58, 0),
-                k(50, 1.0, 1.6, 0.1, 0, 1.56, 0),
-                cut(51, 2.6, 0.9, 0.7, 0, 1.0, 0),
-                k(80, 2.4, 0.85, 0.6, 0, 0.8, 0),
-                cut(81, -1.5, 5.0, 3.0, 0, 0.4, 0),
-                k(110, -2.0, 8.0, 3.6, 0, 0.3, 0)));
-        // 주먹뿐 패시브 '버팀' (200틱, 참고 영상 2:31~2:40): 멀리 옆 낮게 (분홍 빛을 등지고 비틀거리며 일어섬) → 얼굴 클로즈업 (손으로 입을 막고 피를 토함 · 대사) →
-        //   앞 중간 (입가를 훔침) → 앞에서 가슴 (손을 내리고 검은 상처를 드러내며 노려봄 · 대사)
+        // 체술 각성 '주먹뿐' (712틱 = 장면 소리 35.4초, 참고: 받은 각성 장면). 너무 붙지 않게 (가슴 클로즈업도 1.3칸 이상)
+        //   ① 가슴 앞: 십자가를 쥠 ② 등 뒤: 웃옷을 벗어 던짐 ③ 앞 낮게 올려다봄: 십자가를 건 채 섬 ④ 뒤 낮게: 발치에 떨어진 웃옷
+        //   ⑤ 앞 중간: 대사 ⑥ 가슴: 십자가를 움켜쥐어 뜯음 ⑦ 앞 넓게: 팔을 옆으로 ⑧ 내민 손 옆: 손을 펴 떨어뜨림 → 따라 내려감 ⑨ 땅 높이: 떨어진 십자가 ⑩ 앞 낮게: 두 주먹
+        SHOTS.put("prk_awaken", new Shot(712, 12, true, null, null, 0, NO_LINES,
+                cut(0, 1.5, 1.35, 0.08, 0, 1.25, 0),
+                k(100, 1.3, 1.32, 0.05, 0, 1.22, 0),
+                cut(101, -2.3, 1.45, 0.35, 0, 1.3, 0),
+                k(204, -1.9, 1.45, 0.3, 0, 1.35, 0),
+                cut(205, 2.4, 0.55, -0.9, 0, 1.45, 0),
+                k(335, 2.1, 0.6, -0.8, 0, 1.5, 0),
+                cut(336, -1.7, 0.5, 1.0, -0.7, 0.15, 0),
+                k(388, -1.55, 0.45, 0.9, -0.7, 0.1, 0),
+                cut(389, 3.4, 1.45, 0.25, 0, 1.4, 0),
+                k(500, 2.7, 1.5, 0.2, 0, 1.45, 0),
+                cut(501, 1.8, 1.35, 0.25, 0, 1.25, 0),
+                k(560, 1.65, 1.35, 0.25, 0, 1.25, 0),
+                cut(561, 3.6, 1.35, -0.4, 0, 1.3, 0.3),
+                k(576, 3.4, 1.35, -0.4, 0, 1.3, 0.3),
+                cut(577, 1.5, 1.2, 1.55, 0.25, 1.05, 0.95),
+                k(598, 1.4, 1.15, 1.5, 0.25, 1.05, 0.95),
+                k(645, 1.35, 0.45, 1.45, 0.25, 0.2, 0.95),
+                cut(646, 1.2, 0.14, 1.75, 0.25, 0.05, 0.95),
+                k(664, 1.15, 0.14, 1.7, 0.25, 0.05, 0.95),
+                cut(665, 3.0, 0.5, 0.35, 0, 1.25, 0),
+                k(712, 2.5, 0.6, 0.3, 0, 1.3, 0)));
+        // 체술 각성이 끝남 (128틱 = 장면 소리): 얼굴 앞 마지막 대사 → 앞 아래에서 무릎이 꺾임 → 높이 올라가며 내려다봄
+        SHOTS.put("prk_death", new Shot(128, 4, true, null, null, 0, NO_LINES,
+                cut(0, 1.5, 1.6, 0.15, 0, 1.58, 0),
+                k(58, 1.3, 1.6, 0.1, 0, 1.56, 0),
+                cut(59, 2.6, 0.9, 0.7, 0, 1.0, 0),
+                k(93, 2.4, 0.85, 0.6, 0, 0.8, 0),
+                cut(94, -1.5, 5.0, 3.0, 0, 0.4, 0),
+                k(128, -2.0, 8.0, 3.6, 0, 0.3, 0)));
+        // 주먹뿐 패시브 '버팀' (200틱 = 장면 소리, 참고 영상 2:31~2:41): 멀리 옆 낮게 (비틀거리며 일어섬) → 얼굴 (입을 막고 피를 토함) →
+        //   앞 중간 (입가를 훔침 · 대사) → 앞에서 가슴 (손을 내리고 검은 상처를 드러내며 노려봄)
         SHOTS.put("prk_revive", new Shot(200, 10, true, null, null, 0, NO_LINES,
                 cut(0, 4.5, 1.0, 5.5, 0, 1.0, 0),
-                k(60, 4.2, 1.0, 5.0, 0, 1.2, 0),
-                cut(61, 0.62, 1.55, 0.25, 0, 1.52, 0),
-                k(110, 0.56, 1.57, 0.2, 0, 1.55, 0),
-                cut(111, 2.6, 1.3, 0.25, 0, 1.3, 0),
-                k(150, 2.4, 1.3, 0.2, 0, 1.3, 0),
-                cut(151, 1.7, 1.25, 0.1, 0, 1.3, 0),
-                k(200, 1.45, 1.3, 0.1, 0, 1.4, 0)));
-        // 주먹뿐 각성기 '최후의 일격' (110틱, 참고 영상 2:56): 발밑 낮게 (내리찍으며 파고듦) → 옆 중간 (주먹이 꽂힘) → 얼굴 클로즈업 (울부짖음 · 대사) →
+                k(68, 4.2, 1.0, 5.0, 0, 1.2, 0),
+                cut(69, 1.2, 1.55, 0.3, 0, 1.5, 0),
+                k(118, 1.1, 1.57, 0.25, 0, 1.52, 0),
+                cut(119, 2.6, 1.3, 0.25, 0, 1.3, 0),
+                k(160, 2.4, 1.3, 0.2, 0, 1.3, 0),
+                cut(161, 1.9, 1.25, 0.1, 0, 1.25, 0),
+                k(200, 1.65, 1.3, 0.1, 0, 1.35, 0)));
+        // 주먹뿐 각성기 '최후의 일격' (182틱 = 장면 소리, 참고 영상 2:56): 발밑 낮게 (내리찍음) → 옆 중간 (주먹이 꽂힘) → 얼굴 (울부짖음) →
         //   옆 가까이 (마지막 주먹) → 상대 앞 (두 팔이 젖혀지며 날아감) → 멀리 어둡게 (비틀거리는 상대)
-        SHOTS.put("prk_final", new Shot(110, 10, true, null, null, 0, NO_LINES,
-                cut(0, 1.0, 0.3, 1.25, 0.3, 0.1, 0),
-                k(14, 1.0, 0.3, 1.15, 0.6, 0.1, 0),
-                cut(15, 1.3, 1.3, 3.3, 1.2, 1.1, 0),
-                k(34, 1.3, 1.3, 3.1, 1.2, 1.1, 0),
-                cut(35, 0.7, 1.55, 0.2, 0, 1.55, 0),
-                k(60, 0.6, 1.57, 0.15, 0, 1.57, 0),
-                cut(61, 0.7, 1.2, 1.5, 1.2, 1.2, 0),
-                k(66, 0.7, 1.2, 1.4, 1.2, 1.2, 0),
-                cutO(67, -2.8, 1.3, 0.5, 1.2),
-                kO(80, -3.2, 1.3, 0.6, 1.2),
-                cut(81, -6.0, 2.5, 4.0, 6.0, 0.8, 0),
-                k(110, -6.5, 2.6, 4.3, 7.0, 0.8, 0)));
+        SHOTS.put("prk_final", new Shot(182, 10, true, null, null, 0, NO_LINES,
+                cut(0, 1.1, 0.3, 1.3, 0.3, 0.1, 0),
+                k(21, 1.1, 0.3, 1.2, 0.6, 0.1, 0),
+                cut(22, 1.3, 1.3, 3.3, 1.2, 1.1, 0),
+                k(52, 1.3, 1.3, 3.1, 1.2, 1.1, 0),
+                cut(53, 1.4, 1.55, 0.2, 0, 1.5, 0),
+                k(88, 1.25, 1.57, 0.15, 0, 1.52, 0),
+                cut(89, 0.8, 1.2, 1.7, 1.2, 1.2, 0),
+                k(94, 0.8, 1.2, 1.6, 1.2, 1.2, 0),
+                cutO(95, -2.8, 1.3, 0.5, 1.2),
+                kO(108, -3.2, 1.3, 0.6, 1.2),
+                cut(109, -6.0, 2.5, 4.0, 6.0, 0.8, 0),
+                k(182, -6.5, 2.6, 4.3, 7.0, 0.8, 0)));
         // 완전생물 탄생 (554틱 = 27.7초) — 참고: TV 애니 카즈 변신(밤) + 탄생(일출) 장면을 컷 단위로 다시 뜯어 같은 순서 · 구도로.
         //   서버가 몸을 서쪽(앞 f+)으로 세움. 해는 동쪽(f−)에서 뜸. 해를 보는 컷(170~220 · 286~464)은 몸 자체를 동쪽으로 돌림 (TURNS)
         //   ① 옆 앞 낮게: 석가면을 쓴 채 쓰러진 몸 위로 무지갯빛 전기 ② 머리 쪽 위: 섬광 속 몸을 젖히며 전기가 크게 터짐 ③ 땅을 움켜쥔 손 옆 낮게 ④ 앞 낮게 멀리: 주저앉아 젖혀진 몸 (빛 · 경련)
@@ -449,6 +463,8 @@ public final class Cutscene {
         ClientPlayNetworking.registerGlobalReceiver(CutscenePayload.ID, (p, ctx) -> ctx.client().execute(() -> {
             if (p.shot().startsWith("#music:")) music(ctx.client(), p.shot().substring(7));
             else if (p.shot().startsWith("#sound:")) voice(ctx.client(), p.shot().substring(7));
+            else if (p.shot().startsWith("#scene:")) scene(ctx.client(), p.shot().substring(7));
+            else if (p.shot().equals("#scene_stop")) scene(ctx.client(), null);
             else if (p.shot().startsWith("#windsight:")) WindSight.set(p.shot().endsWith(":on"));
             else if (p.shot().equals("#music_stop")) music(ctx.client(), null);
             else if (p.shot().startsWith("#sub:")) { String[] q = p.shot().substring(5).split(";"); subKey = q[0]; subStart = clock; subLen = q.length > 1 ? Integer.parseInt(q[1]) : 60; }   // 대사 자막 (번역 키 — 문장은 음성팩의 언어 파일에만)
@@ -469,7 +485,7 @@ public final class Cutscene {
                 c.player.setBodyYaw(y); c.player.prevBodyYaw = y;
             }
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { shot = null; music(c, null); });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { shot = null; music(c, null); scene(c, null); });
         HudRenderCallback.EVENT.register((ctx, counter) -> hud(ctx, counter.getTickDelta(false)));
     }
 
@@ -498,11 +514,37 @@ public final class Cutscene {
         Identifier sid = Identifier.tryParse(id);
         if (sid == null) return;
         c.getMusicTracker().stop();
-        // '음반' 소리 설정으로 (음악 볼륨을 꺼 둔 사람이 많아 '음악' 으로 틀면 안 들렸음). 화면 기준으로 들림
-        musicNow = new net.minecraft.client.sound.PositionedSoundInstance(sid, net.minecraft.sound.SoundCategory.RECORDS, 0.9f, 1.0f,
-                net.minecraft.client.sound.SoundInstance.createRandom(), false, 0, net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true);
+        // '음반' 소리 설정으로 (음악 볼륨을 꺼 둔 사람이 많아 '음악' 으로 틀면 안 들렸음). 화면 기준으로 들림. 컷신 장면 소리가 나는 동안은 거의 줄임 (섞이지 않게)
+        musicNow = new Ducked(sid);
         c.getSoundManager().play(musicNow);
     }
+    /** 장면 소리가 날 때 소리를 낮추는 배경음 */
+    private static final class Ducked extends net.minecraft.client.sound.MovingSoundInstance {
+        Ducked(Identifier id) {
+            super(net.minecraft.sound.SoundEvent.of(id), net.minecraft.sound.SoundCategory.RECORDS, net.minecraft.client.sound.SoundInstance.createRandom());
+            this.repeat = false; this.attenuationType = AttenuationType.NONE; this.relative = true; this.volume = 0.9f;
+            this.x = 0; this.y = 0; this.z = 0;
+        }
+        @Override public void tick() {
+            float want = sceneOn() ? 0.0f : 0.9f;
+            volume += (want - volume) * (want < volume ? 0.35f : 0.06f);
+            if (volume < 0.01f) volume = 0.001f;
+        }
+        @Override public boolean shouldAlwaysPlay() { return true; }
+    }
+
+    /** 컷신 장면 소리 (참고 장면의 소리를 통째로): 하나만, 새 장면이 오면 앞 것을 끊음. 화면 기준 */
+    private static net.minecraft.client.sound.SoundInstance sceneNow;
+    private static void scene(MinecraftClient c, String id) {
+        if (sceneNow != null) { c.getSoundManager().stop(sceneNow); sceneNow = null; }
+        if (id == null) return;
+        Identifier sid = Identifier.tryParse(id);
+        if (sid == null) return;
+        sceneNow = new net.minecraft.client.sound.PositionedSoundInstance(sid, net.minecraft.sound.SoundCategory.PLAYERS, 1.0f, 1.0f,
+                net.minecraft.client.sound.SoundInstance.createRandom(), false, 0, net.minecraft.client.sound.SoundInstance.AttenuationType.NONE, 0, 0, 0, true);
+        c.getSoundManager().play(sceneNow);
+    }
+    private static boolean sceneOn() { return sceneNow != null && MinecraftClient.getInstance().getSoundManager().isPlaying(sceneNow); }
 
     /** 컷신 대사: 카메라가 멀리 있어도 작아지지 않게 화면 기준으로 (서버가 "#sound:<id>" 로 보냄) */
     private static void voice(MinecraftClient c, String id) {
@@ -513,6 +555,29 @@ public final class Cutscene {
     }
 
     public static boolean active() { return shot != null; }
+    /** 컷신 중 이펙트 진하기 (UltimateFx 가 곱함) */
+    public static float fxAlpha() { return shot == null ? 1f : 0.7f; }
+    /** 컷신 중 그리지 않을 것: 피해 숫자 · 글씨, 카메라 앞을 가리는 다른 몹 (주인공 · 상대는 항상 그림) */
+    public static boolean hides(Entity e) {
+        if (shot == null || e == null) return false;
+        int id = e.getId();
+        if (id == actorId || id == targetId) return false;
+        if (e instanceof net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity) return true;
+        if (!(e instanceof net.minecraft.entity.LivingEntity)) return false;
+        MinecraftClient c = MinecraftClient.getInstance();
+        Vec3d cam = c.gameRenderer.getCamera().getPos();
+        Vec3d act = lastActor != null ? lastActor.add(0, 1, 0) : cam;
+        double da = cam.distanceTo(act);
+        Vec3d ep = e.getPos().add(0, e.getHeight() * 0.5, 0);
+        double de = cam.distanceTo(ep);
+        if (de < 2.0) return true;                     // 카메라에 붙은 몹
+        if (de > da + 1.0) return false;               // 주인공 뒤쪽은 그대로
+        // 카메라 → 주인공 선에 가까우면 (가림)
+        Vec3d ln = act.subtract(cam).normalize();
+        double along = ep.subtract(cam).dotProduct(ln);
+        double off = ep.subtract(cam.add(ln.multiply(along))).length();
+        return off < 1.3 + e.getWidth() * 0.5;
+    }
     /** 탄생 장면에서 시전자 몸을 그리는 중인가 (들고 있는 무기를 숨김) */
     public static boolean actorInScene(int id) { return shot != null && id == actorId && "ul_transform".equals(shotName); }
     /** 해를 등진 컷: 시전자 몸을 어둡게 (역광 실루엣) — 참고 장면처럼 빛 앞에 검게 */

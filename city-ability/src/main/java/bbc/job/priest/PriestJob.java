@@ -461,6 +461,7 @@ public final class PriestJob implements JobType {
     }
 
     // ═════════ 각성 · 각성기 ═════════
+    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.body(e) && !BodyArts.fallen(e); }   // '주먹뿐' 은 컷신 소리만
     @Override public void onAwaken(ServerPlayerEntity p, PlayerData.Entry e) {
         if (BodyArts.body(e)) { BodyArts.awaken(p, e); return; }
         PriestSounds.voice(p, "awaken");

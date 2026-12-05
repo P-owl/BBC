@@ -119,6 +119,7 @@ public final class UltimateFx {
 
     // ═════════ 그리기 ═════════
     static Vec3d cam = Vec3d.ZERO;
+    static boolean CUT, KEEP; static float CUT_K = 1f;   // KEEP: 컷신이 보여 줘야 하는 물건 (떨어지는 십자가 · 웃옷) 은 옅게 하지 않음
     static float delta;
 
     /** 다른 이펙트(FxShapes)도 같은 목록에 넣어 같이 그림 */
@@ -135,6 +136,8 @@ public final class UltimateFx {
         VertexConsumerProvider vcp = ctx.consumers();
         if (vcp == null || ctx.world() == null) return;
         cam = ctx.camera().getPos();
+        CUT = Cutscene.active();
+        CUT_K = Cutscene.fxAlpha();
         delta = ctx.tickCounter().getTickDelta(false);
         MatrixStack ms = ctx.matrixStack();
         ms.push();
@@ -195,6 +198,10 @@ public final class UltimateFx {
         put(vc, m, p3, r, g, b, a3); put(vc, m, p2, r, g, b, a2); put(vc, m, p1, r, g, b, a1); put(vc, m, p0, r, g, b, a0);
     }
     static void put(VertexConsumer vc, Matrix4f m, Vec3d p, float r, float g, float b, float a) {
+        if (CUT && !KEEP) {   // 컷신 중: 카메라 가까운 이펙트는 거의 투명하게, 나머지도 조금 옅게 (몸이 이펙트에 가려지지 않게)
+            double d = p.distanceTo(cam);
+            a *= (float) (CUT_K * Math.max(0.06, Math.min(1.0, (d - 0.6) / 1.6)));
+        }
         vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a);
     }
 

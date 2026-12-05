@@ -38,6 +38,8 @@ public interface JobType {
     default void onQuit(ServerPlayerEntity p, PlayerData.Entry e) {}
     /** 각성 시작 (강화형은 버프, 교체형은 스킬 묶음 바꾸기 등) */
     default void onAwaken(ServerPlayerEntity p, PlayerData.Entry e) {}
+    /** 각성할 때 공통 연출 (토템 소리 · ゴゴゴ · 금빛 파동 · 번쩍임) 을 빼고 직업 컷신만 (자기 소리 · 이펙트가 섞이지 않게) */
+    default boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return false; }
     default void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) {}
     /** 평타 모션을 튼 순간 (판정 전). 판정 순간은 m1Fx */
     default void m1Start(ServerPlayerEntity p, String motion) {}

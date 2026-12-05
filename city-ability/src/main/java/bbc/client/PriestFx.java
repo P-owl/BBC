@@ -350,8 +350,10 @@ public final class PriestFx {
             Vec3d[] p = new Vec3d[8];
             for (int q = 0; q < 8; q++) p[q] = cam.add((q & 1) == 0 ? -s : s, (q & 2) == 0 ? -s : s, (q & 4) == 0 ? -s : s);
             int[][] f = {{2, 3, 7, 6}, {0, 1, 5, 4}, {0, 2, 6, 4}, {1, 3, 7, 5}, {0, 1, 3, 2}, {4, 5, 7, 6}};
-            float al = (float) (alpha * k);
+            float al = (float) (alpha * k * (CUT ? 0.6 : 1));   // 컷신 중엔 옅게 (몸이 보이게)
+            KEEP = true;
             for (int[] q : f) quad(vc, m, p[q[0]], p[q[1]], p[q[2]], p[q[3]], col[0], col[1], col[2], al, al, al, al);
+            KEEP = false;
         }
     }
 
