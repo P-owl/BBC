@@ -32,7 +32,10 @@ public final class PriestFx {
     static Fx make(String k, String[] a) {
         return switch (k) {
             case "palm" -> new Palm(v(a, 0), d(a, 3), i(a, 4), col(a, 5));
-            case "keys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9));
+            case "keys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), false);
+            case "bkeys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), true);
+            case "tendril" -> new Tendril(v(a, 0), v(a, 3), d(a, 6), i(a, 7), i(a, 8));
+            case "pool" -> new Pool(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "rocks" -> new Rocks(v(a, 0), i(a, 3), d(a, 4), i(a, 5), i(a, 6));
             case "plume" -> new Plume(v(a, 0), d(a, 3), d(a, 4), i(a, 5), col(a, 6), i(a, 7));
             case "orb" -> new Orb(v(a, 0), v(a, 3), d(a, 6), i(a, 7), col(a, 8), i(a, 9));
@@ -84,9 +87,9 @@ public final class PriestFx {
 
     // ───────── 날아가는 흑건 ─────────
     static final class Keys extends Fx {
-        final Vec3d o; final Vec3d[] dirs; final double range;
-        Keys(Vec3d o, Vec3d dir, int n, double spread, double range, int life) {
-            super(Math.max(3, life) + 3); this.o = o; this.range = range;
+        final Vec3d o; final Vec3d[] dirs; final double range; final boolean dark;
+        Keys(Vec3d o, Vec3d dir, int n, double spread, double range, int life, boolean dark) {
+            super(Math.max(3, life) + 3); this.o = o; this.range = range; this.dark = dark;
             dirs = new Vec3d[n];
             Vec3d d = dir.normalize();
             for (int q = 0; q < n; q++) {
@@ -99,7 +102,8 @@ public final class PriestFx {
             float t = age + delta, k = t < ttl - 3 ? 1 : Math.max(0, (ttl - t) / 3f);
             for (Vec3d d : dirs) {
                 Vec3d h = head(d);
-                ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.07f, 0.92f, 0.94f, 1f, 0.95f * k);   // 칼날
+                if (dark) ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.08f, 0.08f, 0.02f, 0.05f, 0.95f * k);
+                else ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.07f, 0.92f, 0.94f, 1f, 0.95f * k);   // 칼날
                 ribbon(vc, m, h.subtract(d.multiply(0.95)), h.subtract(d.multiply(0.75)), 0.11f, 0.12f, 0.1f, 0.14f, 0.95f * k);   // 자루
             }
         }
@@ -107,7 +111,8 @@ public final class PriestFx {
             float t = age + delta, k = t < ttl - 3 ? 1 : Math.max(0, (ttl - t) / 3f);
             for (Vec3d d : dirs) {
                 Vec3d h = head(d);
-                ribbon(vc, m, h.subtract(d.multiply(0.2)), h, 0.1f, 0.85f, 0.4f, 1f, 0.8f * k);         // 보랏빛 끝
+                if (dark) ribbon(vc, m, h.subtract(d.multiply(0.75)), h, 0.12f, 1f, 0.1f, 0.2f, 0.6f * k);   // 붉은 테
+                else ribbon(vc, m, h.subtract(d.multiply(0.2)), h, 0.1f, 0.85f, 0.4f, 1f, 0.8f * k);         // 보랏빛 끝
                 ribbon(vc, m, h.subtract(d.multiply(Math.min(3, h.distanceTo(o)))), h.subtract(d.multiply(0.7)), 0.05f, 0.9f, 0.9f, 1f, 0.25f * k);
             }
         }
@@ -354,6 +359,68 @@ public final class PriestFx {
             cring(vc, m, c, rad * (0.4 + 0.6 * k) * 1.04, rad * 0.1, CRIMSON, 0.9f * k, 0f);
             cring(vc, m, c, rad * 1.5, rad * 0.4, new float[]{0.6f, 0.05f, 0.1f}, 0.35f * k, 0f);
             for (int q = 0; q < 4; q++) carc(vc, m, c, rad * (1.1 + q * 0.2), rad * 0.05, -t * 0.08 + q * 1.5, -t * 0.08 + q * 1.5 + 1.1, MAGENTA, 0.5f * k);
+        }
+    }
+
+
+    // ───────── 땅에서 솟는 진흙 팔 (a → b 로 휘며 자라났다 물러남) ─────────
+    static final class Tendril extends Fx {
+        final Vec3d a, b, bend; final double wd;
+        Tendril(Vec3d a, Vec3d b, double wd, int life, int seed) {
+            super(Math.max(8, life)); this.a = a; this.b = b; this.wd = wd;
+            Random r = new Random(seed);
+            Vec3d d = b.subtract(a);
+            Vec3d side = d.crossProduct(new Vec3d(0, 1, 0));
+            if (side.lengthSquared() < 1e-6) side = new Vec3d(1, 0, 0);
+            bend = side.normalize().multiply((r.nextDouble() - 0.5) * d.length() * 0.5).add(0, d.length() * 0.25, 0);
+        }
+        Vec3d at(double u) { return a.lerp(b, u).add(bend.multiply(4 * u * (1 - u))); }
+        float grow() { float t = age + delta; return (float) Math.min(1, t / 4) * Math.max(0, Math.min(1, (ttl - t) / 5f)); }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float g = grow(); if (g <= 0) return;
+            int n = 14;
+            for (int q = 0; q < n; q++) {
+                double u0 = q / (double) n * g, u1 = (q + 1) / (double) n * g;
+                float wq = (float) (wd * (1 - 0.75 * u1));
+                ribbon(vc, m, at(u0), at(u1), wq, DARK[0], DARK[1], DARK[2], 0.95f);
+            }
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float g = grow(); if (g <= 0) return;
+            int n = 14;
+            for (int q = 0; q < n; q++) {
+                double u0 = q / (double) n * g, u1 = (q + 1) / (double) n * g;
+                ribbon(vc, m, at(u0), at(u1), (float) (wd * 0.25 * (1 - 0.7 * u1)), CRIMSON[0], CRIMSON[1], CRIMSON[2], 0.55f * g);
+            }
+            disc(vc, m, at(g), wd * 0.6, MAGENTA, 0.5f * g, 0f);
+        }
+    }
+
+    // ───────── 진흙 늪 (땅에 깔린 검은 웅덩이 + 끓는 붉은 거품) ─────────
+    static final class Pool extends Fx {
+        final Vec3d c; final double rad; final double[][] bub;
+        Pool(Vec3d c, double rad, int life, int seed) {
+            super(Math.max(10, life)); this.c = c.add(0, 0.04, 0); this.rad = rad;
+            Random r = new Random(seed); bub = new double[(int) (rad * 5)][];
+            for (int q = 0; q < bub.length; q++) { double a = r.nextDouble() * Math.PI * 2, rr = rad * Math.sqrt(r.nextDouble()); bub[q] = new double[]{Math.cos(a) * rr, Math.sin(a) * rr, r.nextDouble() * 20, 0.1 + r.nextDouble() * 0.2}; }
+        }
+        float k() { float t = age + delta; return fade(t, 6, ttl, 10); }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float k = k(); double r = rad * (0.4 + 0.6 * k);
+            int n = 32;
+            for (int q = 0; q < n; q++) {
+                double a0 = Math.PI * 2 * q / n, a1 = Math.PI * 2 * (q + 1) / n;
+                quad(vc, m, c, c.add(Math.cos(a0) * r, 0, Math.sin(a0) * r), c.add(Math.cos(a1) * r, 0, Math.sin(a1) * r), c.add(Math.cos(a1) * r, 0, Math.sin(a1) * r),
+                        DARK[0], DARK[1], DARK[2], 0.85f * k, 0.6f * k, 0.6f * k, 0.6f * k);
+            }
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = k(); double r = rad * (0.4 + 0.6 * k);
+            FxShapes.bandRing(vc, m, c.add(0, 0.01, 0), new Vec3d(1, 0, 0), new Vec3d(0, 0, 1), r, 0.25, CRIMSON, 0.6f * k, 40);
+            for (double[] b : bub) {
+                float ph = (float) (((t + b[2]) % 20) / 20f);
+                disc(vc, m, c.add(b[0], 0.05 + ph * 0.3, b[1]), b[3] * (0.5 + ph), MAGENTA, 0.6f * k * (1 - ph), 0.2f);
+            }
         }
     }
 

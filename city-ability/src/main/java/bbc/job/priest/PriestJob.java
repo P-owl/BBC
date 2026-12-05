@@ -112,6 +112,7 @@ public final class PriestJob implements JobType {
     }
 
     // ═════════ 기술 ═════════
+    /** 신부 · 흑건 사수 · 봉인 수녀 기술 (체술 대행자 · 타락은 BodyArts 의 카드 7장 — 각성하면 통째로 바뀜) */
     static final JobSkills.Skill[] SKILLS = {
             new JobSkills.Skill("흑건 투척", "흑건", 1, 15, 4, "흑건 세 자루를 부채꼴로 던짐 (10칸). 흡혈 계열 · 언데드에겐 신성 피해"),
             new JobSkills.Skill("세례영창", "영창", 1, 30, 25, "서서 10카운트를 셈 — 8칸 안 흡혈 계열 · 언데드가 셀수록 아파하고 10에서 정화. 사람 · 일반 몹은 0. 맞아 경직되면 끊김"),
@@ -119,26 +120,14 @@ public final class PriestJob implements JobType {
             new JobSkills.Skill("정화의 손바닥", "정화", 1, 15, 6, "짧게 파고드는 손바닥 일격 (평타로 다시 이어짐), 내 해로운 효과를 지움"),
             new JobSkills.Skill("말뚝 박기", "말뚝", 2, 20, 8, "흑건을 모아 깊게 찔러 박음 — 긴 경직, 흡혈 계열은 5초 동안 회복 불가 (부활 부정)"),
             new JobSkills.Skill("성수", "성수", 2, 20, 12, "앞 5칸에 성수 — 흡혈 계열 · 언데드 신성 피해 + 실명, 내 불을 끔"),
-            new JobSkills.Skill("섬광 장타", "섬광", 3, 25, 9, "[체술] 주변이 잠깐 어두워지며 낮게 미끄러져 돌진 — 처음 닿은 적에게 쌍장 (날려보냄)"),
-            new JobSkills.Skill("흑건 올려베기", "올려", 3, 20, 7, "[체술] 흑건을 겨눠 쪼그렸다 솟구치며 걷어 올림 — 같이 떠서 공중 콤보"),
             new JobSkills.Skill("흑건 난사", "난사", 3, 30, 10, "[흑건 사수] 좌우로 흑건 여섯 자루"),
             new JobSkills.Skill("벽 튀기", "튀기", 3, 20, 8, "[흑건 사수] 뒤로 높이 튀어 오르며 가장 가까운 적에게 흑건 셋을 내리꽂음"),
             new JobSkills.Skill("붉은 성의 묶기", "묶기", 3, 25, 14, "[봉인 수녀] 12칸 앞 적을 성의로 묶어 끌어오고 2.5초 경직 (패링 불가)"),
             new JobSkills.Skill("이단 탐지", "탐지", 3, 20, 25, "[봉인 수녀] 48칸 안 흡혈 계열 · 언데드를 10초 동안 빛나게 + 8칸 아군 체력 4"),
-            new JobSkills.Skill("메치기", "메치기", 3, 30, 12, "[체술] 붙잡아 어깨 너머로 들어 땅에 내리꽂음 — 바위가 튀고 불기둥 (가드 · 패링 무시)"),
-            new JobSkills.Skill("나선 장타", "나선", 3, 25, 10, "[체술] 손바닥을 박아 비틀어 버팀 — 붉은 나선에 감겨 네 번 맞고 튕겨 나감"),
-            new JobSkills.Skill("진흙 구체", "진흙", 4, 25, 8, "[타락] 검은 진흙 덩이를 10칸 굴려 보냄 — 지나가며 여러 번, 끝에서 터짐"),
-            new JobSkills.Skill("검은 포옹", "포옹", 4, 30, 14, "[타락] 끌어안은 적을 검은 구에 가둬 여섯 번 때리고 쓰러뜨림 (패링 불가)"),
-            new JobSkills.Skill("저주의 소용돌이", "소용돌이", 4, 35, 24, "[타락] 6초 동안 몸 둘레 소용돌이 — 닿는 적을 끌어당기며 때림, 받는 피해 −30%"),
-            new JobSkills.Skill("붉은 낙인", "낙인", 4, 25, 12, "[타락] 14칸 안 적에게 엑스자 낙인 — 1.3초 뒤 터짐 (9 피해 · 체력 4 회복)"),
     };
-    /** 타락 전에는 타락 기술이 '???' 로만 보임 (숨은 진화) */
-    static final JobSkills.Skill[] HIDDEN = SKILLS.clone();
-    static { for (int i = 14; i <= 17; i++) HIDDEN[i] = new JobSkills.Skill("???", "???", 4, 0, 0, "???"); }
-    /** 기술별 필요한 스타일 (null = 공통). 14~17 은 타락 기술 */
-    private static final Style[] SKILL_STYLE = {null, null, null, null, null, null, Style.BODY, Style.BODY, Style.KEYS, Style.KEYS, Style.SEAL, Style.SEAL,
-            Style.BODY, Style.BODY, Style.BODY, Style.BODY, Style.BODY, Style.BODY};
-    private static boolean fallenSkill(int i) { return i >= 14 && i <= 17; }
+    static final String EQV_COMMON = "pr2";
+    /** 기술별 필요한 스타일 (null = 공통) */
+    private static final Style[] SKILL_STYLE = {null, null, null, null, null, null, Style.KEYS, Style.KEYS, Style.SEAL, Style.SEAL};
 
     static final Hit KEY = new Hit(2f, Hit.Kind.HIT, 12, 0.2, 0, 6, false, false), KEY_HOLY = new Hit(4.5f, Hit.Kind.HIT, 16, 0.3, 0, 10, false, false);
     static final Hit PALM = new Hit(2.5f, Hit.Kind.HIT, 18, 0.15, 0, 22, false, false);
@@ -151,11 +140,16 @@ public final class PriestJob implements JobType {
     static final Hit ULT = new Hit(10f, Hit.Kind.KNOCK, 30, 1.0, 0.9, 50, true, false).noParry(), ULT_HOLY = new Hit(16f, Hit.Kind.KNOCK, 30, 1.0, 0.9, 50, true, false).noParry();
 
     private static final JobSkills.Set SET = new JobSkills.Set() {
-        @Override public JobSkills.Skill[] skills(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.fallen(e) ? SKILLS : HIDDEN; }
+        @Override public JobSkills.Skill[] skills(ServerPlayerEntity p, PlayerData.Entry e) {
+            boolean body = BodyArts.body(e) || BodyArts.fallen(e);
+            String want = body ? BodyArts.eqv(e) : EQV_COMMON;   // 체술 ↔ 타락 ↔ 공통: 기술 풀이 바뀌면 장착을 처음 상태로
+            if (!want.equals(e.str(P + "eqv"))) { e.str(P + "eqv", want); e.str(P + "equip", ""); Jobs.dirty(p); }
+            return body ? BodyArts.list(p, e) : SKILLS;   // 기둥 속 사내처럼: 각성 중엔 카드 7장이 통째로 바뀜
+        }
 
         @Override public String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
+            if (BodyArts.body(e) || BodyArts.fallen(e)) return null;
             Style need = skill < SKILL_STYLE.length ? SKILL_STYLE[skill] : null;
-            if (fallenSkill(skill) && !BodyArts.fallen(e)) return "???";
             if (need == null) return null;
             Style st = Style.of(e);
             if (st == null) return "대행자 스타일을 먼저 고르세요 (/bbc style)";
@@ -165,6 +159,8 @@ public final class PriestJob implements JobType {
         @Override public boolean use(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
             ServerWorld w = p.getServerWorld();
             Vec3d look = Combat.horizontal(p.getRotationVec(1f));
+            if (BodyArts.body(e) || BodyArts.fallen(e)) return BodyArts.use(p, e, skill);
+            if (skill >= 6) skill += 2;   // 공통 목록 6~9 → 예전 번호 8~11
             switch (skill) {
                 case 0 -> { Motion.play(p, "pr_throw"); Tasks.later(5, () -> throwKeys(p, 3, 0.16, 10)); }
                 case 1 -> { if (CHANT.containsKey(p.getUuid())) return false; chant(p); }
@@ -201,14 +197,6 @@ public final class PriestJob implements JobType {
                     });
                     w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.PLAYERS, 1f, 1.2f);
                 }
-                case 6 -> { return BodyArts.flash(p); }
-                case 7 -> { return BodyArts.keyRise(p); }
-                case 12 -> { return BodyArts.throwSlam(p); }
-                case 13 -> { return BodyArts.helix(p); }
-                case 14 -> { return BodyArts.mudOrb(p); }
-                case 15 -> { return BodyArts.embrace(p); }
-                case 16 -> { return BodyArts.vortex(p); }
-                case 17 -> { return BodyArts.redX(p); }
                 case 8 -> {   // 흑건 난사
                     Motion.play(p, "pr_volley");
                     PriestSounds.voiceMaybe(p, "keys", 0.5f);
@@ -340,6 +328,10 @@ public final class PriestJob implements JobType {
             });
         }
     }
+
+    static boolean chanting(ServerPlayerEntity p) { return CHANT.containsKey(p.getUuid()); }
+    /** 즉시 10카운트 (체술 각성 · 즉결) */
+    static void chantNow(ServerPlayerEntity p) { CHANT.put(p.getUuid(), 10); Motion.play(p, "pr_amen"); chantEnd(p, true); }
 
     private static void chantEnd(ServerPlayerEntity p, boolean instant) {
         CHANT.remove(p.getUuid());
@@ -482,6 +474,7 @@ public final class PriestJob implements JobType {
         ServerTickEvents.END_SERVER_TICK.register(BodyArts::tick);
         PriestSounds.init();
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
+            if (dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
             if (!(src.getAttacker() instanceof ServerPlayerEntity p)) return;
             PlayerData.Entry e = Jobs.entry(p);
             if (!is(e)) return;
@@ -490,7 +483,7 @@ public final class PriestJob implements JobType {
             if (dead instanceof ServerPlayerEntity && unholy(dead)) e.addNum(P + "hunt", 1);
             if (boss) e.addNum(P + "boss", 1);
             BodyArts.onKill(p, e, dead);
-            if (dead instanceof ServerPlayerEntity) PriestSounds.voiceMaybe(p, "kill", 0.7f);
+            if (dead instanceof ServerPlayerEntity && !BodyArts.fallen(e)) PriestSounds.voiceMaybe(p, "kill", 0.7f);
             checkRank(p, e);
             Jobs.dirty(p);
         });

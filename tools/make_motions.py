@@ -2849,6 +2849,32 @@ for _base, _name, _kw in [("stance_pr_arms", "stance_pr_walk", dict(thigh=(22, -
 anim("prf_ult", 120, seq([(0, LIN, PRF_STANCE), (10, IO, PRF_HEART), (110, LIN, dict(PRF_HEART, body=(14, 0, 0))), (120, IO, PRF_STANCE)]))
 
 
+# ── 체술 · 타락 2차 (공중 · 평타 중 파생, 각성 기술) ──
+# 등판 박치기: 몸을 옆으로 돌려 등과 어깨로 들이받음 (팔극의 몸통 박치기 원리 — 발을 깊게 디디며 등 전체로)
+anim("prb_back", 16, prbstrike(16, [
+    (3, IO, G(body=(-6, 70, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(0, -60), sink=0.14, rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.7, -0.6), (-0.2, 1.0, -0.4)))),
+    (5, EX, G(body=(-8, 96, -10), rl=DEEP_RL, ll=DEEP_LL, look=(4, -86), sink=0.24, z=0.4, rightArm=HR((0.5, -0.8, 0.3), (0.4, 0.8, 0.1)), leftArm=HL((-0.7, -0.5, -0.4), (-0.6, 1.0, -0.4)))),
+], hold_to=9))
+# 공중 회전 베기: 공중에서 몸을 가로로 한 바퀴 (흑건을 쥔 두 팔을 벌림)
+PRB_SPIN_ARMS = dict(rightArm=HR((0.95, 0.1, -0.2), (1.05, 1.42, -0.2)), leftArm=HL((-0.95, 0.1, 0.2), (-1.05, 1.42, 0.2)))
+anim("prb_aspin", 12, seq([(0, LIN, PRB_AIR0), (2, IO, AIR(body=(0, 60, 0), **PRB_SPIN_ARMS)), (5, LIN, AIR(body=(0, 200, 0), **PRB_SPIN_ARMS)),
+     (8, LIN, AIR(body=(0, 360, 0), **PRB_SPIN_ARMS)), (12, IO, PRB_AIR0)]))
+# 내리꽂는 장타: 공중에서 몸을 앞으로 숙여 손바닥을 아래로 (떨어지는 동안 버팀)
+PRB_DIVE = AIR(body=(-60, 0, 0), rl=(10, 10, 30), ll=(30, 10, 50), look=(34, 0), rightArm=HR((0.1, -0.55, -0.83), (0.08, 0.7, -0.75)), leftArm=L_BACK_LO)
+anim("prb_dive", 20, seq([(0, LIN, PRB_AIR0), (3, OQ, PRB_DIVE), (20, LIN, PRB_DIVE)]))
+# 진흙 늪: 한쪽 무릎을 꿇고 손바닥으로 땅을 침
+anim("prf_pool", 20, seq([(0, LIN, PRF_STANCE), (3, IO, G(body=(6, 0, 0), rl=STAND_RL, ll=STAND_LL, rightArm=R_UP_HIGH, leftArm=L_CHAMBER)),
+     (6, EX, G(body=(-24, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(16, 0), rightArm=HR((0.1, -0.9, -0.4), (0.25, 0.1, -0.55)), leftArm=L_CHAMBER)),
+     (14, LIN, dict(body=(-22, 0, 0))), (20, IO, PRF_STANCE)]))
+# 진흙 팔: 오른팔을 하늘로 쳐들었다(6) 주먹을 땅으로 내려침(10) — 그 손짓을 따라 검은 팔이 내려옴
+anim("prf_arm", 24, seq([(0, LIN, PRF_STANCE), (6, IO, G(body=(12, -10, 0), rl=STAND_RL, ll=STAND_LL, look=(-24, 0), rightArm=R_UP_HIGH, leftArm=L_BACK_LO)),
+     (10, EX, G(body=(-22, 10, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(14, 0), sink=0.12, rightArm=HR((0.1, -0.6, -0.78), (0.15, 0.6, -0.7)), leftArm=L_BACK_LO)),
+     (16, LIN, dict(body=(-20, 10, 0))), (24, IO, PRF_STANCE)]))
+# 진흙 손 (평타 중 · 공중): 손끝을 앞으로 내밀었다 홱 당김
+anim("prf_yank", 12, seq([(0, LIN, PRF_STANCE), (3, EX, G(body=(-10, 0, 0), rl=LUNGE_RL, ll=LUNGE_LL, z=0.12, rightArm=PRB_R_PALM, leftArm=L_CHAMBER)),
+     (7, OQ, G(body=(8, -20, 0), rl=FIGHT_RL, ll=FIGHT_LL, rightArm=R_CHAMBER, leftArm=L_CHAMBER)), (12, IO, PRF_STANCE)]))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, data in A.items():

@@ -27,7 +27,8 @@ public final class PriestSounds {
 
     /** 목소리 줄 (리소스팩 sounds.json 의 이벤트 이름과 같음) */
     public static final String[] VOICES = {"count1", "count2", "count3", "count4", "count5", "count6", "count7", "count8", "count9",
-            "chant_end", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death"};
+            "chant_end", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death",
+            "f_skill", "f_atk", "f_laugh", "f_awaken", "f_transform", "f_welcome", "f_kill", "f_death", "heart1", "heart2", "heart3"};
     private static final Map<String, SoundEvent> V = new HashMap<>();
     static { for (String k : VOICES) V.put(k, snd("priest_voice." + k)); }
 
