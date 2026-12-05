@@ -52,6 +52,8 @@ public final class PriestJob implements JobType {
 
     public static final String ID = "priest", P = "pr.";
     static final String[] RANKS = {"", "수사", "신부", "대행자", "매장기관"};
+    /** 신앙심 (0~100): 세례영창은 FAITH_CHANT 이상, 대행자 서품은 FAITH_AGENT 이상. 서약하면 FAITH_START 에서 시작 */
+    public static final int FAITH_CHANT = 50, FAITH_AGENT = 70, FAITH_START = 30;
     public static final int TO_PRIEST_EXO = 100, TO_PRIEST_CHANT = 5, TO_AGENT_EXO = 500, TO_AGENT_POWER = 8, TO_BURIAL_EXO = 2000, TO_BURIAL_BOSS = 3, BURIAL_SEATS = 2;
 
     public enum Style {
@@ -94,12 +96,33 @@ public final class PriestJob implements JobType {
     public static boolean is(PlayerData.Entry e) { return ID.equals(e.job); }
     public static int rank(PlayerData.Entry e) { return is(e) ? Math.max(1, (int) e.num(P + "rank")) : 0; }
 
-    @Override public void onJoin(ServerPlayerEntity p, PlayerData.Entry e) { e.num(P + "rank", 1); }
+    @Override public void onJoin(ServerPlayerEntity p, PlayerData.Entry e) { e.num(P + "rank", 1); e.num(P + "faith", FAITH_START); e.flag(P + "faithInit", true); }
+
+    // ═════════ 신앙심 ═════════
+    public static double faith(PlayerData.Entry e) { return e.num(P + "faith"); }
+    /**
+     * 얻기: 퇴마 (언데드 · 흡혈 계열 처치 +1, 흡혈 계열 플레이어 +5, 보스 +5) · 세례영창 완주 +2 · 성역 결계 +0.5 · 교회에 몸담은 시간 (10분마다 +1, 60까지).
+     * 잃기: 흡혈 계열이 아닌 사람을 죽임 −10 · 마을 사람/상인 −6 · 철 골렘 −3
+     */
+    public static void addFaith(ServerPlayerEntity p, PlayerData.Entry e, double d) {
+        if (!is(e) || BodyArts.fallen(e)) return;
+        double before = faith(e), now = Math.max(0, Math.min(100, before + d));
+        if (now == before) return;
+        e.num(P + "faith", now);
+        if ((int) now != (int) before || Math.abs(d) >= 1)
+            JobSkills.bar(p, "✝ 신앙심 " + (d > 0 ? "+" : "") + (Math.abs(d) < 1 ? String.format(java.util.Locale.ROOT, "%.1f", d) : String.valueOf((int) d)) + " → " + (int) now
+                    + (before < FAITH_CHANT && now >= FAITH_CHANT ? " · 세례영창을 쓸 수 있다" : before >= FAITH_CHANT && now < FAITH_CHANT ? " · 세례영창을 잃었다" : ""), d > 0 ? Formatting.GOLD : Formatting.DARK_RED);
+        Jobs.dirty(p);
+    }
+    /** 세례영창을 쓸 수 있나 — 안 되면 이유 */
+    static String chantBlocked(PlayerData.Entry e) {
+        return faith(e) >= FAITH_CHANT ? null : "신앙심이 모자라다 (" + (int) faith(e) + " / " + FAITH_CHANT + ") — 퇴마 · 영창으로 신앙을 쌓으세요";
+    }
 
     @Override public String hudTitle(ServerPlayerEntity p, PlayerData.Entry e) {
         Style st = Style.of(e);
         if (BodyArts.fallen(e)) return "타락한 대행자" + (Awaken.active(p) ? " · 진흙의 축복" : "");
-        return (rank(e) >= 3 && st != null ? st.name : rankName(rank(e))) + " · 퇴마 " + (int) e.num(P + "exo") + (Awaken.active(p) ? " · 성령 강림" : "");
+        return (rank(e) >= 3 && st != null ? st.name : rankName(rank(e))) + " · 퇴마 " + (int) e.num(P + "exo") + " · 신앙 " + (int) faith(e) + (Awaken.active(p) ? " · 성령 강림" : "");
     }
 
     @Override public float damageMul(ServerPlayerEntity p) { return Awaken.active(p) ? (BodyArts.fallen(Jobs.entry(p)) ? 1.25f : 1.2f) : 1f; }
@@ -115,7 +138,7 @@ public final class PriestJob implements JobType {
     /** 신부 · 흑건 사수 · 봉인 수녀 기술 (체술 대행자 · 타락은 BodyArts 의 카드 7장 — 각성하면 통째로 바뀜) */
     static final JobSkills.Skill[] SKILLS = {
             new JobSkills.Skill("흑건 투척", "흑건", 1, 15, 4, "흑건 세 자루를 부채꼴로 던짐 (10칸). 흡혈 계열 · 언데드에겐 신성 피해"),
-            new JobSkills.Skill("세례영창", "영창", 1, 30, 25, "서서 6초 영창 (10단계) — 8칸 안 흡혈 계열 · 언데드가 셀수록 아파하고 10에서 정화. 사람 · 일반 몹은 0. 맞아 경직되면 끊김"),
+            new JobSkills.Skill("세례영창", "영창", 1, 30, 25, "[신앙심 " + FAITH_CHANT + "↑] 서서 6초 영창 (10단계) — 8칸 안 흡혈 계열 · 언데드가 셀수록 아파하고 10에서 정화. 사람 · 일반 몹은 0. 맞아 경직되면 끊김"),
             new JobSkills.Skill("성역 결계", "결계", 1, 35, 30, "6칸 결계 8초: 아군 재생 + 받는 피해 −20%, 흡혈 계열 · 언데드는 둔화 + 지속 신성 피해"),
             new JobSkills.Skill("정화의 손바닥", "정화", 1, 15, 6, "짧게 파고드는 손바닥 일격 (평타로 다시 이어짐), 내 해로운 효과를 지움"),
             new JobSkills.Skill("말뚝 박기", "말뚝", 2, 20, 8, "흑건을 모아 깊게 찔러 박음 — 긴 경직, 흡혈 계열은 5초 동안 회복 불가 (부활 부정)"),
@@ -148,7 +171,9 @@ public final class PriestJob implements JobType {
         }
 
         @Override public String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
-            if (BodyArts.body(e) || BodyArts.fallen(e)) return null;
+            if (BodyArts.fallen(e)) return null;
+            if (BodyArts.body(e)) return skill == 5 && p.isOnGround() && !Combat.inM1Chain(p) ? chantBlocked(e) : null;   // 체술: 땅에서 쓰는 세례영창만 신앙심 필요 (파생 정화의 손바닥은 아님)
+            if (skill == 1) { String why = chantBlocked(e); if (why != null) return why; }
             Style need = skill < SKILL_STYLE.length ? SKILL_STYLE[skill] : null;
             if (need == null) return null;
             Style st = Style.of(e);
@@ -309,9 +334,12 @@ public final class PriestJob implements JobType {
     static void chant(ServerPlayerEntity p) {
         UUID id = p.getUuid();
         ServerWorld w = p.getServerWorld();
-        if (Awaken.active(p)) { CHANT.put(id, 10); Motion.play(p, "pr_amen"); chantEnd(p, true); return; }   // 성령 강림: 즉시 10
+        Style st = chantStyle(p);
+        if (Awaken.active(p)) { CHANT.put(id, 10); Motion.play(p, endMotion(st)); chantEnd(p, true); return; }   // 성령 강림: 즉시 10
         CHANT.put(id, 0);
-        Motion.play(p, "pr_chant");
+        // 스타일마다 다른 자세: 신부 = 두 손을 모음 · 흑건 사수 = 흑건을 X 자로 엇갈려 듦 · 봉인 수녀 = 한 손을 하늘로 (성의)
+        Motion.play(p, st == Style.KEYS ? "pr_chant_keys" : st == Style.SEAL ? "pr_chant_seal" : "pr_chant");
+        if (st == Style.KEYS) hkeys(p, 130, 3, false, 2);
         PriestSounds.voice(p, "chant1");   // 영창 대사 (카운트 대신): 첫 구절 → 3에서 둘째 구절 → 10에서 마지막 구절과 함께 정화
         float hp0 = p.getHealth();
         for (int k = 1; k <= 10; k++) {
@@ -325,20 +353,22 @@ public final class PriestJob implements JobType {
                 JobSkills.bar(p, "✝ 세례영창 " + count + " / 10", Formatting.YELLOW);
                 if (count == 3) PriestSounds.voice(p, "chant2");
                 w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_BELL.value(), SoundCategory.PLAYERS, 0.6f, 0.6f + count * 0.08f);
-                WorldFx.circle(w, p.getPos().add(0, 0.05, 0), 1 + count * 0.7, 12, 0xFFE9A0, 1);
+                WorldFx.circle(w, p.getPos().add(0, 0.05, 0), 1 + count * 0.7, 12, st == Style.SEAL ? 0xC0202A : st == Style.KEYS ? 0xE8ECF4 : 0xFFE9A0, 1);
                 Hit tick = new Hit(0.4f * count, Hit.Kind.HIT, 6, 0, 0, 0, false, false).noParry();
                 for (LivingEntity t : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(8), x -> x != p && x.isAlive() && unholy(x) && bbc.job.alchemy.Targets.canHit(p, x))) {
                     Combat.hit(p, t, tick);
                     t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 16, 1, false, true));
                 }
-                if (count == 10) { Motion.play(p, "pr_amen"); chantEnd(p, false); }
+                if (count == 10) { Motion.play(p, endMotion(st)); chantEnd(p, false); }
             });
         }
     }
 
-    static boolean chanting(ServerPlayerEntity p) { return CHANT.containsKey(p.getUuid()); }
+    static boolean chanting(ServerPlayerEntity p) { return CHANT.containsKey(p.getUuid()) || BodyArts.bodyChanting(p); }
     /** 즉시 10카운트 (체술 각성 · 즉결) */
-    static void chantNow(ServerPlayerEntity p) { CHANT.put(p.getUuid(), 10); Motion.play(p, "pr_amen"); chantEnd(p, true); }
+    static void chantNow(ServerPlayerEntity p) { CHANT.put(p.getUuid(), 10); Motion.play(p, endMotion(chantStyle(p))); chantEnd(p, true); }
+    private static Style chantStyle(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return rank(e) >= 3 ? Style.of(e) : null; }
+    private static String endMotion(Style st) { return st == Style.KEYS ? "pr_chant_keys_end" : st == Style.SEAL ? "pr_chant_seal_end" : "pr_amen"; }
 
     private static void chantEnd(ServerPlayerEntity p, boolean instant) {
         CHANT.remove(p.getUuid());
@@ -348,12 +378,24 @@ public final class PriestJob implements JobType {
             t.setOnFireFor(3);
             WorldFx.beam(w, t.getPos(), t.getPos().add(0, 6, 0), 0.5, 14, 0xFFF4C8);
         }
+        Style st = chantStyle(p);
+        if (st == Style.KEYS) {   // 흑건 사수: 두 팔을 펼쳐 사방으로 흑건 여덟
+            Tasks.later(3, () -> { for (int k = 0; k < 8; k++) { double a = k * Math.PI / 4; BodyArts.throwKeys(p, new Vec3d(Math.cos(a), 0, Math.sin(a)), 1, 0, 10, false); } });
+        } else if (st == Style.SEAL) {   // 봉인 수녀: 내리쳐 흡혈 계열 · 언데드를 붉은 성의로 묶음
+            for (LivingEntity t : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(8), x -> x != p && x.isAlive() && unholy(x) && bbc.job.alchemy.Targets.canHit(p, x))) {
+                Combat.hit(p, t, BIND);
+                WorldFx.beam(w, p.getPos().add(0, 1.2, 0), t.getPos().add(0, 1, 0), 0.16, 14, 0xB0202A);
+                WorldFx.ring(w, t.getPos().add(0, 1, 0), new Vec3d(0, 1, 0), 0.5, 0.9, 0.12, 50, 0xB0202A);
+            }
+            WorldFx.wave(w, p.getPos().add(0, 0.1, 0), 0.5, 8, 16, 0xB0202A);
+        }
         WorldFx.halo(w, p.getPos().add(0, 0.1, 0), 8, 24);
         WorldFx.flash(w, p.getEyePos(), 2);
         PriestSounds.voice(p, instant ? "chant_now" : "chant_end");
         w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BELL_USE, SoundCategory.PLAYERS, 1.4f, 0.7f);
         PlayerData.Entry e = Jobs.entry(p);
         e.addNum(P + "chants", 1);
+        addFaith(p, e, 2);
         checkRank(p, e);
         Jobs.dirty(p);
     }
@@ -363,6 +405,7 @@ public final class PriestJob implements JobType {
     private static final List<Zone> ZONES = new ArrayList<>();
     static void sanctuary(ServerPlayerEntity p) {
         Motion.play(p, "pr_sanct");
+        addFaith(p, Jobs.entry(p), 0.5);
         ServerWorld w = p.getServerWorld();
         Vec3d c = p.getPos();
         Tasks.later(5, () -> {
@@ -378,6 +421,12 @@ public final class PriestJob implements JobType {
         if (Combat.now() % 20 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {   // 흑건 사수: 싸움 자세면 늘 양손에 흑건
             PlayerData.Entry e = Jobs.entry(p);
             if (is(e) && rank(e) >= 3 && Style.of(e) == Style.KEYS && bbc.combat.CombatMode.active(p) && !e.flag(P + "fallen")) Motion.play(p, "#hkeys:hold");
+            if (is(e) && !e.flag(P + "faithInit")) {   // 신앙심이 생기기 전에 서약한 사람: 퇴마 실적만큼 채워 줌
+                e.flag(P + "faithInit", true);
+                e.num(P + "faith", Math.min(80, FAITH_START + e.num(P + "exo") / 10));
+                Jobs.dirty(p);
+            }
+            if (is(e) && !e.flag(P + "fallen") && faith(e) < 60 && Combat.now() % 12000 == 0) addFaith(p, e, 1);   // 교회에 몸담은 시간
         }
         for (Iterator<Zone> it = ZONES.iterator(); it.hasNext(); ) {
             Zone z = it.next();
@@ -432,8 +481,11 @@ public final class PriestJob implements JobType {
     static void checkRank(ServerPlayerEntity p, PlayerData.Entry e) {
         int r = rank(e);
         double exo = e.num(P + "exo");
-        if (r == 1 && exo >= TO_PRIEST_EXO && e.num(P + "chants") >= TO_PRIEST_CHANT) promote(p, e, 2, "신부로 서품되었다 — 말뚝 박기 · 성수");
-        else if (r == 2 && exo >= TO_AGENT_EXO && bbc.grow.Growth.power(e) >= TO_AGENT_POWER && (e.num(P + "hunt") >= 1 || e.num(P + "boss") >= 1)) {
+        if (r == 1 && exo >= TO_PRIEST_EXO && e.num(P + "chants") >= TO_PRIEST_CHANT) {
+            promote(p, e, 2, "신부로 서품되었다 — 말뚝 박기 · 성수");
+            p.sendMessage(Text.literal("  대행자가 되려면: 퇴마 " + TO_AGENT_EXO + " · 신앙심 " + FAITH_AGENT + " · 성장 " + TO_AGENT_POWER + " · 흡혈 계열 사냥이나 보스 처치 1").formatted(Formatting.GRAY), false);
+        }
+        else if (r == 2 && exo >= TO_AGENT_EXO && faith(e) >= FAITH_AGENT && bbc.grow.Growth.power(e) >= TO_AGENT_POWER && (e.num(P + "hunt") >= 1 || e.num(P + "boss") >= 1)) {
             promote(p, e, 3, "대행자가 되었다 — 스타일을 고르세요");
             StyleMenu.open(p);
         } else if (r == 3 && exo >= TO_BURIAL_EXO && e.num(P + "boss") >= TO_BURIAL_BOSS && burialSeat(p)) promote(p, e, 4, "매장기관의 자리에 올랐다");
@@ -475,6 +527,7 @@ public final class PriestJob implements JobType {
         Jobs.set(p, INSTANCE);
         p.sendMessage(Text.literal("✝ 성당교회에 서약했다 — 수사").formatted(Formatting.GOLD, Formatting.BOLD), false);
         p.sendMessage(Text.literal("  신부가 되려면: 퇴마(언데드 · 흡혈 계열 처치) " + TO_PRIEST_EXO + " · 세례영창 완주 " + TO_PRIEST_CHANT + "번").formatted(Formatting.GRAY), false);
+        p.sendMessage(Text.literal("  신앙심 " + FAITH_START + "에서 시작 — 세례영창은 " + FAITH_CHANT + " 이상, 대행자 서품은 " + FAITH_AGENT + " 이상. 퇴마 · 영창으로 오르고, 사람을 해치면 크게 떨어짐").formatted(Formatting.GRAY), false);
         p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.BLOCK_BELL_USE, SoundCategory.PLAYERS, 1.2f, 1.2f);
         return true;
     }
@@ -484,15 +537,19 @@ public final class PriestJob implements JobType {
         ServerTickEvents.END_SERVER_TICK.register(PriestJob::tick);
         ServerTickEvents.END_SERVER_TICK.register(BodyArts::tick);
         PriestSounds.init();
+        ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> !(ent instanceof ServerPlayerEntity sp && BodyArts.guts(sp)));   // 타락 '죽지 않는 자'
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
             if (dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
             if (!(src.getAttacker() instanceof ServerPlayerEntity p)) return;
             PlayerData.Entry e = Jobs.entry(p);
             if (!is(e)) return;
             boolean boss = dead.getCommandTags().contains("bbc_pillar_boss") || Awaken.isBoss(dead);
-            if (unholy(dead)) e.addNum(P + "exo", dead instanceof ServerPlayerEntity ? 10 : 1);
+            if (unholy(dead)) { e.addNum(P + "exo", dead instanceof ServerPlayerEntity ? 10 : 1); addFaith(p, e, dead instanceof ServerPlayerEntity ? 5 : 1); }
+            else if (dead instanceof ServerPlayerEntity) addFaith(p, e, -10);
+            else if (dead instanceof net.minecraft.entity.passive.MerchantEntity) addFaith(p, e, -6);
+            else if (dead instanceof net.minecraft.entity.passive.IronGolemEntity) addFaith(p, e, -3);
             if (dead instanceof ServerPlayerEntity && unholy(dead)) e.addNum(P + "hunt", 1);
-            if (boss) e.addNum(P + "boss", 1);
+            if (boss) { e.addNum(P + "boss", 1); addFaith(p, e, 5); }
             BodyArts.onKill(p, e, dead);
             if (dead instanceof ServerPlayerEntity && !BodyArts.fallen(e)) PriestSounds.voiceMaybe(p, "kill", 0.7f);
             checkRank(p, e);

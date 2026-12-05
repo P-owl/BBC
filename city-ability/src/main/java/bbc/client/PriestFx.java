@@ -50,7 +50,7 @@ public final class PriestFx {
             case "wisp" -> new Wisp(i(a, 0), i(a, 1));
             case "blacksun" -> new BlackSun(v(a, 0), d(a, 3), i(a, 4));
             case "cutin" -> { cutin(i(a, 0), i(a, 1), col(a, 2)); yield null; }
-            default -> null;
+            default -> PriestFx2.make(k, a);
         };
     }
     private static double d(String[] a, int k) { return Double.parseDouble(a[k]); }
@@ -464,7 +464,7 @@ public final class PriestFx {
         cutId = id; cutLife = life; cutAt = mc.world.getTime(); cutCol = col;
     }
 
-    public static void init() { HudRenderCallback.EVENT.register((ctx, counter) -> drawCutin(ctx, counter.getTickDelta(false))); }
+    public static void init() { HudRenderCallback.EVENT.register((ctx, counter) -> { PriestFx2.drawScreen(ctx, counter.getTickDelta(false)); drawCutin(ctx, counter.getTickDelta(false)); }); }
 
     /** 화면 위쪽을 비스듬히 가로지르는 띠 + 그 사람의 얼굴(스킨 머리) + 흰 속도선. 들어올 때 미끄러져 들어와 끝에 빠져나감 */
     static void drawCutin(DrawContext ctx, float td) {
