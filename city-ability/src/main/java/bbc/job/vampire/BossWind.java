@@ -270,7 +270,6 @@ public final class BossWind {
         w.playSound(null, t.getX(), t.getY(), t.getZ(), SoundEvents.ENTITY_BREEZE_IDLE_GROUND, SoundCategory.HOSTILE, 1.6f, 1.4f);
         Tasks.later(14, () -> {
             if (!b.isAlive()) return;
-            b.setInvisible(false);
             Vec3d to = t.isAlive() ? t.getPos().add(flat(t.getRotationVec(1f)).multiply(-1.6)) : spot;
             Vec3d face = flat(t.getPos().subtract(to));
             b.refreshPositionAndAngles(to.x, to.y, to.z, yawOf(face), 0);
@@ -278,6 +277,7 @@ public final class BossWind {
             WorldFx.puff(w, to.add(0, 1, 0), 1.0, 8, WIND_RGB);
             Motion.play(b, "pw_sense_hit");
         });
+        Tasks.later(16, () -> { if (b.isAlive()) b.setInvisible(false); });   // 자리 옮김이 클라이언트에 닿은 뒤에 보이게 (미끄러지는 모습 안 보이게)
         Tasks.later(18, () -> {
             if (!alive(b)) return;
             Vec3d c = b.getPos(), fw = flat(b.getRotationVec(1f));
