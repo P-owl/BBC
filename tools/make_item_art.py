@@ -725,6 +725,13 @@ def _():
     s.set(6, 11, hx('c8202a')); s.set(9, 12, hx('c8202a')); s.rect(5, 7, 10, 7, hx('e8e8e8')); return fin(s)
 
 
+@art('black_grail')
+def _():
+    s = S(); s.poly([(2, 3), (14, 3), (12, 8), (9, 9), (7, 9), (4, 8)], hx('3a2a30')); s.rect(7, 9, 9, 12, hx('2a1a20')); s.rect(4, 13, 12, 14, hx('3a2a30'))
+    s.rect(4, 4, 12, 6, hx('0a0408')); s.set(6, 4, hx('c8203a')); s.set(10, 5, hx('c8203a')); s.line(8, 6, 8, 8, hx('1a0a10'))
+    s.set(3, 2, hx('ff4a8a')); s.set(13, 1, hx('ff4a8a')); return fin(s, 0.25)
+
+
 @art('party_charter')
 def _():
     s = S(); s.poly([(2, 2), (14, 2), (14, 14), (2, 14)], PAPER)

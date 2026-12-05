@@ -34,5 +34,6 @@
   "item.bbc.relic_shard": "유물 파편",
   "item.bbc.circuit_board": "회로 기판",
   "item.bbc.wind_essence": "바람의 정수",
-  "block.bbc.owl_workshop": "부엉이 공방"
+  "block.bbc.owl_workshop": "부엉이 공방",
+  "subtitles.bbc.priest_se": "신부 기술"
 }

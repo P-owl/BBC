@@ -64,6 +64,7 @@ public class BbcClient implements ClientModInitializer {
         if (ANIM) Anim.init();
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(bbc.boss.Bosses.PILLAR_BOSS, BossPuppets.CarrierRenderer::new);
         CombatHud.init();
+        PriestFx.init();                 // 신부 컷인 HUD
         GrowthClient.init();
         Cutscene.init();
         UltimateFx.init();

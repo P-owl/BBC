@@ -52,7 +52,7 @@ public final class FxShapes {
                 case "sunglow" -> new SunGlow(v(a, 0), d(a, 3), i(a, 4));
                 case "halo" -> new Halo(v(a, 0), d(a, 3), i(a, 4));
                 case "warn" -> new Warn(i(a, 0), v(a, 1), d(a, 4), d(a, 5), d(a, 6), d(a, 7), i(a, 8));
-                default -> null;
+                default -> PriestFx.make(k, a);   // 신부 · 체술 · 타락
             };
             if (f != null) add(f);
         } catch (RuntimeException ignored) { }

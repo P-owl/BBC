@@ -1,14 +1,178 @@
 {
-  "pillar_light_se.shing": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/shing"}]},
-  "pillar_light_se.swish": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/swish"}, {"name": "bbc:pillar_light_se/swish", "pitch": 1.15}]},
-  "pillar_light_se.cut": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/cut"}, {"name": "bbc:pillar_light_se/cut", "pitch": 1.12}, {"name": "bbc:pillar_light_se/cut", "pitch": 0.9}]},
-  "pillar_light_se.flash": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/flash"}]},
-  "pillar_light_se.big": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/big"}]},
-  "pillar_light_se.shine": {"subtitle": "subtitles.bbc.light_se", "sounds": [{"name": "bbc:pillar_light_se/shine"}]},
-  "ultimate_se.ripple": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/ripple"}, {"name": "bbc:ultimate_se/ripple", "pitch": 1.12}]},
-  "ultimate_se.ripple_big": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/ripple_big"}]},
-  "ultimate_se.flesh": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/flesh"}, {"name": "bbc:ultimate_se/flesh", "pitch": 1.12}]},
-  "ultimate_se.swarm": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/swarm"}]},
-  "ultimate_se.wing": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/wing"}, {"name": "bbc:ultimate_se/wing", "pitch": 1.12}]},
-  "ultimate_se.burst": {"subtitle": "subtitles.bbc.ultimate_se", "sounds": [{"name": "bbc:ultimate_se/burst"}]}
+ "pillar_light_se.shing": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/shing"
+   }
+  ]
+ },
+ "pillar_light_se.swish": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/swish"
+   },
+   {
+    "name": "bbc:pillar_light_se/swish",
+    "pitch": 1.15
+   }
+  ]
+ },
+ "pillar_light_se.cut": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/cut"
+   },
+   {
+    "name": "bbc:pillar_light_se/cut",
+    "pitch": 1.12
+   },
+   {
+    "name": "bbc:pillar_light_se/cut",
+    "pitch": 0.9
+   }
+  ]
+ },
+ "pillar_light_se.flash": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/flash"
+   }
+  ]
+ },
+ "pillar_light_se.big": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/big"
+   }
+  ]
+ },
+ "pillar_light_se.shine": {
+  "subtitle": "subtitles.bbc.light_se",
+  "sounds": [
+   {
+    "name": "bbc:pillar_light_se/shine"
+   }
+  ]
+ },
+ "ultimate_se.ripple": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/ripple"
+   },
+   {
+    "name": "bbc:ultimate_se/ripple",
+    "pitch": 1.12
+   }
+  ]
+ },
+ "ultimate_se.ripple_big": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/ripple_big"
+   }
+  ]
+ },
+ "ultimate_se.flesh": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/flesh"
+   },
+   {
+    "name": "bbc:ultimate_se/flesh",
+    "pitch": 1.12
+   }
+  ]
+ },
+ "ultimate_se.swarm": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/swarm"
+   }
+  ]
+ },
+ "ultimate_se.wing": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/wing"
+   },
+   {
+    "name": "bbc:ultimate_se/wing",
+    "pitch": 1.12
+   }
+  ]
+ },
+ "ultimate_se.burst": {
+  "subtitle": "subtitles.bbc.ultimate_se",
+  "sounds": [
+   {
+    "name": "bbc:ultimate_se/burst"
+   }
+  ]
+ },
+ "priest_se.palm": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/palm"
+   },
+   {
+    "name": "bbc:priest_se/palm",
+    "pitch": 1.12
+   }
+  ]
+ },
+ "priest_se.palm_big": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/palm_big"
+   }
+  ]
+ },
+ "priest_se.key": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/key"
+   },
+   {
+    "name": "bbc:priest_se/key",
+    "pitch": 1.12
+   }
+  ]
+ },
+ "priest_se.rock": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/rock"
+   }
+  ]
+ },
+ "priest_se.mud": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/mud"
+   }
+  ]
+ },
+ "priest_se.dark": {
+  "subtitle": "subtitles.bbc.priest_se",
+  "sounds": [
+   {
+    "name": "bbc:priest_se/dark"
+   }
+  ]
+ }
 }

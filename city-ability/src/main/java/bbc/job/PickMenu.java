@@ -60,6 +60,7 @@ public class PickMenu extends ButtonMenu {
             new Pick(6, Items.IRON_INGOT, "대행자 · 체술", Formatting.GOLD, "근접 콤보", "pr3body", p -> priest(p, 3, "body")),
             new Pick(7, Items.IRON_SWORD, "대행자 · 흑건 사수", Formatting.GOLD, "흑건 원거리", "pr3keys", p -> priest(p, 3, "keys")),
             new Pick(8, Items.RED_WOOL, "대행자 · 봉인 수녀", Formatting.GOLD, "묶기 · 탐지", "pr3seal", p -> priest(p, 3, "seal")),
+            new Pick(26, Items.CRIMSON_FUNGUS, "타락한 대행자", Formatting.DARK_RED, "체술 대행자의 숨은 진화 (검은 진흙)", "prfall", p -> { priest(p, 4, "body"); Jobs.entry(p).flag(bbc.job.priest.PriestJob.P + "fallen", true); }),
             new Pick(24, UltimateLife.AJA_STONE, "완전생물", Formatting.GOLD, "태양을 넘어선 자 (변신 장면부터)", "vm4", p -> { vampire(p, 3, "light"); UltimateLife.become(p, true); }),
     };
 
@@ -175,6 +176,7 @@ public class PickMenu extends ButtonMenu {
         if (!bbc.job.priest.PriestJob.is(e)) { Jobs.set(p, bbc.job.priest.PriestJob.INSTANCE); e = Jobs.entry(p); }
         e.num(bbc.job.priest.PriestJob.P + "rank", rank);
         e.str(bbc.job.priest.PriestJob.P + "style", style);
+        e.flag(bbc.job.priest.PriestJob.P + "fallen", false);
         bbc.item.Bonus.dirty(p);
     }
 
@@ -199,6 +201,7 @@ public class PickMenu extends ButtonMenu {
         if (t == TraineeJob.INSTANCE) return "tr" + r;
         if (t == AlchemistJob.INSTANCE) { AlchemyData.Entry a = Alch.entry(p); return a.truth ? "al5" + a.toll : "al" + r; }
         if (VampireJob.is(e)) return r >= 4 ? "vm4" : r >= 3 ? "vm3" + e.str(VampireJob.P + "route") : "vm" + r;
+        if (bbc.job.priest.BodyArts.fallen(e)) return "prfall";
         if (bbc.job.priest.PriestJob.is(e)) return r >= 3 ? "pr3" + e.str(bbc.job.priest.PriestJob.P + "style") : "pr" + r;
         return "";
     }

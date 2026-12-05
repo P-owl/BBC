@@ -77,7 +77,7 @@ public final class BbcItems {
         for (Relic r : Relic.values()) Inv.give(p, RelicItem.of(r, 0));
         for (Implant m : Implant.values()) Inv.give(p, new ItemStack(IMPLANTS.get(m)));
         Inv.give(p, new ItemStack(WORKSHOP_ITEM));
-        for (Item j : JOB_ITEMS.values()) Inv.give(p, new ItemStack(j));
+        for (var en : JOB_ITEMS.entrySet()) if (en.getKey() != JobItem.Kind.BLACK_GRAIL) Inv.give(p, new ItemStack(en.getValue()));
     }
 
     public static void register() {

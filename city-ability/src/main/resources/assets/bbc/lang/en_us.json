@@ -34,5 +34,6 @@
   "item.bbc.relic_shard": "Relic Shard",
   "item.bbc.circuit_board": "Circuit Board",
   "item.bbc.wind_essence": "Wind Essence",
-  "block.bbc.owl_workshop": "Owl Workshop"
+  "block.bbc.owl_workshop": "Owl Workshop",
+  "subtitles.bbc.priest_se": "Priest skill"
 }

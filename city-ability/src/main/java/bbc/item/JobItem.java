@@ -42,7 +42,8 @@ public class JobItem extends Item {
         CHURCH_OATH("church_oath", "성당교회 서약서", Rarity.UNCOMMON, "신부(성당교회) 입문 서약"),
         MAGIC_PRIMER("magic_primer", "마술 입문서", Rarity.UNCOMMON, "마술사 입문 연구"),
         APOSTLE_DRUG("apostle_drug", "인공 사도화 약", Rarity.RARE, "사도화 (1단계 구울부터)"),
-        PARTY_CHARTER("party_charter", "정당 창당 신고서", Rarity.UNCOMMON, "당대표 입문 (정당 창당)");
+        PARTY_CHARTER("party_charter", "정당 창당 신고서", Rarity.UNCOMMON, "당대표 입문 (정당 창당)"),
+        BLACK_GRAIL("black_grail", "검게 물든 성배", Rarity.EPIC, "…잔 속에서 검은 것이 끓고 있다");
         public final String id, name, desc; public final Rarity rarity;
         Kind(String id, String name, Rarity r, String desc) { this.id = id; this.name = name; this.rarity = r; this.desc = desc; }
     }
@@ -68,6 +69,7 @@ public class JobItem extends Item {
             case CHURCH_OATH -> bbc.job.priest.PriestJob.oath(p);
             case MAGIC_PRIMER -> pending(p, e, "mage", "마술사", "입문서를 끝까지 읽었다. 마술사 직업이 열리면 연구 단계로 시작합니다", null);
             case PARTY_CHARTER -> pending(p, e, "party_leader", "당대표", "창당 신고가 접수되었다. 당대표 직업이 열리면 창당인으로 시작합니다", null);
+            case BLACK_GRAIL -> bbc.job.priest.BodyArts.fall(p);
             case APOSTLE_DRUG -> {
                 if (VampireJob.is(e)) { bar(p, "석가면의 피가 약을 거부한다 (사도와 석가면은 함께 될 수 없음)", Formatting.RED); yield false; }
                 if (bbc.grow.Growth.race(e) == bbc.grow.Race.STIGMATA) { bar(p, "성흔이 타오르며 약을 태워 버린다 (성흔자는 흡혈 계열이 될 수 없음)", Formatting.RED); yield false; }
@@ -194,6 +196,7 @@ public class JobItem extends Item {
             case REBIRTH_BOOK -> tip.add(Text.literal("우클릭: 종족을 새로 뽑음 (되돌릴 수 없음)").formatted(Formatting.DARK_GRAY));
             case APOSTLE_DRUG -> tip.add(Text.literal("석가면 뱀파이어 · 성흔자는 쓸 수 없음").formatted(Formatting.DARK_RED));
             case ABSORB_CATALYST -> { }
+            case BLACK_GRAIL -> tip.add(Text.literal("우클릭: ???").formatted(Formatting.DARK_RED));
             case CHURCH_OATH -> { tip.add(Text.literal("우클릭: 성당교회에 서약 → 신부(수사)").formatted(Formatting.DARK_GRAY));
                 tip.add(Text.literal("다른 직업이면 웅크린 채 우클릭 · 흡혈 계열은 불가").formatted(Formatting.DARK_GRAY)); }
             default -> tip.add(Text.literal("우클릭: 자격을 얻음 (직업이 열리면 적용)").formatted(Formatting.DARK_GRAY));
