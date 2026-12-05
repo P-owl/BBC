@@ -42,7 +42,7 @@ public final class BossPuppets {
         @Override public boolean canHit() { return false; }
         @Override public boolean isPushable() { return false; }
         @Override public boolean isCollidable() { return false; }
-        @Override protected void updateLimbs(boolean flutter) { }   // 다리 흔들기는 보스 몸 움직임으로 (BossPuppets.tick)
+        @Override public void updateLimbs(boolean flutter) { }   // 다리 흔들기는 보스 몸 움직임으로 (BossPuppets.tick)
     }
 
     /** 보스 몸의 꼭두각시 (없으면 만듦) */
