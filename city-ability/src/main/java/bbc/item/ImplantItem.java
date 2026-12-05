@@ -30,9 +30,11 @@ public class ImplantItem extends Item {
 
     @Override
     public void appendTooltip(ItemStack stack, TooltipContext ctx, List<Text> tip, TooltipType type) {
-        tip.add(Text.literal("임플란트 · " + implant.part.name + " · " + implant.rarityName()).formatted(implant.color()));
+        tip.add(Text.literal("임플란트 · " + implant.family + " · " + implant.part.name + " · " + implant.rarityName()).formatted(implant.color()));
         if (!"—".equals(implant.passive)) tip.add(Text.literal("패시브: " + implant.passive).formatted(Formatting.GRAY));
         if (implant.active != null) tip.add(Text.literal("H 키: " + implant.active + " (재사용 " + implant.cooldown + "초)").formatted(Formatting.YELLOW));
+        if (implant.cost != null) tip.add(Text.literal("대가: " + implant.cost).formatted(Formatting.RED));
+        if (implant.shadow) tip.add(Text.literal("그림자 임플란트 — 한 사람당 하나").formatted(Formatting.DARK_PURPLE));
         tip.add(Text.literal("부엉이 공방에서 시술 (부위당 하나)").formatted(Formatting.DARK_GRAY));
     }
 }

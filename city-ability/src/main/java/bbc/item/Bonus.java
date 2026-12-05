@@ -160,6 +160,7 @@ public final class Bonus {
     /** 피해를 준 뒤 (Combat.hit): 흡혈 */
     public static void afterHit(LivingEntity atk, LivingEntity t, float dmg) {
         if (!(atk instanceof ServerPlayerEntity p)) return;
+        Relic.afterHit(p, t);
         double ls = get(p, Key.LIFESTEAL);
         if (ls > 0) p.heal((float) (dmg * ls));
     }

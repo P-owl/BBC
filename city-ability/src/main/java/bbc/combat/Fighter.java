@@ -70,6 +70,7 @@ public final class Fighter {
     long m1ChainUntil;    // 이 틱이 지나면 평타 사슬 처음부터
     boolean counterFront;         // 반격 자세: 앞에서 때린 것만
     double counterReach;          // 반격 자세: 이 거리 안에서 때린 것만 (0 = 상관없음)
+    public long sealedUntil;      // 기술 봉인 (회로 파괴탄 등) 끝나는 틱
     public long skillBusyUntil;   // 기술 모션이 끝나는 틱 (그 전엔 다른 기술 못 씀)
     public long skillStart;       // 그 기술 모션을 튼 틱
     public String skillMotion;    // 그 기술 모션 (헛쳐서 'stop' 으로 끊기거나 다른 모션으로 바뀌면 잠금도 풀림)

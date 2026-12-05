@@ -41,7 +41,10 @@ public final class BbcItems {
     // ── 유물 · 임플란트 ──
     public static final EnumMap<Relic, Item> RELICS = new EnumMap<>(Relic.class);
     public static final EnumMap<Implant, Item> IMPLANTS = new EnumMap<>(Implant.class);
+    public static final EnumMap<JobItem.Kind, Item> JOB_ITEMS = new EnumMap<>(JobItem.Kind.class);
     static {
+        for (JobItem.Kind k : JobItem.Kind.values())
+            JOB_ITEMS.put(k, reg(k.id, new JobItem(k, new Item.Settings().maxCount(k == JobItem.Kind.APOSTLE_DRUG ? 4 : 1).rarity(k.rarity))));
         for (ConsumableItem.Kind k : ConsumableItem.Kind.values())
             CONSUMABLES.put(k, reg(k.id, new ConsumableItem(k, new Item.Settings().maxCount(16).rarity(k.rarity))));
         for (Relic r : Relic.values())
@@ -64,6 +67,7 @@ public final class BbcItems {
     public static Item relic(Relic r) { return RELICS.get(r); }
     public static Item implant(Implant m) { return IMPLANTS.get(m); }
     public static Item consumable(ConsumableItem.Kind k) { return CONSUMABLES.get(k); }
+    public static Item job(JobItem.Kind k) { return JOB_ITEMS.get(k); }
 
     /** 테스트 묶음: 재료 · 소모품 · 유물 · 임플란트 전부 */
     public static void kit(net.minecraft.server.network.ServerPlayerEntity p) {
@@ -73,6 +77,7 @@ public final class BbcItems {
         for (Relic r : Relic.values()) Inv.give(p, RelicItem.of(r, 0));
         for (Implant m : Implant.values()) Inv.give(p, new ItemStack(IMPLANTS.get(m)));
         Inv.give(p, new ItemStack(WORKSHOP_ITEM));
+        for (Item j : JOB_ITEMS.values()) Inv.give(p, new ItemStack(j));
     }
 
     public static void register() {

@@ -449,6 +449,290 @@ def _():
     s.poly([(9, 4), (5, 9), (8, 9), (6, 12), (11, 7), (8, 7)], hx('ff6a3a')); return fin(s)
 
 
+# ═════════ 유물 2차 (기획 계열 유물) ═════════
+@art('relic_ignite_glove')
+def _():
+    s = S(); s.poly([(3, 15), (3, 8), (4, 4), (6, 4), (6, 7), (7, 3), (9, 3), (9, 7), (10, 4), (12, 5), (12, 9), (13, 11), (11, 15)], WHITE)
+    s.ring(8, 11, 2.2, hx('c8323c'), 0.8); s.set(8, 11, RED); s.line(8, 9, 8, 13, RED); s.line(6, 11, 10, 11, RED)
+    s.set(13, 2, ORANGE); s.set(14, 3, AMBER); s.set(12, 1, AMBER); return fin(s)
+
+
+@art('relic_state_watch')
+def _():
+    s = S(); s.ring(8, 2, 1.3, hx('c8ccd4')); s.disc(8, 9, 5.4, hx('c8ccd4')); s.disc(8, 9, 4.2, hx('e8ecf0'))
+    s.poly([(8, 6), (10, 9), (8, 12), (6, 9)], hx('7a8a9a')); s.line(8, 9, 10, 7, BLACK); s.set(8, 9, RED); return fin(s, 0.3)
+
+
+@art('relic_ripple_muffler')
+def _():
+    s = S(); Y = hx('e8c84a'); D = hx('a8842a')
+    for i in range(40):
+        t = i / 40 * 2 * math.pi
+        x = 8 + math.cos(t) * 5.5; y = 5 + math.sin(t) * 2.5
+        c = Y if math.sin(t) > -0.3 else D
+        s.set(round(x), round(y), c); s.set(round(x), round(y) + 1, c)
+    s.poly([(4, 7), (7, 7), (6, 15), (3, 14)], Y); s.poly([(7, 7), (10, 8), (10, 14), (7, 13)], D)
+    for y in (10, 13): s.line(3, y, 6, y, D)
+    return fin(s)
+
+
+@art('relic_breath_mask')
+def _():
+    s = S(); s.poly([(2, 5), (14, 5), (13, 11), (8, 14), (3, 11)], hx('6a6a7a'))
+    s.rect(4, 6, 6, 7, CYAN); s.rect(10, 6, 12, 7, CYAN)
+    s.disc(8, 11, 2, DGRAY); s.set(8, 11, BLACK); s.set(7, 10, GRAY); s.line(1, 5, 0, 3, BROWN); s.line(15, 5, 15, 3, BROWN); return fin(s)
+
+
+@art('relic_whirl_wire')
+def _():
+    s = S()
+    for i in range(48):
+        a = i * 0.42; r = 0.8 + i * 0.12
+        s.set(round(8 + math.cos(a) * r), round(8 + math.sin(a) * r), hx('d0dce4'))
+    s.rect(12, 12, 14, 14, DSTEEL); s.set(13, 13, GOLD); return fin(s, 0.1)
+
+
+@art('relic_black_keys')
+def _():
+    s = S()
+    for k, x in enumerate((4, 8, 12)):
+        s.line(x, 1, x, 10, hx('2a2a34')); s.set(x, 0, hx('5a5a6a'))
+        s.line(x - 1, 11, x + 1, 11, hx('8a8a9a')); s.line(x, 12, x, 14, hx('8a8a9a'))
+    s.line(3, 13, 13, 13, hx('c8323c')); return fin(s, 0.2)
+
+
+@art('relic_red_shroud')
+def _():
+    s = S(); s.poly([(3, 2), (13, 2), (14, 14), (10, 12), (7, 15), (2, 13)], hx('a8202a'))
+    s.line(5, 4, 4, 12, hx('e04a5a')); s.line(9, 3, 8, 12, hx('7a1018')); s.line(12, 4, 12, 11, hx('e04a5a'))
+    s.rect(7, 5, 8, 6, GOLD); return fin(s)
+
+
+@art('relic_baptism_rosary')
+def _():
+    s = S()
+    for i in range(18):
+        a = i / 18 * 2 * math.pi
+        s.set(round(8 + math.cos(a) * 5), round(6 + math.sin(a) * 4.5), hx('c8b890') if i % 3 else hx('8a6a4a'))
+    s.line(8, 10, 8, 12, hx('c8b890'))
+    s.rect(7, 12, 9, 15, hx('dfe6ee')); s.rect(6, 13, 10, 13, hx('dfe6ee')); return fin(s, 0.2)
+
+
+@art('relic_mana_gem')
+def _():
+    s = S(); s.poly([(4, 5), (7, 2), (10, 2), (13, 5), (8, 14)], hx('3a6ae8')); s.poly([(6, 5), (8, 3), (11, 5), (8, 11)], hx('7ab0ff'))
+    s.line(4, 5, 13, 5, hx('2a4ab8')); s.set(7, 4, WHITE); s.set(13, 1, CYAN); s.set(2, 9, CYAN); return fin(s, 0.25)
+
+
+@art('relic_mercury_veil')
+def _():
+    s = S(); s.disc(8, 9, 5.2, hx('b8bcc8')); s.disc(6, 7, 1.8, hx('e8ecf4')); s.disc(10, 11, 1.2, hx('8a8e9a'))
+    s.poly([(8, 1), (10, 4), (6, 4)], hx('b8bcc8')); s.set(5, 6, WHITE); return fin(s, 0.15)
+
+
+@art('relic_dragon_glove')
+def _():
+    s = S(); s.poly([(3, 15), (3, 8), (4, 4), (6, 4), (6, 7), (7, 3), (9, 3), (9, 7), (10, 4), (12, 5), (12, 9), (13, 11), (11, 15)], hx('7a2a2a'))
+    for (x, y) in ((5, 9), (8, 9), (10, 11), (6, 12), (9, 13)): s.set(x, y, hx('e04a2a'))
+    s.line(4, 14, 11, 14, GOLD); s.set(13, 3, ORANGE); s.set(14, 2, AMBER); return fin(s)
+
+
+@art('relic_true_blood')
+def _():
+    s = S(); s.rect(6, 1, 9, 2, GOLD); s.rect(6, 3, 9, 4, hx('cfe8f0'))
+    s.disc(7.5, 9.5, 5, hx('cfe8f0')); s.disc(7.5, 10, 4, hx('8a0a1a')); s.set(5, 8, WHITE); s.set(9, 11, hx('ff3a4a')); s.set(6, 12, hx('c8202a'))
+    return fin(s)
+
+
+@art('relic_uv_lamp')
+def _():
+    s = S(); s.rect(2, 6, 8, 10, DGRAY); s.rect(9, 4, 11, 12, GRAY); s.rect(12, 3, 13, 13, hx('b07aff'))
+    s.rect(3, 10, 5, 14, BLACK); s.set(4, 7, hx('b07aff')); s.set(14, 5, hx('d0b0ff')); s.set(15, 8, hx('d0b0ff')); s.set(14, 11, hx('d0b0ff')); return fin(s)
+
+
+@art('relic_circuit_breaker')
+def _():
+    s = S(); s.rect(5, 3, 10, 12, hx('3a4a5a')); s.poly([(5, 3), (7, 0), (8, 0), (10, 3)], hx('7a8a9a'))
+    s.line(7, 5, 6, 8, CYAN); s.line(6, 8, 9, 8, CYAN); s.line(9, 8, 8, 11, CYAN); s.rect(5, 13, 10, 14, GOLD); return fin(s)
+
+
+@art('relic_ball_crossbow')
+def _():
+    s = S(); s.line(2, 13, 12, 3, BROWN); s.line(3, 13, 13, 3, DBROWN)
+    s.line(2, 6, 9, 2, DSTEEL); s.line(6, 12, 13, 8, DSTEEL); s.line(4, 4, 11, 10, GRAY)
+    s.disc(13, 2, 1.1, GRAY); return fin(s)
+
+
+@art('relic_molotov')
+def _():
+    s = S(); s.rect(6, 4, 9, 6, hx('cfe8f0')); s.disc(7.5, 10.5, 4.6, hx('cfe8f0')); s.disc(7.5, 11, 3.6, hx('c87a2a'))
+    s.line(7, 4, 6, 1, CREAM); s.line(8, 4, 9, 2, CREAM); s.set(6, 0, ORANGE); s.set(9, 1, AMBER); s.set(5, 9, WHITE); return fin(s)
+
+
+# ═════════ 임플란트 2차 ═════════
+@art('implant_hidden_blade')
+def _():
+    s = S(); s.rect(3, 8, 9, 13, DSTEEL); s.rect(4, 9, 8, 12, STEEL); s.poly([(9, 9), (15, 4), (15, 6), (10, 11)], hx('e8f4ff'))
+    s.line(10, 10, 15, 5, CYAN); return fin(s, 0.3)
+
+
+@art('implant_mech_arm')
+def _():
+    s = S(); s.rect(2, 6, 11, 10, STEEL); s.rect(11, 5, 14, 11, DSTEEL)
+    for x in (4, 7, 10): s.line(x, 6, x, 10, DSTEEL)
+    s.disc(3, 8, 1.2, GOLD); s.set(13, 8, ORANGE); return fin(s)
+
+
+@art('implant_ultimate_nail')
+def _():
+    s = S(); s.poly([(2, 14), (3, 8), (6, 6), (11, 7), (12, 12), (9, 15)], SKIN)
+    for x in (5, 8, 11): s.poly([(x - 1, 7), (x + 1, 7), (x + 2, 1), (x + 1, 1)], hx('f0f0f8'))
+    return fin(s)
+
+
+@art('implant_chimera')
+def _():
+    s = S(); s.poly([(5, 1), (10, 1), (11, 8), (13, 14), (4, 14), (6, 8)], hx('7a5a3a'))
+    for (x, y) in ((7, 3), (9, 6), (6, 9), (10, 11)): s.set(x, y, hx('3a8a4a'))
+    s.line(4, 14, 13, 14, hx('2a2a2a')); s.set(3, 15, hx('f0f0f0')); s.set(13, 15, hx('f0f0f0')); s.set(8, 15, hx('f0f0f0')); return fin(s)
+
+
+@art('implant_neuro_accel')
+def _():
+    s = S(); s.rect(3, 4, 12, 11, hx('2a3a4a'))
+    s.line(4, 8, 6, 8, CYAN); s.line(6, 8, 7, 5, CYAN); s.line(7, 5, 8, 10, CYAN); s.line(8, 10, 9, 7, CYAN); s.line(9, 7, 11, 7, CYAN)
+    for x in (4, 7, 10): s.set(x, 12, GOLD); s.set(x, 13, GOLD); s.set(x + 1, 3, GOLD)
+    return fin(s)
+
+
+@art('implant_graft_eye')
+def _():
+    s = S(); s.disc(8, 8, 6, hx('e8e0f0')); s.disc(8, 8, 3.8, hx('8a3ad8')); s.disc(8, 8, 2, hx('2a0a4a'))
+    s.set(6, 6, WHITE); s.ring(8, 8, 6.4, hx('5a2a8a'), 0.6); return fin(s, 0.1)
+
+
+@art('implant_heart_pump')
+def _():
+    s = S(); s.disc(5.5, 7, 3, hx('c8323c')); s.disc(10.5, 7, 3, hx('c8323c')); s.poly([(2, 8), (14, 8), (8, 14)], hx('c8323c'))
+    s.rect(6, 1, 7, 4, DSTEEL); s.rect(9, 1, 10, 4, DSTEEL); s.rect(4, 8, 12, 9, STEEL); s.set(8, 8, CYAN); return fin(s)
+
+
+@art('implant_ghoul_serum')
+def _():
+    s = S(); s.rect(5, 2, 10, 14, hx('cfe8f0')); s.rect(6, 6, 9, 13, hx('5a7a3a')); s.rect(4, 1, 11, 1, BLACK)
+    s.set(7, 8, hx('8ab84a')); s.set(8, 11, hx('3a4a2a')); s.line(4, 4, 4, 6, WHITE); return fin(s)
+
+
+@art('implant_homunculus_core')
+def _():
+    s = S(); s.disc(8, 8, 5, hx('a8101a')); s.disc(8, 8, 3.2, hx('e02a3a')); s.disc(7, 7, 1.2, hx('ff8a9a'))
+    for (x, y) in ((2, 3), (14, 4), (3, 13), (13, 13)): s.line(8, 8, x, y, hx('5a0a10'))
+    s.disc(8, 8, 3.2, hx('e02a3a')); s.disc(7, 7, 1.2, hx('ff8a9a')); return fin(s, 0.15)
+
+
+@art('implant_carbon_skin')
+def _():
+    s = S()
+    for y in range(2, 14, 3):
+        for x in range(2 if (y // 3) % 2 == 0 else 3, 14, 3):
+            s.poly([(x, y + 1), (x + 1, y), (x + 2, y + 1), (x + 1, y + 2)], hx('3a3a44'))
+    return fin(s, 0.3)
+
+
+@art('implant_saint_bone')
+def _():
+    s = S(); s.line(8, 2, 8, 13, hx('f0e8d0')); s.line(7, 2, 7, 13, hx('e0d8c0'))
+    for (x, y) in ((6, 1), (9, 1), (6, 14), (9, 14)): s.disc(x, y, 1.2, hx('f0e8d0'))
+    s.rect(4, 6, 11, 7, hx('f0e8d0')); s.set(13, 3, AMBER); s.set(2, 10, AMBER); return fin(s, 0.25)
+
+
+@art('implant_artificial_circuit')
+def _():
+    s = S(); s.ring(8, 8, 5.5, hx('3ab0e0'), 0.8)
+    s.line(2, 8, 14, 8, hx('3ab0e0')); s.line(8, 2, 8, 14, hx('3ab0e0'))
+    for (x, y) in ((8, 8), (3, 8), (13, 8), (8, 3), (8, 13)): s.disc(x, y, 1, hx('9af0ff'))
+    return fin(s, 0.1)
+
+
+@art('implant_crest_worm')
+def _():
+    s = S()
+    for i in range(30):
+        t = i / 29
+        x = 2 + t * 12; y = 8 + math.sin(t * 9) * 3.5
+        s.disc(x, y, 1.3 - t * 0.5, hx('4a2a5a'))
+    s.set(2, 7, hx('d04aff')); s.set(3, 9, hx('d04aff')); return fin(s, 0.15)
+
+
+@art('implant_full_conversion')
+def _():
+    s = S(); s.disc(8, 3, 2.2, DSTEEL); s.rect(5, 6, 11, 11, STEEL); s.rect(6, 7, 10, 10, DSTEEL)
+    s.rect(3, 6, 4, 11, STEEL); s.rect(12, 6, 13, 11, STEEL); s.rect(5, 12, 7, 15, STEEL); s.rect(9, 12, 11, 15, STEEL)
+    s.set(7, 3, hx('d04aff')); s.set(9, 3, hx('d04aff')); s.set(8, 8, hx('d04aff')); return fin(s)
+
+
+# ═════════ 직업 아이템 ═════════
+def catalyst(c1, c2):
+    s = S(); s.poly([(8, 1), (13, 6), (11, 14), (5, 14), (3, 6)], hx('6a6a5a'))
+    s.poly([(8, 3), (11, 7), (9, 12), (6, 11), (5, 7)], c1); s.poly([(8, 5), (9, 8), (8, 10), (7, 8)], c2)
+    return fin(s)
+
+
+@art('wind_catalyst')
+def _(): return catalyst(hx('8ad8e8'), WHITE)
+
+
+@art('heat_catalyst')
+def _(): return catalyst(hx('e85a2a'), AMBER)
+
+
+@art('light_catalyst')
+def _(): return catalyst(hx('f0e8a0'), WHITE)
+
+
+@art('absorb_catalyst')
+def _(): return catalyst(hx('6a2a8a'), hx('d04aff'))
+
+
+@art('rebirth_book')
+def _():
+    s = S(); s.rect(3, 2, 12, 14, hx('3a6a5a')); s.rect(12, 3, 13, 14, CREAM); s.rect(3, 2, 4, 14, hx('2a4a3a'))
+    s.ring(8, 8, 2.6, GOLD, 0.7); s.set(8, 8, AMBER); s.set(8, 4, GOLD); s.set(8, 12, GOLD); return fin(s)
+
+
+@art('church_oath')
+def _():
+    s = S(); s.poly([(3, 2), (13, 2), (13, 13), (3, 14)], PAPER)
+    s.rect(7, 4, 8, 10, hx('2a2a34')); s.rect(5, 6, 10, 7, hx('2a2a34'))
+    s.line(5, 12, 11, 12, hx('8a7a60')); s.disc(11, 12, 1.3, hx('a8202a')); return fin(s)
+
+
+@art('magic_primer')
+def _():
+    s = S(); s.rect(3, 2, 12, 14, hx('3a2a6a')); s.rect(12, 3, 13, 14, CREAM); s.rect(3, 2, 4, 14, hx('2a1a4a'))
+    s.ring(8, 8, 3, hx('b07aff'), 0.7)
+    for i in range(5):
+        a = -math.pi / 2 + i * 4 * math.pi / 5
+        b = -math.pi / 2 + (i + 1) * 4 * math.pi / 5
+        s.line(8 + math.cos(a) * 3, 8 + math.sin(a) * 3, 8 + math.cos(b) * 3, 8 + math.sin(b) * 3, hx('d0b0ff'))
+    return fin(s)
+
+
+@art('apostle_drug')
+def _():
+    s = S(); s.rect(6, 1, 9, 2, BLACK); s.rect(6, 3, 9, 4, hx('cfe8f0'))
+    s.poly([(4, 6), (11, 6), (12, 14), (3, 14)], hx('cfe8f0')); s.poly([(4, 9), (11, 9), (12, 14), (3, 14)], hx('3a0a2a'))
+    s.set(6, 11, hx('c8202a')); s.set(9, 12, hx('c8202a')); s.rect(5, 7, 10, 7, hx('e8e8e8')); return fin(s)
+
+
+@art('party_charter')
+def _():
+    s = S(); s.poly([(2, 2), (14, 2), (14, 14), (2, 14)], PAPER)
+    s.rect(4, 4, 12, 5, hx('2a4a8a'))
+    for y in (7, 9, 11): s.line(4, y, 12 if y != 11 else 8, y, hx('8a7a60'))
+    s.disc(11, 11, 1.6, hx('c8323c')); s.set(11, 11, GOLD); return fin(s)
+
+
 # ═════════ 부엉이 공방 블록 ═════════
 def workshop():
     W1 = hx('9a6a3a'); W2 = hx('7a4e28'); W3 = hx('5a3618')

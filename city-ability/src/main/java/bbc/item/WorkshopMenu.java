@@ -104,7 +104,7 @@ public class WorkshopMenu extends ButtonMenu {
             if (r == null) { button(at[i], icon(Items.LIGHT_GRAY_STAINED_GLASS_PANE, (i + 1) + "번 칸 — 비어 있음", Formatting.GRAY, "유물 아이템을 우클릭하면 장착")); continue; }
             int lv = Relic.level(e, i);
             List<String> lore = new ArrayList<>();
-            lore.add("패시브: " + r.passive);
+            if (!"—".equals(r.passive)) lore.add("패시브: " + r.passive);
             if (r.active != null) lore.add("T 키: " + r.active + " (" + r.cooldown + "초)");
             lore.add("클릭: 빼서 가방으로");
             act(at[i], icon(RelicItem.of(r, lv), Text.literal((i + 1) + "번 칸 · " + r.name + (lv > 0 ? " +" + lv : "")), r.color(), lore.toArray(String[]::new)), () -> {
@@ -152,6 +152,8 @@ public class WorkshopMenu extends ButtonMenu {
                 if (m.part != part || m == cur || col > 8) continue;
                 if (Inv.count(player, BbcItems.implant(m)) <= 0) continue;
                 act(base + col++, icon(BbcItems.implant(m), m.name, m.color(), lore(m, "클릭: 시술" + (cur != null ? " (지금 것은 가방으로)" : ""))), () -> {
+                    String why = Implant.blocked(player, m);
+                    if (why != null) { say(Text.literal(why).formatted(Formatting.RED)); return; }
                     if (!Inv.take(player, BbcItems.implant(m), 1)) return;
                     Implant old = Implant.installed(Jobs.entry(player), part);
                     if (old != null) Inv.give(player, new ItemStack(BbcItems.implant(old)));
@@ -167,12 +169,14 @@ public class WorkshopMenu extends ButtonMenu {
         l.add(m.part.name + " · " + m.rarityName());
         if (!"—".equals(m.passive)) l.add("패시브: " + m.passive);
         if (m.active != null) l.add("H 키: " + m.active + " (" + m.cooldown + "초)");
+        if (m.cost != null) l.add("§c대가: " + m.cost);
         l.add(last);
         return l.toArray(String[]::new);
     }
 
     // ═════════ 제작 ═════════
     private static int[] craftCost(Implant m) {
+        if (m.shadow) return new int[]{8, 4, 4};
         return switch (m.rarity) { case 2 -> new int[]{6, 3, 2}; case 1 -> new int[]{4, 2, 0}; default -> new int[]{2, 1, 0}; };
     }
     private void drawCraft() {

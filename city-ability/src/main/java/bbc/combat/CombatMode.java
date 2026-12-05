@@ -83,6 +83,7 @@ public final class CombatMode {
             // 기술을 쓰는 동안(그 기술 모션이 끝날 때까지)은 다른 기술을 못 씀
             Fighter f = Combat.of(p);
             if (Combat.now() < f.skillBusyUntil && f.skillMotion != null && f.skillMotion.equals(Motion.startedSince(p, f.skillStart))) return;
+            if (Combat.now() < f.sealedUntil) { JobSkills.bar(p, "⚡ 기술이 봉인됨 (" + ((f.sealedUntil - Combat.now()) / 20 + 1) + "초)", net.minecraft.util.Formatting.AQUA); return; }
             long t0 = Combat.now();
             boolean used = Weapon.current(p) != null ? Weapon.useSkill(p, k) : JobSkills.useSlot(p, k);   // 무기 칸: 1·2 = 무기 기술
             if (used) {
