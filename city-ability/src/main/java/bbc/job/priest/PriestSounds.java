@@ -34,7 +34,7 @@ public final class PriestSounds {
     static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 20, "awaken", 25, "flash", 39, "slam", 39, "keys", 40, "combo", 55, "ult_start", 76, "ult_end", 26, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 41, "death", 71, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39, "bchant1", 154, "bchant2", 136, "bchant3", 46, "bchant4", 82, "bchant5", 86, "bchant6", 204, "bchant7", 128, "bchant8", 110, "bchant9", 92, "bchant0", 37, "bchant_fin", 66, "fist_awaken", 96, "fist_taunt", 45, "fist_shout", 90, "fist_name", 28, "fist_end", 110, "fist_hit", 10, "fist_big", 15}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
     /** 우선순위: 3 = 영창 · 각성 · 각성기 · 변신 · 죽음 (말하던 걸 끊고 바로), 2 = 기술 이름 · 처치 · 웃음, 1 = 잡담(평타 기합) — 다른 말 중이면 안 함 */
     private static int prio(String k) {
-        if (k.startsWith("chant") || k.startsWith("bchant") || k.startsWith("ult") || k.startsWith("heart") || k.equals("awaken") || k.equals("f_awaken")
+        if (k.startsWith("chant") || k.startsWith("bchant") || k.startsWith("fist_") || k.startsWith("ult") || k.startsWith("heart") || k.equals("awaken") || k.equals("f_awaken")
                 || k.startsWith("fall") || k.equals("f_transform") || k.equals("f_welcome") || k.endsWith("death")) return 3;
         if (k.equals("combo") || k.equals("f_atk")) return 1;
         return 2;
