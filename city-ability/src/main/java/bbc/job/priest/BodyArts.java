@@ -202,6 +202,15 @@ public final class BodyArts {
 
     // ═════════ 평타 (손바닥) ═════════
     static void m1Fx(ServerPlayerEntity p, String motion) {
+        if (motion.startsWith("prk_")) {   // 맨주먹 마무리 (5타): 크게
+            if (!motion.endsWith("5")) return;
+            ServerWorld w = p.getServerWorld();
+            Vec3d c = p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.4));
+            fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",1.0");
+            bbc.combat.Fx.shakeAround(w, c, 10, 0.6f);
+            PriestSounds.packSe(p, "fist_big", 1.4f, 0.9f);
+            return;
+        }
         if (motion.endsWith("5")) {
             ServerWorld w = p.getServerWorld();
             Vec3d c = p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.4));
@@ -212,9 +221,14 @@ public final class BodyArts {
     }
     static void onDealt(ServerPlayerEntity p, LivingEntity t, boolean m1) {
         if (!m1) return;
-        if (fist(p)) {   // 맨주먹: 피가 튐
-            if (p.getRandom().nextFloat() < 0.5f) blood(p.getServerWorld(), chest(t), 0.6, 5);
-            PriestSounds.se(p, PriestSounds.PALM, 0.8f, 0.7f + p.getRandom().nextFloat() * 0.15f);
+        if (fist(p)) {   // 맨주먹: 한 방 한 방 — 영상의 타격음 · 피 · 충격 고리 · 화면 흔들림
+            ServerWorld w = p.getServerWorld();
+            Vec3d c = chest(t);
+            fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",0.5");
+            if (p.getRandom().nextFloat() < 0.6f) blood(w, c, 0.6, 6);
+            bbc.combat.Fx.shakeAround(w, c, 6, 0.25f);
+            PriestSounds.packSe(p, "fist_hit", 1.2f, 0.9f + p.getRandom().nextFloat() * 0.15f);
+            PriestSounds.se(p, PriestSounds.PALM, 0.5f, 0.6f);
             return;
         }
         palmFx(p.getServerWorld(), t, 0.75, fallenP(p));
@@ -1049,29 +1063,36 @@ public final class BodyArts {
         ServerWorld w = p.getServerWorld();
         FIST.put(p.getUuid(), Combat.now() + FIST_TIME);
         Awaken.extend(p, FIST_TIME - Awaken.DURATION);
-        Combat.invuln(p, 60);
+        Combat.invuln(p, 104);
+        Combat.afterSkill(p, 96);
+        cut(List.of(p), "prk_awaken", p, null);   // 컷신 (참고 영상 처음): 대사 → 십자가를 뜯어 떨어뜨림 → 두 주먹
         Motion.play(p, "prk_awaken");
-        PriestSounds.voice(p, "fist_awaken");
+        Tasks.later(4, () -> PriestSounds.voice(p, "fist_awaken"));
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.SPEED, 0.35, FIST_TIME);
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.M1_DMG, 0.6, FIST_TIME);
-        music(p, true);
-        Tasks.later(17, () -> {   // 십자가를 뜯어냄
-            Vec3d hand = p.getPos().add(0, 1.3, 0).add(look(p).rotateY((float) Math.toRadians(-70)).multiply(0.9));
+        Tasks.later(53, () -> PriestSounds.se(p, PriestSounds.KEY, 0.8f, 1.5f));   // 줄이 끊어짐
+        Tasks.later(67, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림
+            double yr = Math.toRadians(p.getYaw());
+            Vec3d right = new Vec3d(-Math.cos(yr), 0, -Math.sin(yr));
+            Vec3d hand = p.getPos().add(right.multiply(0.95)).add(look(p).multiply(0.25)).add(0, 1.15, 0);
             fx(w, hand, "crossdrop:" + v(hand) + "," + seed(w));
-            PriestSounds.se(p, PriestSounds.KEY, 0.8f, 1.4f);
         });
-        Tasks.later(46, () -> {
+        Tasks.later(88, () -> {
             fx(w, p.getPos(), "aura:" + p.getId() + ",0,80");
             bbc.combat.Fx.shakeAround(w, p.getPos(), 10, 0.4f);
-            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.1f, 0.6f);
+            PriestSounds.packSe(p, "fist_big", 1.2f, 0.8f);
         });
-        Tasks.later(2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 이동 · 평타 강화, 기술은 '멱살 난타' 하나. 체력은 1에서 버티지만 끝나면 쓰러진다", Formatting.DARK_RED));
+        Tasks.later(100, () -> { if (fist(p)) music(p, true); });
+        Tasks.later(102, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 이동 · 평타 강화, 기술은 '멱살 난타' 하나. 체력은 1에서 버티지만 끝나면 쓰러진다", Formatting.DARK_RED));
     }
     /** 각성이 끝남 (Awaken → PriestJob.onAwakenEnd): 마지막 대사와 함께 무릎이 꺾여 쓰러짐 → 죽음 */
     static void fistEnd(ServerPlayerEntity p) {
         if (FIST.remove(p.getUuid()) == null) return;
         music(p, false);
         DYING.put(p.getUuid(), Combat.now() + 110);
+        cut(List.of(p), "prk_death", p, null);   // 컷신: 얼굴 앞 마지막 대사 → 무릎이 꺾임 → 높이서 내려다봄
+        dim(p.getServerWorld(), p.getPos(), 110, 0x8A1030, 0.22, 20);
+        Combat.invuln(p, 110);
         Motion.play(p, "prk_end");
         PriestSounds.voice(p, "fist_end");
         JobSkills.bar(p, "✝ 모든 걸 쏟아냈다", Formatting.DARK_RED);
@@ -1112,7 +1133,7 @@ public final class BodyArts {
                     blood(w, c, 1.0, 10);
                     bbc.combat.Fx.shakeAround(w, c, 8, 0.4f);
                 }
-                PriestSounds.se(p, PriestSounds.PALM_BIG, 1.2f, 0.65f);
+                PriestSounds.packSe(p, "fist_big", 1.4f, 0.95f);
             });
             PriestSounds.voiceMaybe(p, "fist_name", 0.25f);
             return true;
@@ -1141,7 +1162,7 @@ public final class BodyArts {
                 Combat.hit(p, tg, FIST_PUNCH);
                 palmFx(w, tg, 0.8, true);
                 if (kk == 2) blood(w, chest(tg), 0.8, 8);
-                PriestSounds.se(p, PriestSounds.PALM, 1f, 0.75f + kk * 0.08f);
+                PriestSounds.packSe(p, "fist_hit", 1.3f, 0.9f + kk * 0.05f);
             });
         }
         Tasks.later(24, () -> Motion.play(p, "prk_hay"));
@@ -1152,7 +1173,7 @@ public final class BodyArts {
             fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",0.9");
             blood(w, c, 1.4, 16);
             bbc.combat.Fx.shakeAround(w, c, 10, 0.6f);
-            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.4f, 0.55f);
+            PriestSounds.packSe(p, "fist_big", 1.5f, 0.85f);
             PriestSounds.voiceMaybe(p, p.getRandom().nextBoolean() ? "fist_shout" : "fist_name", 0.35f);
         });
         return true;
@@ -1217,7 +1238,6 @@ public final class BodyArts {
         if (tg instanceof ServerPlayerEntity sp) viewers.add(sp);
         bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload("prb_ult", p.getId(), tg.getId());
         for (ServerPlayerEntity vw : viewers) if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(vw, bbc.net.CutscenePayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(vw, pl);
-        Tasks.later(2, () -> PriestSounds.voice(p, "ult_start"));
         Vec3d fw = look(p), start = p.getPos();
         float yaw = p.getYaw(), pitch = p.getPitch();
         double dist = Math.max(4, Math.min(7, Math.sqrt(tg.squaredDistanceTo(p))));
@@ -1291,7 +1311,6 @@ public final class BodyArts {
         }
         // 113 피를 토함 · 124 마무리 대사
         Tasks.later(113, () -> { if (tg.isAlive()) blood(w, tg.getEyePos().add(fw.multiply(-0.3)), 0.8, 14); });
-        Tasks.later(124, () -> PriestSounds.voice(p, "ult_end"));
         return true;
     }
 

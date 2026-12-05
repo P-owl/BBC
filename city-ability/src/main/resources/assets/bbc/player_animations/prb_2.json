@@ -70,10 +70,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "rightArm": {
-     "pitch": 2.9,
-     "yaw": 3.0,
-     "roll": 5.9,
-     "bend": -11.1
+     "pitch": 1.1,
+     "yaw": 2.3,
+     "roll": 4.6,
+     "bend": -8.3
     }
    },
    {
@@ -81,10 +81,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "leftArm": {
-     "pitch": -25.1,
-     "yaw": -52.2,
-     "roll": -15.9,
-     "bend": -83.6
+     "pitch": 3.0,
+     "yaw": -16.3,
+     "roll": -18.4,
+     "bend": -102.1
     }
    },
    {
@@ -440,10 +440,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "rightArm": {
-     "pitch": 2.9,
-     "yaw": 3.0,
-     "roll": 5.9,
-     "bend": -11.1
+     "pitch": 1.1,
+     "yaw": 2.3,
+     "roll": 4.6,
+     "bend": -8.3
     }
    },
    {
@@ -451,10 +451,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "leftArm": {
-     "pitch": -25.1,
-     "yaw": -52.2,
-     "roll": -15.9,
-     "bend": -83.6
+     "pitch": 3.0,
+     "yaw": -16.3,
+     "roll": -18.4,
+     "bend": -102.1
     }
    }
   ]

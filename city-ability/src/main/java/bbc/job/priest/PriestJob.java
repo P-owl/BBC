@@ -93,7 +93,7 @@ public final class PriestJob implements JobType {
     @Override public void onQuit(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistQuit(p); }
     @Override public String noUltimate(ServerPlayerEntity p) { return BodyArts.fist(p) ? "각성기는 없다 — 주먹뿐" : null; }
     @Override public String guardMotion(ServerPlayerEntity p) { return BodyArts.body(Jobs.entry(p)) ? "guard_prb" : "guard_pr"; }
-    @Override public void m1Fx(ServerPlayerEntity p, String motion) { if (motion.startsWith("prb_")) BodyArts.m1Fx(p, motion); }
+    @Override public void m1Fx(ServerPlayerEntity p, String motion) { if (motion.startsWith("prb_") || motion.startsWith("prk_")) BodyArts.m1Fx(p, motion); }
     @Override public void onDealt(ServerPlayerEntity p, LivingEntity t, float dmg, boolean m1) { if (BodyArts.body(Jobs.entry(p))) BodyArts.onDealt(p, t, m1); }
 
     public static boolean is(PlayerData.Entry e) { return ID.equals(e.job); }

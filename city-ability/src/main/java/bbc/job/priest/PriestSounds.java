@@ -26,12 +26,12 @@ public final class PriestSounds {
             ROCK = snd("priest_se.rock"), MUD = snd("priest_se.mud"), DARK = snd("priest_se.dark");
 
     /** 목소리 줄 (리소스팩 sounds.json 의 이벤트 이름과 같음) */
-    public static final String[] VOICES = {"chant1", "chant2", "chant_end", "chant_now", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death", "f_transform", "f_welcome", "f_awaken", "f_skill", "f_atk", "f_laugh", "heart1", "heart2", "heart3", "f_kill", "f_death", "bchant1", "bchant2", "bchant3", "bchant4", "bchant5", "bchant6", "bchant7", "bchant8", "bchant9", "bchant0", "bchant_fin"};
+    public static final String[] VOICES = {"chant1", "chant2", "chant_end", "chant_now", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death", "f_transform", "f_welcome", "f_awaken", "f_skill", "f_atk", "f_laugh", "heart1", "heart2", "heart3", "f_kill", "f_death", "bchant1", "bchant2", "bchant3", "bchant4", "bchant5", "bchant6", "bchant7", "bchant8", "bchant9", "bchant0", "bchant_fin", "fist_awaken", "fist_taunt", "fist_shout", "fist_name", "fist_end", "fist_hit", "fist_big"};
     private static final Map<String, SoundEvent> V = new HashMap<>();
     static { for (String k : VOICES) V.put(k, snd("priest_voice." + k)); }
     /** 줄 길이 (틱, 팩의 가장 긴 변형 기준 — 팩을 다시 만들면 build.py 의 .lens.json 으로 갱신) */
     private static final Map<String, Integer> LEN = new HashMap<>();
-    static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 20, "awaken", 25, "flash", 39, "slam", 39, "keys", 40, "combo", 55, "ult_start", 76, "ult_end", 26, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 41, "death", 71, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39, "bchant1", 154, "bchant2", 136, "bchant3", 46, "bchant4", 82, "bchant5", 86, "bchant6", 204, "bchant7", 128, "bchant8", 110, "bchant9", 92, "bchant0", 37, "bchant_fin", 66}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
+    static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 20, "awaken", 25, "flash", 39, "slam", 39, "keys", 40, "combo", 55, "ult_start", 76, "ult_end", 26, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 41, "death", 71, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39, "bchant1", 154, "bchant2", 136, "bchant3", 46, "bchant4", 82, "bchant5", 86, "bchant6", 204, "bchant7", 128, "bchant8", 110, "bchant9", 92, "bchant0", 37, "bchant_fin", 66, "fist_awaken", 96, "fist_taunt", 45, "fist_shout", 90, "fist_name", 28, "fist_end", 110, "fist_hit", 10, "fist_big", 15}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
     /** 우선순위: 3 = 영창 · 각성 · 각성기 · 변신 · 죽음 (말하던 걸 끊고 바로), 2 = 기술 이름 · 처치 · 웃음, 1 = 잡담(평타 기합) — 다른 말 중이면 안 함 */
     private static int prio(String k) {
         if (k.startsWith("chant") || k.startsWith("bchant") || k.startsWith("ult") || k.startsWith("heart") || k.equals("awaken") || k.equals("f_awaken")
@@ -58,6 +58,19 @@ public final class PriestSounds {
         }
         TALK.put(p.getUuid(), new Talk(key, pr, now + LEN.getOrDefault(key, 30) + 2));
         p.getServerWorld().playSound(null, p.getX(), p.getY() + 1.5, p.getZ(), s, SoundCategory.PLAYERS, 1.4f, 1f);
+        subtitle(p, key);
+    }
+    /** 대사 자막: 근처 사람 화면 아래에 (번역 키만 보냄 — 문장은 음성팩 언어 파일에만, 없으면 안 뜸) */
+    static void subtitle(ServerPlayerEntity p, String key) {
+        var pl = new bbc.net.CutscenePayload("#sub:bbc.sub.priest_voice." + key + ";" + LEN.getOrDefault(key, 40), p.getId(), -1);
+        for (ServerPlayerEntity o : p.getServerWorld().getPlayers())
+            if (o.squaredDistanceTo(p) < 24 * 24 && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.CutscenePayload.ID))
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pl);
+    }
+    /** 음성팩의 효과음 (목소리 줄 규칙 없이 바로) — 주먹 타격음 등 */
+    public static void packSe(ServerPlayerEntity p, String key, float vol, float pitch) {
+        SoundEvent s = V.get(key);
+        if (s != null) p.getServerWorld().playSound(null, p.getX(), p.getY() + 1, p.getZ(), s, SoundCategory.PLAYERS, vol, pitch);
     }
     /** 하던 말 끊기 (근처 사람 모두에게) */
     private static void stop(ServerPlayerEntity p, String key) {
