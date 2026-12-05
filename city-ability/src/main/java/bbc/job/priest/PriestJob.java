@@ -551,6 +551,7 @@ public final class PriestJob implements JobType {
         PriestSounds.init();
         ServerLivingEntityEvents.ALLOW_DEATH.register((ent, src, amount) -> !(ent instanceof ServerPlayerEntity sp && (BodyArts.guts(sp) || BodyArts.fistHold(sp, src))));   // 타락 '죽지 않는 자'
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
+            if (dead instanceof ServerPlayerEntity dp) BodyArts.fistQuit(dp);
             if (dead instanceof ServerPlayerEntity dp && is(Jobs.entry(dp))) PriestSounds.voice(dp, BodyArts.fallen(Jobs.entry(dp)) ? "f_death" : "death");
             if (!(src.getAttacker() instanceof ServerPlayerEntity p)) return;
             PlayerData.Entry e = Jobs.entry(p);
