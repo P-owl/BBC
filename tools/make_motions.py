@@ -2730,9 +2730,9 @@ PRB_R_FIST = HR((0.45, -0.7, 0.55), (0.3, 1.0, -0.12))          # 오른주먹 �
 PRB_L_OPEN = HL((-0.12, -0.35, -0.93), (-0.12, 1.36, -0.62))    # 왼손바닥을 가슴 높이 앞으로 세움
 # 체술 기본 자세 (받은 그림 1): 곧게 서서 오른팔은 편히 늘어뜨리고, 왼팔은 팔꿈치를 굽혀 주먹을 가슴 높이 옆에 듦 · 고개를 살짝 기울임
 PRB_R_HANG = HR((0.1, -1, 0.1), (0.37, 0.66, 0.08))
-PRB_L_RAISE = HL((-0.1, -0.97, -0.2), (-0.12, 1.2, -0.36))
+PRB_L_RAISE = HL((-0.1, -1, 0.1), (-0.37, 0.66, 0.08))   # 손을 올리지 않고 두 팔 모두 편히 늘어뜨림
 PRB_STANCE = solved(G(body=(0, 6, 0), rl=(2, 6, 4), ll=(-6, 8, 8), look=(4, -8), rightArm=PRB_R_HANG, leftArm=PRB_L_RAISE))
-anim("stance_prb", 60, seq([(0, LIN, PRB_STANCE), (30, IO, dict(body=(-1, 6, 0), leftArm=HL((-0.1, -0.97, -0.18), (-0.12, 1.22, -0.35)))), (60, IO, PRB_STANCE)]), loop=True, ret=0)
+anim("stance_prb", 60, seq([(0, LIN, PRB_STANCE), (30, IO, dict(body=(-1, 6, 0), leftArm=HL((-0.1, -1, 0.12), (-0.37, 0.67, 0.1)))), (60, IO, PRB_STANCE)]), loop=True, ret=0)
 anim("stance_prb_arms", 40, seq([(0, LIN, dict(body=(0, 6, 0), head=(4, -8, 0), rightArm=PRB_R_HANG, leftArm=PRB_L_RAISE)), (40, IO, dict(body=(0, 6, 0)))]), loop=True, ret=0)
 # 타락: 같은 자세에서 두 팔을 조금 벌리고 손바닥을 아래로 — 여유 있게 내려다보는 자세
 # 타락 기본 자세 (받은 그림 2): 두 팔을 양옆으로 벌려 팔꿈치를 굽히고 손바닥을 위로 (맞아들이듯), 한 발을 비스듬히 내딛고 몸을 살짝 젖힘
@@ -2929,9 +2929,9 @@ PRK_TEAR = G(body=(2, -10, 0), rl=STAND_RL, ll=STAND_LL, look=(-4, 20), rightArm
 #    다시 앞: 대사 · 십자가를 움켜쥐어 뜯음 → 옆으로 내밀어 쥔 채 → 손을 펴 떨어뜨림 → 두 주먹)
 PRKA_HANG = G(body=(0, 2, 0), rl=STAND_RL, ll=STAND_LL, look=(12, 0), rightArm=HR((0.12, -1, 0.08), (0.37, 0.66, 0.06)), leftArm=HL((-0.12, -1, 0.08), (-0.37, 0.66, 0.06)))
 PRKA_GRIP = G(body=(-2, 2, 0), rl=STAND_RL, ll=STAND_LL, look=(18, -2), rightArm=HR((0.2, -0.85, 0.3), (0.06, 1.22, -0.3)), leftArm=HL((-0.12, -1, 0.08), (-0.37, 0.66, 0.06)))
-PRKA_COLLAR = G(body=(-4, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(10, 0), rightArm=HR((0.6, -0.7, -0.4), (0.18, 1.5, -0.12)), leftArm=HL((-0.6, -0.7, -0.4), (-0.18, 1.5, -0.12)))
-PRKA_PEEL = G(body=(6, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 0), rightArm=HR((0.8, -0.4, 0.45), (0.5, 1.35, 0.32)), leftArm=HL((-0.8, -0.4, 0.45), (-0.5, 1.35, 0.32)))
-PRKA_SHED = G(body=(2, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(0, 0), rightArm=HR((0.3, -0.8, 0.5), (0.4, 0.72, 0.38)), leftArm=HL((-0.3, -0.8, 0.5), (-0.4, 0.72, 0.38)))
+PRKA_COLLAR = G(body=(-4, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(10, 0), rightArm=HR((0.3, -0.88, -0.35), (0.14, 1.28, -0.22)), leftArm=HL((-0.3, -0.88, -0.35), (-0.14, 1.28, -0.22)))
+PRKA_PEEL = G(body=(5, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-4, 0), rightArm=HR((0.45, -0.88, 0.15), (0.44, 1.36, 0.06)), leftArm=HL((-0.45, -0.88, 0.15), (-0.44, 1.36, 0.06)))
+PRKA_SHED = G(body=(5, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-2, 0), rightArm=HR((0.12, -0.92, 0.38), (0.3, 0.8, 0.32)), leftArm=HL((-0.12, -0.92, 0.38), (-0.3, 0.8, 0.32)))
 PRKA_TALL = G(body=(3, 0, 0), rl=(2, 6, 4), ll=(-4, 6, 6), look=(-4, 0), rightArm=HR((0.15, -0.98, 0.1), (0.36, 0.68, 0.05)), leftArm=HL((-0.15, -0.98, 0.1), (-0.36, 0.68, 0.05)))
 PRKA_OUT = G(body=(0, -6, 0), rl=STAND_RL, ll=STAND_LL, look=(10, 14), rightArm=HR((0.95, -0.25, -0.1), (0.95, 1.15, -0.25)), leftArm=HL((-0.12, -1, 0.08), (-0.37, 0.66, 0.06)))
 # 주먹뿐 패시브 '버팀' (200틱, 참고 영상 2:31~2:40): 쓰러질 듯 웅크렸다 비틀거리며 일어섬 → 손으로 입을 막고 피를 토함 → 선 채로 입가를 훔침 → 손을 내리고 가슴(검은 상처)을 펴고 노려봄

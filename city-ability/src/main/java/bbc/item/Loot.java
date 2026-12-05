@@ -24,9 +24,25 @@ public final class Loot {
         ServerLivingEntityEvents.AFTER_DEATH.register((dead, src) -> {
             if (!(src.getAttacker() instanceof ServerPlayerEntity p) || dead == p) return;
             Relic.onKill(p);
+            mudDrop(p, dead);
             if (!(dead instanceof Monster) || dead.getCommandTags().contains("bbc_dummy") || dead.getCommandTags().contains("bbc_pillar_boss")) return;
             drop(dead, dead.getCommandTags().contains("bbc_ai_boss") ? 2 : 0, 1 + Bonus.get(p, Bonus.Key.LOOT));
         });
+    }
+
+    /**
+     * 유물 '진흙' (오염된 성배에서 흘러넘친 검은 진흙): 보스를 쓰러뜨리면 12%, 밤에 쓰러뜨리면 20%, 체술 대행자는 두 배.
+     * 이미 가졌으면 (장착 · 인벤토리) 안 나옴
+     */
+    static void mudDrop(ServerPlayerEntity p, LivingEntity dead) {
+        boolean boss = dead.getCommandTags().contains("bbc_pillar_boss") || bbc.combat.Awaken.isBoss(dead);
+        if (!boss || dead.getCommandTags().contains("bbc_dummy")) return;
+        if (Relic.equipped(p, Relic.MUD) || p.getInventory().containsAny(st -> st.isOf(BbcItems.relic(Relic.MUD)))) return;
+        boolean night = dead.getWorld().isNight();
+        double ch = (night ? 0.20 : 0.12) * (bbc.job.priest.BodyArts.body(bbc.job.Jobs.entry(p)) ? 2 : 1);
+        if (dead.getRandom().nextDouble() >= ch) return;
+        dead.dropStack(RelicItem.of(Relic.MUD, 0));
+        bbc.job.JobSkills.bar(p, "◆ 유물 '진흙' — 검은 진흙이 흘러넘쳤다", net.minecraft.util.Formatting.DARK_RED);
     }
 
     /** luck 0 = 보통 몬스터, 2 = 숙련 몬스터 (MobAI 보스 등급) */

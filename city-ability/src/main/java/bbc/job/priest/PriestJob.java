@@ -575,11 +575,6 @@ public final class PriestJob implements JobType {
             else if (dead instanceof net.minecraft.entity.passive.IronGolemEntity) addFaith(p, e, -3);
             if (dead instanceof ServerPlayerEntity && unholy(dead)) e.addNum(P + "hunt", 1);
             if (boss) { e.addNum(P + "boss", 1); addFaith(p, e, 5); }
-            // 유물 '진흙': 보스를 쓰러뜨린 체술 대행자에게서만 (30%, 이미 가졌으면 안 나옴)
-            if (boss && BodyArts.body(e) && !BodyArts.fallen(e) && !p.getInventory().containsAny(st -> st.isOf(bbc.item.BbcItems.relic(bbc.item.Relic.MUD))) && !BodyArts.mud(e) && p.getRandom().nextFloat() < 0.30f) {
-                dead.dropStack(bbc.item.RelicItem.of(bbc.item.Relic.MUD, 0));
-                JobSkills.bar(p, "✝ 유물 '진흙' — 장착하면 각성이 '주먹뿐'으로", Formatting.DARK_RED);
-            }
             BodyArts.onKill(p, e, dead);
             if (dead instanceof ServerPlayerEntity && !BodyArts.fallen(e)) PriestSounds.voiceMaybe(p, "kill", 0.7f);
             checkRank(p, e);

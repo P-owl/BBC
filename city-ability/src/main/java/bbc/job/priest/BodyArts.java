@@ -212,7 +212,7 @@ public final class BodyArts {
             fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + ",1.0");
             bbc.combat.Fx.shakeAround(w, c, 10, 0.6f);
             PriestSounds.packSe(p, "fist_big", 1.4f, 0.9f);
-            if (p.getRandom().nextFloat() < 0.5f) fistTalk(p);
+            if (p.getRandom().nextFloat() < 0.2f) fistTalk(p);
             return;
         }
         if (motion.endsWith("5")) {
@@ -1150,15 +1150,17 @@ public final class BodyArts {
         Tasks.later(AWAKE_CUT, () -> { if (fist(p)) music(p, true); });
         Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +120% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
     }
-    /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사를 순서대로 (말하는 중이면 건너뜀 — 서로 끊지 않게) */
+    /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사 중 그냥 나와도 어색하지 않은 셋만 (가끔, 말하는 중이면 건너뜀) */
+    private static final String[] FIST_LINES = {"fk1", "fk3", "fk11"};
     private static final java.util.Map<java.util.UUID, Integer> TALK_AT = new java.util.HashMap<>();
-    static final int FIST_TALKS = 11;
     static void fistTalk(ServerPlayerEntity p) {
         if (PriestSounds.talking(p)) return;
         int n = TALK_AT.getOrDefault(p.getUuid(), 0);
-        TALK_AT.put(p.getUuid(), (n + 1) % FIST_TALKS);
-        PriestSounds.voice(p, "fk" + (n + 1));
+        TALK_AT.put(p.getUuid(), (n + 1) % FIST_LINES.length);
+        PriestSounds.voice(p, FIST_LINES[n]);
     }
+    /** 멱살 난타 기합 (전투 음성 — 말하는 중이면 안 끊음) */
+    static void fistGrunt(ServerPlayerEntity p) { PriestSounds.voice(p, "combo"); }
     /** 컷신 장면 소리 (음성팩의 priest_scene.*) — 보는 사람에게만, 화면 기준 */
     static void scene(List<ServerPlayerEntity> vs, String name) { send(vs, "#scene:bbc:priest_scene." + name); }
     /** 대사 자막 (음성팩 언어 파일의 문장) at 틱 뒤에 len 동안 */
@@ -1305,7 +1307,7 @@ public final class BodyArts {
     /** 연계 기술 '멱살 난타' */
     static boolean fistCombo(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
-        Tasks.later(2, () -> fistTalk(p));   // 싸우며 대사 (참고 싸움 장면의 신부 대사, 순서대로)
+        Tasks.later(2, () -> fistGrunt(p));   // 기합
         if (m == 1) {   // 맞받아치기
             Motion.play(p, "prk_counter");
             Tasks.later(4, () -> {
@@ -1356,6 +1358,7 @@ public final class BodyArts {
             blood(w, c, 1.4, 16);
             bbc.combat.Fx.shakeAround(w, c, 10, 0.6f);
             PriestSounds.packSe(p, "fist_big", 1.5f, 0.85f);
+            fistGrunt(p);
         });
         return true;
     }

@@ -50,7 +50,7 @@ public enum Relic {
     BLACK_KEYS("black_keys", "흑건 다발", 1, Family.CHURCH, "언데드에게 +10%", "검 세 자루를 던짐 (10칸)", 12),
     RED_SHROUD("red_shroud", "붉은 성의 조각", 2, Family.CHURCH, "받는 피해 −4%", "6칸 안 적을 3초 동안 묶음", 35),
     BAPTISM_ROSARY("baptism_rosary", "세례 묵주", 1, Family.CHURCH, "받는 회복 +15% · 언데드에게 +8%", "8칸 안 언데드에 큰 피해 · 아군 체력 4 회복", 50),
-    MUD("mud", "진흙", 2, Family.CHURCH, "체술 대행자 전용 — 각성이 '주먹뿐'으로 바뀜 (상대 하나와 마주 서서 모든 걸 내려놓고 주먹으로만 · 4분 30초 · 끝나면 쓰러짐). 보스를 쓰러뜨린 체술 대행자에게서만 나옴", null, 0),
+    MUD("mud", "진흙", 2, Family.CHURCH, "맨손 평타 피해 +15% · 체력 30% 이하일 때 주는 피해 +15% · 체술 대행자는 각성이 '주먹뿐'으로 (상대 하나와 마주 서서 모든 걸 내려놓고 주먹으로만)", "발밑에서 검은 진흙이 넘쳐 6칸 안 적을 붙잡음 — 2.5초 묶고 피해, 그동안 나는 받는 피해 −20%", 40),
     // ── 마술협회 · 사도 계열 ──
     MANA_GEM("mana_gem", "마력 보석", 1, Family.MAGE, "기술 피해 +6%", "보석을 터뜨려 앞 부채꼴 큰 피해", 30),
     MERCURY_VEIL("mercury_veil", "수은 예장", 2, Family.MAGE, "가드 게이지 +15%", "4초 동안 받는 피해 −40%", 45),
@@ -137,6 +137,7 @@ public enum Relic {
             case MERCURY_VEIL -> m.merge(Key.GUARD_GAUGE, 0.15 * k, Double::sum);
             case DRAGON_GLOVE -> { m.merge(Key.FIST_DMG, 0.12 * k, Double::sum); m.merge(Key.FIRE_TAKEN, Math.min(0.9, 0.30 * k), Double::sum); }
             case TRUE_BLOOD -> { m.merge(Key.LIFESTEAL, 0.05 * k, Double::sum); m.merge(Key.NIGHT_DMG, 0.10 * k, Double::sum); }
+            case MUD -> { m.merge(Key.FIST_DMG, 0.15 * k, Double::sum); m.merge(Key.LOW_HP_DMG, 0.15 * k, Double::sum); }
             case UV_LAMP -> m.merge(Key.UNDEAD_DMG, 0.05 * k, Double::sum);
             case BALL_CROSSBOW -> m.merge(Key.PROJ_TAKEN, 0.08 * k, Double::sum);
             default -> { }
@@ -252,6 +253,20 @@ public enum Relic {
                 }
                 w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_ARROW_SHOOT, SoundCategory.PLAYERS, 1f, 1.4f);
             }
+            case MUD -> {   // 검은 진흙: 발밑에 늪이 번지고 진흙 팔이 솟아 붙잡음
+                Vec3d c = p.getPos();
+                bbc.combat.WorldFx.send(w, c, String.format(java.util.Locale.ROOT, "pool:%.2f,%.2f,%.2f,6,60,%d", c.x, c.y + 0.02, c.z, p.getRandom().nextInt(99999)));
+                for (LivingEntity t : around(p, c, 6)) {
+                    t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 50, 6, false, true));
+                    t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 80, 0, false, true));
+                    bbc.combat.Combat.hit(p, t, MUD_GRAB);
+                    Vec3d g = new Vec3d(t.getX(), c.y, t.getZ()), tip = t.getPos().add(0, t.getHeight() * 0.7, 0);
+                    bbc.combat.WorldFx.send(w, g, String.format(java.util.Locale.ROOT, "tendril:%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,0.13,50,%d", g.x, g.y, g.z, tip.x, tip.y, tip.z, p.getRandom().nextInt(99999)));
+                }
+                Bonus.buff(p, Key.TAKEN, 0.2, 50);
+                w.playSound(null, p.getBlockPos(), bbc.job.priest.PriestSounds.MUD, SoundCategory.PLAYERS, 1.2f, 0.7f);
+                w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_MUD_BREAK, SoundCategory.PLAYERS, 1.2f, 0.6f);
+            }
             case RED_SHROUD -> {
                 for (LivingEntity t : around(p, p.getPos(), 6)) {
                     t.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 60, 5, false, true));
@@ -340,6 +355,7 @@ public enum Relic {
     private static final bbc.combat.Hit FIRE_BURST = new bbc.combat.Hit(4f, bbc.combat.Hit.Kind.HIT, 16, 1.0, 0.3, 10, false, false);
     private static final bbc.combat.Hit KEY_HIT = new bbc.combat.Hit(2.5f, bbc.combat.Hit.Kind.HIT, 10, 0.2, 0, 6, false, false);
     private static final bbc.combat.Hit KEY_HOLY = new bbc.combat.Hit(6f, bbc.combat.Hit.Kind.HIT, 16, 0.3, 0, 10, false, false);
+    private static final bbc.combat.Hit MUD_GRAB = new bbc.combat.Hit(3f, bbc.combat.Hit.Kind.HIT, 50, 0, 0, 0, false, false).noParry();
     private static final bbc.combat.Hit SHROUD = new bbc.combat.Hit(0.5f, bbc.combat.Hit.Kind.HIT, 50, 0, 0, 0, false, false).noParry();
     private static final bbc.combat.Hit BAPTISM = new bbc.combat.Hit(10f, bbc.combat.Hit.Kind.HIT, 20, 0.8, 0.2, 20, false, false).noParry();
     private static final bbc.combat.Hit GEM = new bbc.combat.Hit(7f, bbc.combat.Hit.Kind.HIT, 18, 1.4, 0.4, 20, false, false);
