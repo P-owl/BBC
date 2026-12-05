@@ -26,6 +26,7 @@ public abstract class LivingEntityDamageMixin {
     private float bbc$heal(float amount) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.getWorld().isClient || amount <= 0) return amount;
+        if (bbc.job.priest.PriestJob.denied(self)) return 0f;   // 말뚝: 부활 부정
         return amount * bbc.item.Bonus.healMul(self);
     }
 }

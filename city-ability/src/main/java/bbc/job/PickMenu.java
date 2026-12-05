@@ -54,6 +54,12 @@ public class PickMenu extends ButtonMenu {
             new Pick(21, Items.BLAZE_POWDER, "기둥 속 사내 · 열", Formatting.GOLD, "비등점 (에시디시)", "vm3heat", p -> vampire(p, 3, "heat")),
             new Pick(22, Items.WIND_CHARGE, "기둥 속 사내 · 바람", Formatting.AQUA, "바람 (와무우)", "vm3wind", p -> vampire(p, 3, "wind")),
             new Pick(23, Items.END_ROD, "기둥 속 사내 · 빛", Formatting.WHITE, "빛 칼날 (카즈)", "vm3light", p -> vampire(p, 3, "light")),
+            // ── 신부 ──
+            new Pick(4, Items.PAPER, "수사", Formatting.WHITE, "신부 1단계 (성당교회)", "pr1", p -> priest(p, 1, "")),
+            new Pick(5, Items.BOOK, "신부", Formatting.WHITE, "신부 2단계", "pr2", p -> priest(p, 2, "")),
+            new Pick(6, Items.IRON_INGOT, "대행자 · 체술", Formatting.GOLD, "근접 콤보", "pr3body", p -> priest(p, 3, "body")),
+            new Pick(7, Items.IRON_SWORD, "대행자 · 흑건 사수", Formatting.GOLD, "흑건 원거리", "pr3keys", p -> priest(p, 3, "keys")),
+            new Pick(8, Items.RED_WOOL, "대행자 · 봉인 수녀", Formatting.GOLD, "묶기 · 탐지", "pr3seal", p -> priest(p, 3, "seal")),
             new Pick(24, UltimateLife.AJA_STONE, "완전생물", Formatting.GOLD, "태양을 넘어선 자 (변신 장면부터)", "vm4", p -> { vampire(p, 3, "light"); UltimateLife.become(p, true); }),
     };
 
@@ -79,6 +85,7 @@ public class PickMenu extends ButtonMenu {
         button(0, icon(Items.WOODEN_SWORD, "수련생", Formatting.WHITE, "→"));
         button(9, icon(AlchemyItems.PHILOSOPHERS_STONE, "연금술사", Formatting.LIGHT_PURPLE, "→"));
         button(18, icon(Items.WITHER_ROSE, "뱀파이어", Formatting.RED, "→"));
+        button(3, icon(Items.BELL, "신부", Formatting.WHITE, "→"));
         for (Pick k : PICKS) {
             boolean on = k.key().equals(cur);
             ItemStack s = icon(k.icon(), (on ? "● " : "") + k.name(), on ? Formatting.GREEN : k.color(), k.desc(), "", on ? "지금 이 캐릭터" : "▶ 클릭해서 바꾸기 (전투 모드 켜짐)");
@@ -162,6 +169,15 @@ public class PickMenu extends ButtonMenu {
         VampireJob.addBlood(e, 100);
     }
 
+    private static void priest(ServerPlayerEntity p, int rank, String style) {
+        resetAlchemy(p);
+        PlayerData.Entry e = Jobs.entry(p);
+        if (!bbc.job.priest.PriestJob.is(e)) { Jobs.set(p, bbc.job.priest.PriestJob.INSTANCE); e = Jobs.entry(p); }
+        e.num(bbc.job.priest.PriestJob.P + "rank", rank);
+        e.str(bbc.job.priest.PriestJob.P + "style", style);
+        bbc.item.Bonus.dirty(p);
+    }
+
     /** 연금술사가 아닌 캐릭터로 갈 때: 진리의 대가(잃은 부위)·오토메일이 남지 않게 */
     private static void resetAlchemy(ServerPlayerEntity p) {
         AlchemyData.Entry a = Alch.entry(p);
@@ -183,6 +199,7 @@ public class PickMenu extends ButtonMenu {
         if (t == TraineeJob.INSTANCE) return "tr" + r;
         if (t == AlchemistJob.INSTANCE) { AlchemyData.Entry a = Alch.entry(p); return a.truth ? "al5" + a.toll : "al" + r; }
         if (VampireJob.is(e)) return r >= 4 ? "vm4" : r >= 3 ? "vm3" + e.str(VampireJob.P + "route") : "vm" + r;
+        if (bbc.job.priest.PriestJob.is(e)) return r >= 3 ? "pr3" + e.str(bbc.job.priest.PriestJob.P + "style") : "pr" + r;
         return "";
     }
 }

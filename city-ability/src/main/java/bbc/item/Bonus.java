@@ -104,6 +104,10 @@ public final class Bonus {
         for (int i = 0; i < Relic.SLOTS; i++) { Relic r = Relic.slot(e, i); if (r != null) r.addTo(m, Relic.level(e, i), p); }
         for (Implant.Part part : Implant.Part.values()) { Implant im = Implant.installed(e, part); if (im != null) im.addTo(m); }
         for (bbc.grow.Talent t : bbc.grow.Growth.cards(e)) t.addTo(m);
+        if (bbc.job.priest.PriestJob.is(e)) {   // 신부 상시: 퇴마 · 체술 대행자 맨손
+            m.merge(Key.UNDEAD_DMG, 0.2 + 0.05 * bbc.job.priest.PriestJob.rank(e), Double::sum);
+            if (bbc.job.priest.PriestJob.Style.of(e) == bbc.job.priest.PriestJob.Style.BODY) m.merge(Key.FIST_DMG, 0.15, Double::sum);
+        }
         CACHE.put(p.getUuid(), m);
     }
 

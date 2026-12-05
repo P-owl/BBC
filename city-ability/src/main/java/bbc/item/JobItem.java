@@ -65,7 +65,7 @@ public class JobItem extends Item {
             case LIGHT_CATALYST -> pillar(p, e, "light", "빛");
             case ABSORB_CATALYST -> { bar(p, "흡수 루트는 아직 열리지 않았습니다", Formatting.GRAY); yield false; }
             case REBIRTH_BOOK -> rebirth(p, e);
-            case CHURCH_OATH -> pending(p, e, "priest", "신부", "성당 제단 앞에서 서약했다. 신부 직업이 열리면 바로 수사로 시작합니다", null);
+            case CHURCH_OATH -> bbc.job.priest.PriestJob.oath(p);
             case MAGIC_PRIMER -> pending(p, e, "mage", "마술사", "입문서를 끝까지 읽었다. 마술사 직업이 열리면 연구 단계로 시작합니다", null);
             case PARTY_CHARTER -> pending(p, e, "party_leader", "당대표", "창당 신고가 접수되었다. 당대표 직업이 열리면 창당인으로 시작합니다", null);
             case APOSTLE_DRUG -> {
@@ -194,6 +194,8 @@ public class JobItem extends Item {
             case REBIRTH_BOOK -> tip.add(Text.literal("우클릭: 종족을 새로 뽑음 (되돌릴 수 없음)").formatted(Formatting.DARK_GRAY));
             case APOSTLE_DRUG -> tip.add(Text.literal("석가면 뱀파이어 · 성흔자는 쓸 수 없음").formatted(Formatting.DARK_RED));
             case ABSORB_CATALYST -> { }
+            case CHURCH_OATH -> { tip.add(Text.literal("우클릭: 성당교회에 서약 → 신부(수사)").formatted(Formatting.DARK_GRAY));
+                tip.add(Text.literal("다른 직업이면 웅크린 채 우클릭 · 흡혈 계열은 불가").formatted(Formatting.DARK_GRAY)); }
             default -> tip.add(Text.literal("우클릭: 자격을 얻음 (직업이 열리면 적용)").formatted(Formatting.DARK_GRAY));
         }
     }

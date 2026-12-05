@@ -37,6 +37,7 @@ public final class Commands {
                 .then(CommandManager.literal("skills").executes(c -> { SkillMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("pick").executes(c -> { bbc.job.PickMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("grow").executes(c -> { bbc.grow.GrowthNet.open(c.getSource().getPlayerOrThrow()); return 1; }))
+                .then(CommandManager.literal("style").executes(c -> { bbc.job.priest.StyleMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("combat").executes(c -> { CombatMode.toggle(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("info")
                         .executes(c -> info(c, c.getSource().getPlayerOrThrow()))
