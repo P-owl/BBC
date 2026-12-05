@@ -485,7 +485,7 @@ public final class Combat {
         // 땅에서 기술(평타 말고)로 맞힌 경직은 기술 후딜 + 평타 선딜보다 길게 → 기술 뒤 평타가 이어짐 (지상 익스텐더)
         boolean groundSkill = !FROM_M1.get() && h.kind() == Hit.Kind.HIT;
         if (groundSkill) stun = Math.max(stun, Tuning.SKILL_MIN_STUN);
-        float dmg = h.damage() * scale * bbc.grow.Growth.damageMul(atk, FROM_M1.get(), Weapon.current(atk));
+        float dmg = h.damage() * scale * bbc.grow.Growth.damageMul(atk, FROM_M1.get(), Weapon.current(atk))
                 * bbc.item.Bonus.dealt(atk, t, FROM_M1.get(), Weapon.current(atk) != null);   // 성장 스탯·특성·종족 · 장비·유물·임플란트
         if (FROM_M1.get() && now < a.awakenUntil) dmg *= Awaken.M1_BONUS; // 각성 중 평타 강화
         if (now < a.dmgBuffUntil) dmg *= a.dmgBuffMul;                      // 직업 버프
