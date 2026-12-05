@@ -1048,7 +1048,7 @@ public final class BodyArts {
     }
 
     // ═════════ 체술 각성 '주먹뿐' (참고: 받은 마지막 싸움 장면) ═════════
-    // 모든 걸 내려놓음: 가슴의 십자가를 뜯어 던지고 맨주먹으로만. 4분 30초 동안 최대 체력 +80% · 받는 피해 −30% · 이동 속도 +35% · 평타 피해 +60%,
+    // 모든 걸 내려놓음: 가슴의 십자가를 뜯어 던지고 맨주먹으로만. 4분 30초 동안 최대 체력 +120% · 받는 피해 −50% · 이동 속도 +35% · 평타 피해 +100%,
     // 기술은 연계 기술 '멱살 난타' 하나뿐. 패시브 '버팀': 한 번은 죽지 않고 일어섬 (컷신) → 그 뒤로 각성기 '최후의 일격' (컷신).
     // 끝나면 쓰러져 죽음. 테마곡은 음성팩에 (priest.fist_theme)
     public static final int FIST_TIME = 5400;
@@ -1071,10 +1071,7 @@ public final class BodyArts {
         Motion.play(p, "prk_awaken");
         Tasks.later(4, () -> PriestSounds.voice(p, "fist_awaken"));
         REVIVED.remove(p.getUuid());
-        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.SPEED, 0.35, FIST_TIME);
-        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.M1_DMG, 0.6, FIST_TIME);
-        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.HP_PCT, 0.8, FIST_TIME);
-        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.TAKEN, 0.3, FIST_TIME);
+        fistBuffs(p);
         Tasks.later(30, () -> { if (fist(p)) p.setHealth(p.getMaxHealth()); });   // 늘어난 체력까지 가득
         Tasks.later(53, () -> PriestSounds.se(p, PriestSounds.KEY, 0.8f, 1.5f));   // 줄이 끊어짐
         Tasks.later(67, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림
@@ -1089,7 +1086,7 @@ public final class BodyArts {
             PriestSounds.packSe(p, "fist_big", 1.2f, 0.8f);
         });
         Tasks.later(100, () -> { if (fist(p)) music(p, true); });
-        Tasks.later(102, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +80% · 받는 피해 −30% · 이동 · 평타 강화, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
+        Tasks.later(102, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +120% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
     }
     /** 각성이 끝남 (Awaken → PriestJob.onAwakenEnd): 마지막 대사와 함께 무릎이 꺾여 쓰러짐 → 죽음 */
     static void fistEnd(ServerPlayerEntity p) {
@@ -1203,6 +1200,13 @@ public final class BodyArts {
             });
         }
         return true;
+    }
+    /** 주먹뿐 강화 (1초마다 다시 걸어 둠 — 같은 종류의 다른 짧은 버프가 덮어써도 바로 돌아오게) */
+    static void fistBuffs(ServerPlayerEntity p) {
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.SPEED, 0.35, 40);
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.M1_DMG, 1.0, 40);
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.HP_PCT, 1.2, 40);
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.TAKEN, 0.5, 40);
     }
     static void fistQuit(ServerPlayerEntity p) { FIST.remove(p.getUuid()); DYING.remove(p.getUuid()); REVIVED.remove(p.getUuid()); music(p, false); }
     private static void music(ServerPlayerEntity p, boolean on) {
@@ -1518,7 +1522,7 @@ public final class BodyArts {
         if (Combat.now() % 20 != 0) return;
         for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {
             PlayerData.Entry e = Jobs.entry(p);
-            if (fist(p) && p.isAlive()) { fx(p.getServerWorld(), p.getPos(), "heartwound:" + p.getId() + ",24"); continue; }
+            if (fist(p) && p.isAlive()) { fistBuffs(p); fx(p.getServerWorld(), p.getPos(), "heartwound:" + p.getId() + ",24"); continue; }
             if (!fallen(e) || !bbc.combat.CombatMode.active(p) || !p.isAlive()) continue;
             fx(p.getServerWorld(), p.getPos(), "wisp:" + p.getId() + ",24");
         }
