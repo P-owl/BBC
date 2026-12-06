@@ -55,6 +55,10 @@ public final class BodyArts {
             new JobSkills.Skill("세례영창", "영창", 3, 30, 25, "[신앙심 " + PriestJob.FAITH_CHANT + "↑] 앞 적의 얼굴을 움켜쥐면 하늘에서 빛기둥이 내려옴 — 영창 아홉 구절이 이어질수록 강해짐, 웅크리면 '키리에'로 터뜨림 (흡혈 계열 · 언데드만 아파함) · 평타 중 · 공중: 정화의 손바닥"),
             new JobSkills.Skill("등판 박치기", "박치기", 3, 25, 10, "몸을 돌려 등과 어깨로 들이받음 (가드 깨기 · 멀리 날림) · 평타 중: 짧게 · 공중: 몸으로 내리누름"),
             new JobSkills.Skill("진각 붕권", "붕권", 3, 50, 90, "[얻는 조건: 보스 2 · 퇴마 1000] 진각으로 땅을 밟고 순식간에 파고들어 가슴에 붕권 — 상대가 연기를 끌며 벽까지 날아가 박힘 (컷신 · 무적)"),
+            // 타격기 셋 (타락 쪽 기술의 결을 맨주먹으로 — 엇갈린 선 · 낚아채는 채찍 · 축제)
+            new JobSkills.Skill("엇갈린 주먹", "엇갈림", 3, 16, 6, "왼 훅 · 오른 훅이 X 자로 엇갈리고 두 주먹을 모아 내리침 (넘어뜨림) · 평타 중: 훅 둘만 빠르게 · 공중: 엇갈려 내리꽂음"),
+            new JobSkills.Skill("낚아채기", "낚아챔", 3, 18, 8, "5.5칸 안 앞 적에게 파고들어 멱살을 낚아채 끌어당기고 무릎 → 머리로 받아 날림 · 평타 중: 코앞 적을 끌어와 무릎 · 공중: 아래 적을 잡아 내리꽂음"),
+            new JobSkills.Skill("축제의 연타", "연타", 3, 24, 12, "주먹 열하나를 쏟아붓고 두 손바닥으로 4칸 날림 + 6초 동안 주는 피해 +15% · 평타 중: 다섯 대 + 손바닥 · 공중: 같음"),
     };
     static final JobSkills.Skill[] B_AWAKE = {
             new JobSkills.Skill("흑건 폭우", "폭우", 3, 15, 6, "앞 적 둘레에 흑건 여덟 자루가 하늘에서 쏟아짐 · 평타 중: 코앞에 셋 · 공중: 아래로 다섯"),
@@ -65,8 +69,8 @@ public final class BodyArts {
             new JobSkills.Skill("세례영창 · 즉결", "즉결", 3, 25, 18, "[신앙심 " + PriestJob.FAITH_CHANT + "↑] 움켜쥐자마자 빛기둥 → 바로 '키리에' (4구절 위력) · 평타 중 · 공중: 정화의 손바닥"),
             new JobSkills.Skill("성광 붕권", "붕권", 3, 30, 12, "쌍장에서 8칸 충격파가 곧게 뻗음 (가드 깨기) · 평타 중: 4칸 · 공중: 아래로"),
     };
-    /** 기본 각성 (진흙 없이): 7장 + 진각 붕권 칸은 그대로 */
-    static final JobSkills.Skill[] B_AWAKE_ALL = java.util.stream.Stream.concat(java.util.Arrays.stream(B_AWAKE), java.util.stream.Stream.of(B_LIST[7])).toArray(JobSkills.Skill[]::new);
+    /** 기본 각성 (진흙 없이): 7장 + 진각 붕권 · 타격기 셋 칸은 그대로 */
+    static final JobSkills.Skill[] B_AWAKE_ALL = java.util.stream.Stream.concat(java.util.Arrays.stream(B_AWAKE), java.util.Arrays.stream(B_LIST, 7, B_LIST.length)).toArray(JobSkills.Skill[]::new);
     // 타락 (참고 영상 — 붉은 옷의 사제가 쓰는 기술): 채찍 · 엇갈린 붉은 선 · 붉은 광선 · 낙인 · 흑건 · 붉은 불꽃 고리와 천 장막 · 축제(금빛 고리)/죽지 않는 자(푸른 번개)
     static final JobSkills.Skill[] F_LIST = {
             new JobSkills.Skill("붉은 채찍", "채찍", 4, 22, 7, "검붉은 채찍 두 가닥으로 앞 200°를 휩쓸어 날림 (5.5칸) · 평타 중: 한 가닥으로 앞 적을 낚아채 끌어옴 · 공중: 네 가닥이 돌며 아래를 휩쓺"),
@@ -100,7 +104,7 @@ public final class BodyArts {
     static JobSkills.Skill[] list(ServerPlayerEntity p, PlayerData.Entry e) {
         boolean aw = Awaken.active(p);
         if (fallen(e)) return aw ? F_AWAKE : F_BASE;   // 특수 기술은 각성했을 때만
-        if (fist(p)) {   // 주먹뿐: 장착한 앞 네 칸에 주먹 기술 넷, 나머지는 비움
+        if (fist(p)) {   // 주먹뿐: 첫 칸에 장착한 자리에 연계 기술 하나, 나머지는 비움
             JobSkills.Skill[] l = new JobSkills.Skill[B_LIST.length];
             int[] eq = JobSkills.equipped(e);
             for (int k = 0; k < FIST_SKILLS.length; k++) {
@@ -147,6 +151,9 @@ public final class BodyArts {
             case 5 -> m == 0 ? instantBodyChant(p) : cleansePalm(p);
             case 6 -> crush(p, m == 2 ? -1 : m == 1 ? 4 : 8);
             case 7 -> bodyUlt(p);
+            case 8 -> fistX(p, m);
+            case 9 -> fistPull(p, m);
+            case 10 -> fistFeast(p, m);
             default -> false;
         } : switch (i) {
             case 0 -> m == 0 ? keysVolley(p, 3, false, false) : m == 1 ? keyFlick(p) : keysVolley(p, 3, true, false);
@@ -157,6 +164,9 @@ public final class BodyArts {
             case 5 -> m == 0 ? bodyChant(p) : cleansePalm(p);
             case 6 -> m == 2 ? bodyPress(p) : backSlam(p, m == 1);
             case 7 -> bodyUlt(p);
+            case 8 -> fistX(p, m);
+            case 9 -> fistPull(p, m);
+            case 10 -> fistFeast(p, m);
             default -> false;
         };
         if (ok && fallen(e)) PriestSounds.voiceMaybe(p, aw ? "f_skill" : "f_atk", 0.45f);
@@ -1345,7 +1355,7 @@ public final class BodyArts {
         Tasks.later(1398, () -> WorldFx.puff(w, ground(p, start.add(right.multiply(0.95))).add(0, 0.05, 0), 0.25, 8, 0x8A4050));
         Tasks.later(1456, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); fx(w, p.getPos(), "heartwound:" + p.getId() + ",40"); });
         Tasks.later(AWAKE_CUT, () -> { if (fist(p)) music(p, true); });
-        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +200% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 주먹 기술 넷 (멱살 난타 · 엇갈린 주먹 · 낚아채기 · 축제의 연타). 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
+        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +200% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
     }
     /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사 중 그냥 나와도 어색하지 않은 셋만 (성가신 몸 · 인간이란 · 선인의 변덕) (가끔, 말하는 중이면 건너뜀) */
     private static final String[] FIST_LINES = {"fk1", "fk3", "fk4"};
@@ -1556,11 +1566,9 @@ public final class BodyArts {
     }
 
     /** 연계 기술 '멱살 난타' */
-    // 주먹뿐 기술 넷 — 타락 쪽 기술의 결(엇갈린 선 · 낚아채는 채찍 · 축제)을 맨주먹으로
-    static final JobSkills.Skill FIST_X = new JobSkills.Skill("엇갈린 주먹", "엇갈림", 3, 16, 6, "왼 훅 · 오른 훅이 X 자로 엇갈리고 두 주먹을 모아 내리침 (넘어뜨림) · 평타 중: 훅 둘만 빠르게 · 공중: 엇갈려 내리꽂음");
-    static final JobSkills.Skill FIST_PULL = new JobSkills.Skill("낚아채기", "낚아챔", 3, 18, 8, "5.5칸 안 앞 적에게 파고들어 멱살을 낚아채 끌어당기고 무릎 → 머리로 받아 날림 · 평타 중: 코앞 적을 끌어와 무릎 · 공중: 아래 적을 잡아 내리꽂음");
-    static final JobSkills.Skill FIST_FEAST = new JobSkills.Skill("축제의 연타", "연타", 3, 24, 12, "주먹 열하나를 쏟아붓고 두 손바닥으로 4칸 날림 + 6초 동안 주는 피해 +15% · 평타 중: 다섯 대 + 손바닥 · 공중: 같음");
-    static final JobSkills.Skill[] FIST_SKILLS = {FIST_COMBO, FIST_X, FIST_PULL, FIST_FEAST};
+    // 타격기 셋 — 타락 쪽 기술의 결(엇갈린 선 · 낚아채는 채찍 · 축제)을 맨주먹으로 (기본 목록 8~10)
+    static final JobSkills.Skill FIST_X = B_LIST[8], FIST_PULL = B_LIST[9], FIST_FEAST = B_LIST[10];   // 타격기 셋 (기본 목록)
+    static final JobSkills.Skill[] FIST_SKILLS = {FIST_COMBO};   // 주먹뿐: 연계 기술 하나만
     static final Hit FIST_JAB = new Hit(1.6f, Hit.Kind.HIT, 12, 0.02, 0, 8, false, false), FIST_PALM = new Hit(6f, Hit.Kind.KNOCK, 28, 2.2, 0.4, 40, true, false);
     static final Hit FIST_DOWN = new Hit(6.5f, Hit.Kind.DOWN, 30, 0.4, -0.6, 30, true, false), FIST_HEAD = new Hit(7f, Hit.Kind.KNOCK, 30, 1.6, 0.45, 40, true, false);
 
