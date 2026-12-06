@@ -47,6 +47,7 @@ public final class PriestFx2 {
             case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3), a.length > 4 && i(a, 4) == 1);
             case "coatdrop" -> new CoatDrop(v(a, 0), d(a, 3), i(a, 4));
             case "stigma" -> new Stigma(i(a, 0), i(a, 1));
+            case "bwing" -> new BloodWing(i(a, 0), i(a, 1));
             case "dtrail" -> new DashTrail(v(a, 0), v(a, 3), i(a, 6), i(a, 7));
             case "backdrop" -> new Backdrop(v(a, 0), i(a, 3), i(a, 4));
             case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
@@ -806,6 +807,74 @@ public final class PriestFx2 {
                 double x = (d - 1.5) * 0.05, ph = (t * 0.03 + d * 0.29) % 1.0, y0 = 1.22 - d % 2 * 0.06;
                 Vec3d a = on(fr, x, y0, 1).add(fr[1].multiply(0.01)), b = on(fr, x, y0 - 0.08 - ph * 0.3, 1).add(fr[1].multiply(0.01));
                 line(vc, m, List.of(a, b), 0.014, 0.022, BLK, 0.9f * k);
+            }
+        }
+    }
+
+    // ───────── 피의 날개 (타락 각성, 받은 그림): 등 뒤로 크게 펼쳐지는 붉은 피의 막 — 검은 진흙 줄기가 흘러내리고 바깥 가장자리는 보랏빛, 아래로 분홍 불티 ─────────
+    static final class BloodWing extends Fx {
+        final int id; final double[][] streaks = new double[18][], motes = new double[24][];
+        BloodWing(int id, int life) {
+            super(Math.max(20, life)); this.id = id;
+            for (int k = 0; k < streaks.length; k++) streaks[k] = new double[]{k % 2 == 0 ? 1 : -1, 0.08 + R.nextDouble() * 0.9, R.nextDouble(), 0.03 + R.nextDouble() * 0.05};
+            for (int k = 0; k < motes.length; k++) motes[k] = new double[]{(R.nextDouble() - 0.5) * 4, R.nextDouble(), (R.nextDouble() - 0.5) * 1.5, 0.03 + R.nextDouble() * 0.05};
+        }
+        private Vec3d[] frame(Entity e) {
+            float by = e instanceof net.minecraft.entity.LivingEntity le ? net.minecraft.util.math.MathHelper.lerp(delta, le.prevBodyYaw, le.bodyYaw) : e.getYaw();
+            double yr = Math.toRadians(by);
+            return new Vec3d[]{e.getLerpedPos(delta), new Vec3d(-Math.sin(yr), 0, Math.cos(yr)), new Vec3d(-Math.cos(yr), 0, -Math.sin(yr))};
+        }
+        /** 날개 면 위의 점: sd 오른쪽 +1 / 왼쪽 −1, u 등에서 바깥 (0~1), v 위에서 아래 (0~1), grow 펼쳐진 정도 */
+        private static Vec3d at(Vec3d[] fr, int sd, double u, double v, double grow, double t) {
+            double span = 0.25 + 2.4 * u * grow, top = 1.55 + 1.35 * Math.sin(Math.PI * Math.min(1, u * 0.85)) * grow;
+            double len = (1.3 + 1.0 * u) * (0.4 + 0.6 * grow), y = top - v * len;
+            double back = -0.3 - 0.55 * u - 0.15 * v + 0.06 * Math.sin(t * 0.08 + u * 3 + v * 2);
+            return fr[0].add(0, Math.max(0.05, y), 0).add(fr[2].multiply(sd * span)).add(fr[1].multiply(back));
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible()) return;
+            KEEP = true;
+            float t = age + delta, k = fade(t, 1, ttl, 20);
+            double grow = Math.min(1, t / 18.0);
+            grow = 1 - (1 - grow) * (1 - grow);
+            Vec3d[] fr = frame(e);
+            int nu = 9, nv = 7;
+            for (int sd = -1; sd <= 1; sd += 2) for (int i = 0; i < nu; i++) for (int j = 0; j < nv; j++) {
+                double u0 = (double) i / nu, u1 = (double) (i + 1) / nu, v0 = (double) j / nv, v1 = (double) (j + 1) / nv;
+                float r0 = 0.9f - (float) v0 * 0.35f, r1 = 0.9f - (float) v1 * 0.35f;
+                float a0 = (float) (0.78 * k * (1 - v0 * 0.55)), a1 = (float) (0.78 * k * (1 - v1 * 0.55));
+                quad(vc, m, at(fr, sd, u0, v0, grow, t), at(fr, sd, u1, v0, grow, t), at(fr, sd, u1, v1, grow, t), at(fr, sd, u0, v1, grow, t),
+                        r0, 0.04f, 0.08f, a0, a0, a1, a1);
+            }
+            for (double[] st : streaks) {   // 흘러내리는 검은 진흙 줄기
+                double ph = (t * 0.012 + st[2]) % 1.0;
+                List<Vec3d> l = new ArrayList<>();
+                for (int q = 0; q <= 6; q++) { double vv = Math.min(1, ph * 0.5 + q * 0.12); l.add(at(fr, (int) st[0], st[1] + 0.03 * Math.sin(q + t * 0.05), vv, grow, t).add(fr[1].multiply(-0.02))); }
+                line(vc, m, l, st[3], st[3] * 0.4, BLK, 0.85f * k);
+            }
+            KEEP = false;
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible()) return;
+            float t = age + delta, k = fade(t, 1, ttl, 20);
+            double grow = Math.min(1, t / 18.0);
+            grow = 1 - (1 - grow) * (1 - grow);
+            Vec3d[] fr = frame(e);
+            float[] violet = {0.75f, 0.3f, 1f};
+            for (int sd = -1; sd <= 1; sd += 2) {   // 바깥 가장자리 보랏빛 · 붉은 빛
+                List<Vec3d> rim = new ArrayList<>(), side = new ArrayList<>();
+                for (int q = 0; q <= 12; q++) { rim.add(at(fr, sd, q / 12.0, 0, grow, t)); side.add(at(fr, sd, 1, q / 12.0, grow, t)); }
+                line(vc, m, rim, 0.07, 0.03, violet, 0.6f * k);
+                line(vc, m, side, 0.05, 0.02, violet, 0.45f * k);
+                blob(vc, m, at(fr, sd, 0.5, 0.35, grow, t), 0.9f, CRIM, 0.25f * k);
+            }
+            Vec3d base = fr[0];
+            for (double[] mo : motes) {   // 아래로 흩날리는 분홍 불티
+                double ph = (t * 0.01 + mo[1]) % 1.0;
+                Vec3d p = base.add(fr[2].multiply(mo[0])).add(fr[1].multiply(mo[2])).add(0, 0.1 + ph * 1.2, 0);
+                FxShapes.disc(vc, m, p, mo[3], PINK, (float) (0.8 * k * Math.sin(Math.PI * ph)), 0.2f);
             }
         }
     }

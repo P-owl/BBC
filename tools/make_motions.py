@@ -2835,9 +2835,11 @@ PRFA_WIDE = G(body=(6, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 0), rightArm=H
 PRFA_HIGH = G(body=(14, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-24, 0), rightArm=HR((0.92, 0.15, -0.2), (1.08, 1.5, -0.3)), leftArm=HL((-0.92, 0.15, -0.2), (-1.08, 1.5, -0.3)))
 PRFA_SINK = G(body=(-14, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(30, 0), rightArm=HR((0.85, -0.5, -0.1), (0.95, 0.8, -0.2)), leftArm=HL((-0.85, -0.5, -0.1), (-0.95, 0.8, -0.2)))
 PRFA_SPAN = G(body=(4, 0, 0), rl=(2, 6, 6), ll=(-4, 6, 8), look=(-18, 0), rightArm=HR((0.98, -0.12, 0.05), (1.1, 1.28, 0.02)), leftArm=HL((-0.98, -0.12, 0.05), (-1.1, 1.28, 0.02)))
+# 마지막 자세 (받은 그림): 왼팔을 옆으로 들어 팔꿈치를 꺾고 손바닥을 펴 머리 위로 · 오른팔은 옆으로 비스듬히 내려 뻗음 · 몸을 살짝 젖히고 비틀어 고개를 숙여 내려다봄
+PRFA_RAISE = G(body=(7, 12, 0), rl=(2, 6, 4), ll=(-6, 8, 10), look=(14, -8), rightArm=HR((0.72, -0.62, 0.3), (0.95, 0.74, 0.32)), leftArm=HL((-0.85, 0.5, 0.12), (-0.66, 2.28, -0.04)))
 anim("prf_awaken", 382, seq([(0, LIN, PRF_STANCE), (22, IO, PRFA_WIDE), (42, LIN, dict(PRFA_WIDE, body=(8, 0, 0))), (70, IO, PRFA_HIGH), (84, LIN, PRFA_HIGH),
-     (100, IO, PRFA_SINK), (122, LIN, PRFA_SINK), (150, IO, PRFA_HIGH), (250, LIN, dict(PRFA_HIGH, body=(18, 0, 0))), (270, IO, PRFA_SPAN), (332, LIN, dict(PRFA_SPAN, body=(8, 0, 0))),
-     (346, IO, dict(PRFA_SPAN, body=(12, 0, 0), rightArm=HR((0.95, 0.1, 0.1), (1.08, 1.5, 0.05)), leftArm=HL((-0.95, 0.1, 0.1), (-1.08, 1.5, 0.05)))), (382, LIN, PRFA_SPAN)]))
+     (100, IO, PRFA_SINK), (122, LIN, PRFA_SINK), (150, IO, PRFA_HIGH), (250, LIN, dict(PRFA_HIGH, body=(18, 0, 0))), (270, IO, PRFA_SPAN), (290, LIN, dict(PRFA_SPAN, body=(8, 0, 0))),
+     (306, IO, PRFA_RAISE), (346, LIN, dict(PRFA_RAISE, body=(9, 14, 0))), (382, IO, PRFA_RAISE)]))
 # 체술 각성기 '진각 붕권' (150틱, 참고 영상의 흐름 · 컷신 prb_ult 와 같은 틱):
 #   0~14 곧게 서서 노려봄 → 15~23 왼무릎을 높이 들어 → 24 진각 (발을 내리찍으며 깊게 주저앉음) → 33~48 낮게 숙여 내달림 →
 #   49~86 상대 가슴에 오른주먹을 붙이고 힘을 모음 → 87 허리를 비틀며 깊게 내딛어 주먹을 내지름 (붕권) → 끝까지 그 자세로 버팀 → 제자리로

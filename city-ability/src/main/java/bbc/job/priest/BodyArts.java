@@ -1397,6 +1397,7 @@ public final class BodyArts {
         Tasks.later(160, () -> { fx(w, ground(p, start), "serpent:" + v(ground(p, start)) + ",5,70"); fx(w, start.add(0, 1.2, 0), "fring:" + v(ground(p, start)) + ",6,60"); });
         Tasks.later(200, () -> fx(w, sun, "eclipse:" + v(sun) + ",3.0," + (FALL_CUT - 200 + 20)));   // 검은 해
         Tasks.later(222, () -> dim(w, start, 130, 0x9A0010, 0.35, 22));
+        Tasks.later(292, () -> fx(w, start, "bwing:" + p.getId() + "," + (FALL_CUT - 292 + 100)));   // 등 뒤로 펼쳐지는 피의 날개 (받은 그림)
         Tasks.later(330, () -> { bbc.combat.Fx.shakeAround(w, start, 12, 0.4f); for (int k = 0; k < 10; k++) { double a = k * 0.628; Vec3d o = start.add(Math.cos(a) * 9, 4 + (k % 3), Math.sin(a) * 9); fx(w, o, "rline:" + v(o) + "," + v(sun) + ",26," + k); } });
         Tasks.later(356, () -> dim(w, start, 16, 0xE00010, 0.85, 22));       // 붉게
         Tasks.later(370, () -> dim(w, start, 16, 0xFFFFFF, 0.9, 22));       // 하얗게
