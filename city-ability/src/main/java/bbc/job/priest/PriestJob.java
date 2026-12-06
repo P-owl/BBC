@@ -462,6 +462,7 @@ public final class PriestJob implements JobType {
 
     // ═════════ 각성 · 각성기 ═════════
     @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e); }   // '주먹뿐' 은 컷신 소리만
+    @Override public double awakenGain(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e) ? 0.6 : 1; }   // 진흙 각성은 게이지가 60% 빠르기로
     @Override public String noAwaken(ServerPlayerEntity p) {   // '주먹뿐' 은 마주 설 상대가 있어야
         PlayerData.Entry e = Jobs.entry(p);
         if (!BodyArts.body(e) || BodyArts.fallen(e) || !BodyArts.mud(e)) return null;

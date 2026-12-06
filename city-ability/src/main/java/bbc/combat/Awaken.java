@@ -71,6 +71,7 @@ public final class Awaken {
         Fighter f = Combat.of(e);
         if (Combat.now < f.awakenUntil) return;
         if (amt > 0) amt *= 1 + bbc.item.Bonus.get(e, bbc.item.Bonus.Key.AWAKEN_GAIN);
+        if (amt > 0 && e instanceof ServerPlayerEntity gp && Jobs.type(Jobs.entry(gp)) != null) amt *= Jobs.type(Jobs.entry(gp)).awakenGain(gp);
         f.awakenGauge = Math.min(MAX, f.awakenGauge + amt);
     }
 

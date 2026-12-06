@@ -42,6 +42,8 @@ public interface JobType {
     default boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return false; }
     /** 각성을 못 하는 이유 (게이지는 그대로 둠) — null 이면 각성 */
     default String noAwaken(ServerPlayerEntity p) { return null; }
+    /** 각성 게이지가 차는 배율 (센 각성은 느리게) */
+    default double awakenGain(ServerPlayerEntity p) { return 1; }
     default void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) {}
     /** 평타 모션을 튼 순간 (판정 전). 판정 순간은 m1Fx */
     default void m1Start(ServerPlayerEntity p, String motion) {}

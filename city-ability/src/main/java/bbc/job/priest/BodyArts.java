@@ -1052,7 +1052,7 @@ public final class BodyArts {
     }
 
     // ═════════ 체술 각성 '주먹뿐' (참고: 받은 마지막 싸움 장면) ═════════
-    // 모든 걸 내려놓음: 가슴의 십자가를 뜯어 던지고 맨주먹으로만. 4분 30초 동안 최대 체력 +120% · 받는 피해 −50% · 이동 속도 +35% · 평타 피해 +100%,
+    // 모든 걸 내려놓음: 가슴의 십자가를 뜯어 던지고 맨주먹으로만. 4분 30초 동안 최대 체력 +200% · 받는 피해 −50% · 이동 속도 +35% · 평타 피해 +100%,
     // 기술은 연계 기술 '멱살 난타' 하나뿐. 패시브 '버팀': 한 번은 죽지 않고 일어섬 (컷신) → 그 뒤로 각성기 '최후의 일격' (컷신).
     // 끝나면 쓰러져 죽음. 테마곡은 음성팩에 (priest.fist_theme)
     public static final int FIST_TIME = 5400;
@@ -1066,8 +1066,8 @@ public final class BodyArts {
     public static boolean fist(ServerPlayerEntity p) { return FIST.containsKey(p.getUuid()); }
     static boolean fistAny(ServerPlayerEntity p) { return FIST.containsKey(p.getUuid()) || DYING.containsKey(p.getUuid()); }
 
-    static final int AWAKE_CUT = 940, AWAKE_HIT = 928;   // 각성 컷신 길이 (장면 소리 46.9초에 맞춤) · 마지막에 서로 주먹이 엇갈리는 틱
-    static final double AWAKE_GAP = 4.0;                  // 마주 선 거리
+    static final int AWAKE_CUT = 1780, AWAKE_HIT = 1520;   // 각성 컷신 길이 (받은 장면 1.6~90.6초 통째로) · 첫 주먹이 엇갈리는 틱
+    static final double AWAKE_GAP = 4.0;                    // 마주 선 거리 (1500~1516 에 1.3칸까지 파고듦)
     /** 유물 '진흙' 을 장착한 체술 대행자만 '주먹뿐' */
     public static boolean mud(PlayerData.Entry e) { for (int i = 0; i < bbc.item.Relic.SLOTS; i++) if (bbc.item.Relic.slot(e, i) == bbc.item.Relic.MUD) return true; return false; }
     /** 각성 상대: 바라보는 적 (12칸) → 없으면 가장 가까운 적 (10칸) */
@@ -1076,9 +1076,10 @@ public final class BodyArts {
         return t != null ? t : closest(p, 10);
     }
     /**
-     * 각성 '주먹뿐' — 상대 하나를 정해 마주 세우고 참고 각성 장면 그대로 (940틱 = 장면 소리):
-     * 가슴의 십자가를 쥠 → 등 돌린 채 웃옷을 벗어 던짐 → 상대 (시작은 제로) → 십자가를 건 채 섬 → 웃옷 → 대사 · 십자가를 뜯어 옆으로 →
-     * 옆얼굴 → 상대 얼굴 → 손을 펴 떨어뜨림 → 땅에 닿음 → 상대가 노려봄 → 신부 얼굴 → 파고들어 주먹이 엇갈림 (싸움 시작)
+     * 각성 '주먹뿐' — 상대 하나를 정해 앞 4칸에 마주 세우고, 받은 각성 장면을 자르지 않고 그대로 (1780틱 = 89초, 틱 = (영상 초 - 1.6) × 20):
+     * 가슴의 십자가 → 등 돌려 웃옷을 벗음 → 상대 (시작은 제로) → 십자가를 건 채 섬 → 떨어지는 웃옷 → 멀리 붉은 들판의 둘 → 옆얼굴 → 상대 (사랑 좋아하시네) →
+     * 땅 · 하늘 → 앞: 대사 · 십자가를 뜯어 옆으로 → 옆얼굴 → 상대 얼굴 → 손을 펴 떨어뜨림 → 땅에 닿음 → 상대가 소리침 → 신부 얼굴 →
+     * 주먹이 엇갈림 → 상대 얼굴 → 멱살 잡고 몸통 · 턱 → 머리 → 훅 · 스트레이트 → 큰 주먹 → 옆얼굴
      */
     static void fistAwaken(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -1098,15 +1099,19 @@ public final class BodyArts {
         Vec3d start = p.getPos();
         Vec3d[] me = {start};
         Vec3d spot = start.add(fw.multiply(AWAKE_GAP));
-        Vec3d hold = tg != null && w.isSpaceEmpty(tg, tg.getBoundingBox().offset(spot.subtract(tg.getPos()))) ? spot : tg != null ? tg.getPos() : spot;
+        Vec3d[] hold = {tg != null && w.isSpaceEmpty(tg, tg.getBoundingBox().offset(spot.subtract(tg.getPos()))) ? spot : tg != null ? tg.getPos() : spot};
         if (tg != null) Combat.invuln(tg, AWAKE_HIT - 4);
         cut(vs, "prk_awaken", p, tg);
         scene(vs, "awaken");
         Motion.play(p, "prk_awaken");
-        sub(vs, "aw1", 5, 96); sub(vs, "aw2", 102, 100); sub(vs, "aw_s1", 222, 40); sub(vs, "aw3", 297, 86); sub(vs, "fist_awaken", 493, 104);
-        for (LivingEntity t : near(p, p.getPos().add(0, 1, 0), 7)) {   // 상대 말고는 멀리
+        if (tg instanceof ServerPlayerEntity tp) Motion.play(tp, "prk_awaken_foe");
+        // 자막 (음성팩 언어 파일) — 영상의 대사 시각 그대로
+        int[][] subAt = {{8, 92}, {120, 96}, {228, 56}, {304, 116}, {508, 46}, {556, 78}, {636, 60}, {706, 56}, {766, 60}, {852, 36}, {906, 38}, {946, 40}, {994, 78}, {1094, 100}};
+        String[] subKey = {"aw1", "aw2", "aw_s1", "aw3", "aw4", "aw5", "aw6", "aw7", "aw8", "aw_s2", "aw9", "aw10", "aw11", "aw12"};
+        for (int i = 0; i < subKey.length; i++) sub(vs, subKey[i], subAt[i][0], subAt[i][1]);
+        for (LivingEntity t : near(p, p.getPos().add(0, 1, 0), 8)) {   // 상대 말고는 멀리
             if (t == tg) continue;
-            Vec3d out = t.getPos().subtract(p.getPos()).normalize().multiply(1.4); Combat.move(t, new Vec3d(out.x, 0.4, out.z));
+            Vec3d out = t.getPos().subtract(p.getPos()).normalize().multiply(1.5); Combat.move(t, new Vec3d(out.x, 0.4, out.z));
         }
         fistBuffs(p);
         float tyaw = yaw + 180;
@@ -1114,41 +1119,50 @@ public final class BodyArts {
             final int k = i;
             Tasks.later(i, () -> {
                 if (k % 2 == 0 && p.isAlive() && fist(p)) { p.networkHandler.requestTeleport(me[0].x, me[0].y, me[0].z, yaw, 0); p.setVelocity(0, 0, 0); }
-                if (tg != null && tg.isAlive() && k < AWAKE_HIT) {
-                    hold(tg, hold);
+                if (tg != null && tg.isAlive()) {
+                    hold(tg, hold[0]);
                     tg.setYaw(tyaw); tg.setHeadYaw(tyaw); tg.setBodyYaw(tyaw);
-                    if (tg instanceof ServerPlayerEntity tp && k % 2 == 0) tp.networkHandler.requestTeleport(hold.x, hold.y, hold.z, tyaw, 0);
+                    if (tg instanceof ServerPlayerEntity tp && k % 2 == 0) tp.networkHandler.requestTeleport(hold[0].x, hold[0].y, hold[0].z, tyaw, 0);
                 }
             });
         }
-        fx(w, p.getPos(), "backdrop:" + v(p.getPos().add(fw.multiply(AWAKE_GAP / 2))) + "," + AWAKE_CUT + "," + seed(w));   // 뒤로 번지는 붉은 빛 · 연기 (참고 장면의 분홍 배경)
+        Vec3d mid = start.add(fw.multiply(AWAKE_GAP / 2));
+        fx(w, mid, "backdrop:" + v(mid) + "," + AWAKE_CUT + "," + seed(w));   // 둘레로 번지는 붉은 · 분홍 빛 연기 (영상의 배경)
+        Tasks.later(10, () -> WorldFx.sparks(w, start.add(fw.multiply(0.2)).add(0, 1.3, 0), 0.05, 3, 4, 0xFFD070));   // 가슴의 십자가가 반짝
         Tasks.later(30, () -> { if (fist(p)) p.setHealth(p.getMaxHealth()); });   // 늘어난 체력까지 가득
-        Tasks.later(182, () -> {   // 벗어 던진 웃옷이 등 뒤로 떨어짐
+        Tasks.later(430, () -> {   // 벗은 웃옷이 등 뒤로 떨어짐 (영상 23~26초 컷)
             Vec3d at = start.add(fw.multiply(-0.35)).add(0, 1.45, 0);
             fx(w, at, "coatdrop:" + v(at) + "," + n(yaw) + "," + seed(w));
         });
-        Vec3d right = new Vec3d(-fw.z, 0, fw.x);   // 몸의 오른쪽 (yaw 기준 -cos, -sin)
-        Tasks.later(778, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림 (천천히)
+        Vec3d right = new Vec3d(-fw.z, 0, fw.x);   // 몸의 오른쪽
+        Tasks.later(1378, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림 (천천히)
             Vec3d hand = start.add(right.multiply(0.95)).add(fw.multiply(0.25)).add(0, 1.1, 0);
             fx(w, hand, "crossdrop:" + v(hand) + "," + seed(w) + ",1");
         });
-        Tasks.later(834, () -> WorldFx.puff(w, ground(p, start.add(right.multiply(0.95))).add(0, 0.05, 0), 0.25, 8, 0x8A4050));
-        Tasks.later(886, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); fx(w, p.getPos(), "heartwound:" + p.getId() + ",40"); });
-        for (int i = 0; i < 14; i++) {   // 파고듦 (마주 선 거리의 2/3)
+        Tasks.later(1432, () -> WorldFx.puff(w, ground(p, start.add(right.multiply(0.95))).add(0, 0.05, 0), 0.25, 8, 0x8A4050));
+        Tasks.later(1490, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); fx(w, p.getPos(), "heartwound:" + p.getId() + ",40"); });
+        for (int i = 0; i < 16; i++) {   // 파고듦 (상대 앞 1.3칸까지)
             final int k = i;
-            Tasks.later(912 + i, () -> me[0] = start.add(fw.multiply((AWAKE_GAP - 1.3) * (k + 1) / 14.0)));
+            Tasks.later(1500 + i, () -> me[0] = start.add(fw.multiply((AWAKE_GAP - 1.3) * (k + 1) / 16.0)));
         }
-        Tasks.later(AWAKE_HIT, () -> {   // 주먹이 엇갈림 — 싸움 시작
-            bbc.combat.Fx.shakeAround(w, p.getPos(), 12, 0.7f);
-            if (tg != null && tg.isAlive()) {
-                Combat.hit(p, tg, FIST_HAY);
+        // 주먹다짐 (영상 77.5~88초): 엇갈림 · 몸통 · 턱 · 머리 · 훅 · 스트레이트 · 큰 주먹
+        int[] hitAt = {1520, 1601, 1614, 1640, 1674, 1692, 1714};
+        for (int i = 0; i < hitAt.length; i++) {
+            final boolean big = i == 0 || i == hitAt.length - 1;
+            final boolean last = i == hitAt.length - 1;
+            Tasks.later(hitAt[i], () -> {
+                if (tg == null || !tg.isAlive()) return;
+                Combat.hit(p, tg, last ? FIST_HAY : big ? FIST_COUNTER : FIST_PUNCH);
                 Vec3d c = chest(tg);
-                fx(w, c, "impact:" + v(c) + "," + n(fw.x) + ",0," + n(fw.z) + ",1.0");
-                blood(w, c, 1.2, 14);
-            }
-        });
+                fx(w, c, "impact:" + v(c) + "," + n(fw.x) + ",0," + n(fw.z) + "," + (big ? "1.1" : "0.6"));
+                blood(w, c, big ? 1.4 : 0.6, big ? 16 : 6);
+                bbc.combat.Fx.shakeAround(w, p.getPos(), 10, big ? 0.7f : 0.3f);
+                Vec3d nb = hold[0].add(fw.multiply(last ? 0.5 : 0.12));
+                if (w.isSpaceEmpty(tg, tg.getBoundingBox().offset(nb.subtract(tg.getPos())))) hold[0] = nb;
+            });
+        }
         Tasks.later(AWAKE_CUT, () -> { if (fist(p)) music(p, true); });
-        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +120% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
+        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +200% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
     }
     /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사 중 그냥 나와도 어색하지 않은 셋만 (가끔, 말하는 중이면 건너뜀) */
     private static final String[] FIST_LINES = {"fk1", "fk3", "fk11"};
@@ -1292,7 +1306,7 @@ public final class BodyArts {
     static void fistBuffs(ServerPlayerEntity p) {
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.SPEED, 0.35, 40);
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.M1_DMG, 1.0, 40);
-        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.HP_PCT, 1.2, 40);
+        bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.HP_PCT, 2.0, 40);
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.TAKEN, 0.5, 40);
     }
     static void fistQuit(ServerPlayerEntity p) { FIST.remove(p.getUuid()); DYING.remove(p.getUuid()); REVIVED.remove(p.getUuid()); music(p, false); }
