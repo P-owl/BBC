@@ -90,10 +90,13 @@ public final class BodyArts {
     static JobSkills.Skill[] list(ServerPlayerEntity p, PlayerData.Entry e) {
         boolean aw = Awaken.active(p);
         if (fallen(e)) return aw ? F_AWAKE : F_LIST;
-        if (fist(p)) {   // 주먹뿐: 첫 칸에 장착한 자리에만 연계 기술 하나, 나머지는 비움
+        if (fist(p)) {   // 주먹뿐: 장착한 앞 네 칸에 주먹 기술 넷, 나머지는 비움
             JobSkills.Skill[] l = new JobSkills.Skill[B_LIST.length];
-            int at = JobSkills.equipped(e)[0];
-            l[at >= 0 && at < l.length ? at : 0] = FIST_COMBO;
+            int[] eq = JobSkills.equipped(e);
+            for (int k = 0; k < FIST_SKILLS.length; k++) {
+                int at = k < eq.length && eq[k] >= 0 && eq[k] < l.length && l[eq[k]] == null ? eq[k] : k;
+                if (l[at] == null) l[at] = FIST_SKILLS[k];
+            }
             return l;
         }
         return aw ? B_AWAKE_ALL : B_LIST;
@@ -115,7 +118,7 @@ public final class BodyArts {
             case 6 -> aw ? undying(p) : feast(p, m);
             default -> false;
         };
-        else ok = fist(p) ? fistCombo(p, m) : aw ? switch (i) {
+        else ok = fist(p) ? fistSkill(p, e, i, m) : aw ? switch (i) {
             case 0 -> m == 0 ? keyRain(p) : keysVolley(p, m == 2 ? 5 : 3, m == 2, true);
             case 1 -> m == 2 ? dive(p, true) : m == 1 ? stepPalm(p, 2) : flash(p, true);
             case 2 -> m == 2 ? airSpin(p, 2) : keyRise(p, m == 1 ? 0 : 6, true);
@@ -1066,8 +1069,8 @@ public final class BodyArts {
     public static boolean fist(ServerPlayerEntity p) { return FIST.containsKey(p.getUuid()); }
     static boolean fistAny(ServerPlayerEntity p) { return FIST.containsKey(p.getUuid()) || DYING.containsKey(p.getUuid()); }
 
-    static final int AWAKE_CUT = 1780, AWAKE_HIT = 1520;   // 각성 컷신 길이 (받은 장면 1.6~90.6초 통째로) · 첫 주먹이 엇갈리는 틱
-    static final double AWAKE_GAP = 4.0;                    // 마주 선 거리 (1500~1516 에 1.3칸까지 파고듦)
+    static final int AWAKE_CUT = 1484;   // 각성 컷신 길이: 받은 장면 1.6~77.45초 ('에미야 시로' 49.0~50.6 만 뺌). 틱 = (초-1.6)×20, 50.6초 뒤는 (초-3.3)×20
+    static final double AWAKE_GAP = 4.0; // 마주 선 거리
     /** 유물 '진흙' 을 장착한 체술 대행자만 '주먹뿐' */
     public static boolean mud(PlayerData.Entry e) { for (int i = 0; i < bbc.item.Relic.SLOTS; i++) if (bbc.item.Relic.slot(e, i) == bbc.item.Relic.MUD) return true; return false; }
     /** 각성 상대: 바라보는 적 (12칸) → 없으면 가장 가까운 적 (10칸) */
@@ -1076,10 +1079,9 @@ public final class BodyArts {
         return t != null ? t : closest(p, 10);
     }
     /**
-     * 각성 '주먹뿐' — 상대 하나를 정해 앞 4칸에 마주 세우고, 받은 각성 장면을 자르지 않고 그대로 (1780틱 = 89초, 틱 = (영상 초 - 1.6) × 20):
+     * 각성 '주먹뿐' — 상대 하나를 정해 앞 4칸에 마주 세우고, 받은 각성 장면 그대로 (1484틱):
      * 가슴의 십자가 → 등 돌려 웃옷을 벗음 → 상대 (시작은 제로) → 십자가를 건 채 섬 → 떨어지는 웃옷 → 멀리 붉은 들판의 둘 → 옆얼굴 → 상대 (사랑 좋아하시네) →
-     * 땅 · 하늘 → 앞: 대사 · 십자가를 뜯어 옆으로 → 옆얼굴 → 상대 얼굴 → 손을 펴 떨어뜨림 → 땅에 닿음 → 상대가 소리침 → 신부 얼굴 →
-     * 주먹이 엇갈림 → 상대 얼굴 → 멱살 잡고 몸통 · 턱 → 머리 → 훅 · 스트레이트 → 큰 주먹 → 옆얼굴
+     * 땅 · 하늘 → 앞: 대사 · 십자가를 뜯어 옆으로 → 옆얼굴 → 상대 얼굴 → 손을 펴 떨어뜨림 → 땅에 닿음 → 상대가 소리침 → 신부 얼굴 (여기서 끝 — 싸움은 직접)
      */
     static void fistAwaken(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -1100,14 +1102,14 @@ public final class BodyArts {
         Vec3d[] me = {start};
         Vec3d spot = start.add(fw.multiply(AWAKE_GAP));
         Vec3d[] hold = {tg != null && w.isSpaceEmpty(tg, tg.getBoundingBox().offset(spot.subtract(tg.getPos()))) ? spot : tg != null ? tg.getPos() : spot};
-        if (tg != null) Combat.invuln(tg, AWAKE_HIT - 4);
+        if (tg != null) Combat.invuln(tg, AWAKE_CUT);
         cut(vs, "prk_awaken", p, tg);
         scene(vs, "awaken");
         Motion.play(p, "prk_awaken");
         if (tg instanceof ServerPlayerEntity tp) Motion.play(tp, "prk_awaken_foe");
         // 자막 (음성팩 언어 파일) — 영상의 대사 시각 그대로
-        int[][] subAt = {{8, 92}, {120, 96}, {228, 56}, {304, 116}, {508, 46}, {556, 78}, {636, 60}, {706, 56}, {766, 60}, {852, 36}, {906, 38}, {946, 40}, {994, 78}, {1094, 100}};
-        String[] subKey = {"aw1", "aw2", "aw_s1", "aw3", "aw4", "aw5", "aw6", "aw7", "aw8", "aw_s2", "aw9", "aw10", "aw11", "aw12"};
+        int[][] subAt = {{8, 92}, {120, 96}, {228, 56}, {304, 116}, {508, 46}, {556, 78}, {636, 60}, {706, 56}, {766, 60}, {852, 36}, {906, 38}, {960, 78}, {1060, 100}};
+        String[] subKey = {"aw1", "aw2", "aw_s1", "aw3", "aw4", "aw5", "aw6", "aw7", "aw8", "aw_s2", "aw9", "aw11", "aw12"};
         for (int i = 0; i < subKey.length; i++) sub(vs, subKey[i], subAt[i][0], subAt[i][1]);
         for (LivingEntity t : near(p, p.getPos().add(0, 1, 0), 8)) {   // 상대 말고는 멀리
             if (t == tg) continue;
@@ -1119,7 +1121,7 @@ public final class BodyArts {
             final int k = i;
             Tasks.later(i, () -> {
                 if (k % 2 == 0 && p.isAlive() && fist(p)) { p.networkHandler.requestTeleport(me[0].x, me[0].y, me[0].z, yaw, 0); p.setVelocity(0, 0, 0); }
-                if (tg != null && tg.isAlive()) {
+                if (tg != null && tg.isAlive() && k < AWAKE_CUT - 2) {
                     hold(tg, hold[0]);
                     tg.setYaw(tyaw); tg.setHeadYaw(tyaw); tg.setBodyYaw(tyaw);
                     if (tg instanceof ServerPlayerEntity tp && k % 2 == 0) tp.networkHandler.requestTeleport(hold[0].x, hold[0].y, hold[0].z, tyaw, 0);
@@ -1135,37 +1137,17 @@ public final class BodyArts {
             fx(w, at, "coatdrop:" + v(at) + "," + n(yaw) + "," + seed(w));
         });
         Vec3d right = new Vec3d(-fw.z, 0, fw.x);   // 몸의 오른쪽
-        Tasks.later(1378, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림 (천천히)
+        Tasks.later(1344, () -> {   // 옆으로 내민 오른손을 펴서 떨어뜨림 (천천히)
             Vec3d hand = start.add(right.multiply(0.95)).add(fw.multiply(0.25)).add(0, 1.1, 0);
             fx(w, hand, "crossdrop:" + v(hand) + "," + seed(w) + ",1");
         });
-        Tasks.later(1432, () -> WorldFx.puff(w, ground(p, start.add(right.multiply(0.95))).add(0, 0.05, 0), 0.25, 8, 0x8A4050));
-        Tasks.later(1490, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); fx(w, p.getPos(), "heartwound:" + p.getId() + ",40"); });
-        for (int i = 0; i < 16; i++) {   // 파고듦 (상대 앞 1.3칸까지)
-            final int k = i;
-            Tasks.later(1500 + i, () -> me[0] = start.add(fw.multiply((AWAKE_GAP - 1.3) * (k + 1) / 16.0)));
-        }
-        // 주먹다짐 (영상 77.5~88초): 엇갈림 · 몸통 · 턱 · 머리 · 훅 · 스트레이트 · 큰 주먹
-        int[] hitAt = {1520, 1601, 1614, 1640, 1674, 1692, 1714};
-        for (int i = 0; i < hitAt.length; i++) {
-            final boolean big = i == 0 || i == hitAt.length - 1;
-            final boolean last = i == hitAt.length - 1;
-            Tasks.later(hitAt[i], () -> {
-                if (tg == null || !tg.isAlive()) return;
-                Combat.hit(p, tg, last ? FIST_HAY : big ? FIST_COUNTER : FIST_PUNCH);
-                Vec3d c = chest(tg);
-                fx(w, c, "impact:" + v(c) + "," + n(fw.x) + ",0," + n(fw.z) + "," + (big ? "1.1" : "0.6"));
-                blood(w, c, big ? 1.4 : 0.6, big ? 16 : 6);
-                bbc.combat.Fx.shakeAround(w, p.getPos(), 10, big ? 0.7f : 0.3f);
-                Vec3d nb = hold[0].add(fw.multiply(last ? 0.5 : 0.12));
-                if (w.isSpaceEmpty(tg, tg.getBoundingBox().offset(nb.subtract(tg.getPos())))) hold[0] = nb;
-            });
-        }
+        Tasks.later(1398, () -> WorldFx.puff(w, ground(p, start.add(right.multiply(0.95))).add(0, 0.05, 0), 0.25, 8, 0x8A4050));
+        Tasks.later(1456, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); fx(w, p.getPos(), "heartwound:" + p.getId() + ",40"); });
         Tasks.later(AWAKE_CUT, () -> { if (fist(p)) music(p, true); });
-        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +200% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 '멱살 난타' 하나. 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
+        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "✝ 주먹뿐 — 4분 30초 · 체력 +200% · 받는 피해 −50% · 평타 피해 +100% · 이동 +35%, 기술은 주먹 기술 넷 (멱살 난타 · 엇갈린 주먹 · 낚아채기 · 축제의 연타). 한 번은 버티고 일어서지만, 끝나면 쓰러진다", Formatting.DARK_RED));
     }
-    /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사 중 그냥 나와도 어색하지 않은 셋만 (가끔, 말하는 중이면 건너뜀) */
-    private static final String[] FIST_LINES = {"fk1", "fk3", "fk11"};
+    /** 주먹뿐 싸움 중 대사: 참고 싸움 장면의 신부 대사 중 그냥 나와도 어색하지 않은 셋만 (성가신 몸 · 인간이란 · 선인의 변덕) (가끔, 말하는 중이면 건너뜀) */
+    private static final String[] FIST_LINES = {"fk1", "fk3", "fk4"};
     private static final java.util.Map<java.util.UUID, Integer> TALK_AT = new java.util.HashMap<>();
     static void fistTalk(ServerPlayerEntity p) {
         if (PriestSounds.talking(p)) return;
@@ -1173,8 +1155,8 @@ public final class BodyArts {
         TALK_AT.put(p.getUuid(), (n + 1) % FIST_LINES.length);
         PriestSounds.voice(p, FIST_LINES[n]);
     }
-    /** 멱살 난타 기합 (전투 음성 — 말하는 중이면 안 끊음) */
-    static void fistGrunt(ServerPlayerEntity p) { PriestSounds.voice(p, "combo"); }
+    /** 주먹뿐 기합 (흥 · 흥 · 자 — 말하는 중이면 안 끊음) */
+    static void fistGrunt(ServerPlayerEntity p) { PriestSounds.voice(p, "kiai"); }
     /** 컷신 장면 소리 (음성팩의 priest_scene.*) — 보는 사람에게만, 화면 기준 */
     static void scene(List<ServerPlayerEntity> vs, String name) { send(vs, "#scene:bbc:priest_scene." + name); }
     /** 대사 자막 (음성팩 언어 파일의 문장) at 틱 뒤에 len 동안 */
@@ -1319,6 +1301,128 @@ public final class BodyArts {
     }
 
     /** 연계 기술 '멱살 난타' */
+    // 주먹뿐 기술 넷 — 타락 쪽 기술의 결(엇갈린 선 · 낚아채는 채찍 · 축제)을 맨주먹으로
+    static final JobSkills.Skill FIST_X = new JobSkills.Skill("엇갈린 주먹", "엇갈림", 3, 16, 6, "왼 훅 · 오른 훅이 X 자로 엇갈리고 두 주먹을 모아 내리침 (넘어뜨림) · 평타 중: 훅 둘만 빠르게 · 공중: 엇갈려 내리꽂음");
+    static final JobSkills.Skill FIST_PULL = new JobSkills.Skill("낚아채기", "낚아챔", 3, 18, 8, "5.5칸 안 앞 적에게 파고들어 멱살을 낚아채 끌어당기고 무릎 → 머리로 받아 날림 · 평타 중: 코앞 적을 끌어와 무릎 · 공중: 아래 적을 잡아 내리꽂음");
+    static final JobSkills.Skill FIST_FEAST = new JobSkills.Skill("축제의 연타", "연타", 3, 24, 12, "주먹 열하나를 쏟아붓고 두 손바닥으로 4칸 날림 + 6초 동안 주는 피해 +15% · 평타 중: 다섯 대 + 손바닥 · 공중: 같음");
+    static final JobSkills.Skill[] FIST_SKILLS = {FIST_COMBO, FIST_X, FIST_PULL, FIST_FEAST};
+    static final Hit FIST_JAB = new Hit(1.6f, Hit.Kind.HIT, 12, 0.02, 0, 8, false, false), FIST_PALM = new Hit(6f, Hit.Kind.KNOCK, 28, 2.2, 0.4, 40, true, false);
+    static final Hit FIST_DOWN = new Hit(6.5f, Hit.Kind.DOWN, 30, 0.4, -0.6, 30, true, false), FIST_HEAD = new Hit(7f, Hit.Kind.KNOCK, 30, 1.6, 0.45, 40, true, false);
+
+    /** 주먹뿐: 누른 칸이 장착 몇 번째인지로 기술을 고름 */
+    static boolean fistSkill(ServerPlayerEntity p, PlayerData.Entry e, int i, int m) {
+        JobSkills.Skill[] l = list(p, e);
+        JobSkills.Skill sk = i >= 0 && i < l.length ? l[i] : null;
+        if (sk == FIST_X) return fistX(p, m);
+        if (sk == FIST_PULL) return fistPull(p, m);
+        if (sk == FIST_FEAST) return fistFeast(p, m);
+        if (sk == FIST_COMBO) return fistCombo(p, m);
+        return false;
+    }
+    private static void fistHitFx(ServerWorld w, ServerPlayerEntity p, LivingEntity t, double size, boolean big) {
+        Vec3d c = chest(t);
+        fx(w, c, "impact:" + v(c) + "," + n(look(p).x) + ",0," + n(look(p).z) + "," + n(size));
+        blood(w, c, big ? 1.2 : 0.5, big ? 12 : 4);
+        if (big) bbc.combat.Fx.shakeAround(w, c, 8, 0.4f);
+        PriestSounds.packSe(p, big ? "fist_big" : "fist_hit", 1.3f, 0.9f + p.getRandom().nextFloat() * 0.15f);
+    }
+    /** 엇갈린 주먹: 왼 훅(4) · 오른 훅(9) → 두 주먹 내리침(16) */
+    static boolean fistX(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        Tasks.later(2, () -> fistGrunt(p));
+        if (m == 2) {   // 공중: 엇갈려 내리꽂음
+            Motion.play(p, "prk_hammer");
+            plunge(p, 0.2, 1.4, 14, at -> {
+                Vec3d g = ground(p, at);
+                for (LivingEntity t : near(p, g.add(0, 1, 0), 2.8)) { Combat.hit(p, t, FIST_DOWN); fistHitFx(w, p, t, 0.8, true); }
+                fx(w, g, "crater:" + v(g) + ",0,1,0,2.2,120," + seed(w));
+                PriestSounds.se(p, PriestSounds.ROCK, 1.1f, 0.9f);
+            });
+            return true;
+        }
+        boolean quick = m == 1;
+        Motion.play(p, quick ? "prk_x2" : "prk_x");
+        int[] at = quick ? new int[]{3, 7} : new int[]{4, 9};
+        for (int k = 0; k < at.length; k++) {
+            Tasks.later(at[k], () -> {
+                Combat.move(p, look(p).multiply(0.25));
+                for (LivingEntity t : Combat.targets(p, 2.9, 80, 3)) { Combat.hit(p, t, FIST_PUNCH); fistHitFx(w, p, t, 0.6, false); }
+            });
+        }
+        if (!quick) Tasks.later(16, () -> {
+            Vec3d g = ground(p, p.getPos().add(look(p).multiply(1.3)));
+            for (LivingEntity t : Combat.targets(p, 3.0, 70, 3)) { Combat.hit(p, t, FIST_DOWN); fistHitFx(w, p, t, 0.9, true); }
+            fx(w, g, "crater:" + v(g) + ",0,1,0,1.6,100," + seed(w));
+            PriestSounds.se(p, PriestSounds.ROCK, 1.0f, 1.0f);
+        });
+        return true;
+    }
+    /** 낚아채기: 파고들어 멱살(5) → 끌어당김(10) → 무릎(14) → 머리로 받음(20) */
+    static boolean fistPull(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        Tasks.later(2, () -> fistGrunt(p));
+        if (m == 2) {   // 공중: 아래 적을 잡아 내리꽂음
+            Motion.play(p, "prk_hammer");
+            LivingEntity t = closest(p, 4);
+            plunge(p, 0.1, 1.5, 14, at -> {
+                Vec3d g = ground(p, at);
+                if (t != null && t.isAlive() && t.squaredDistanceTo(at) < 25) { hold(t, g.add(look(p).multiply(0.8))); Combat.hit(p, t, FIST_DOWN); fistHitFx(w, p, t, 0.9, true); }
+                fx(w, g, "stomp:" + v(g) + ",1.8,30," + seed(w));
+            });
+            return true;
+        }
+        double reach = m == 1 ? 3.0 : 5.5;
+        LivingEntity t = PriestJob.aimed(p, reach);
+        if (t == null) { List<LivingEntity> ts = Combat.targets(p, reach, 40, 1); t = ts.isEmpty() ? null : ts.get(0); }
+        Motion.play(p, "prk_pull");
+        if (t == null) return true;   // 헛손질 (모션만)
+        final LivingEntity tg = t;
+        Vec3d from = p.getPos();
+        double d = Math.max(0, Math.sqrt(p.squaredDistanceTo(tg)) - 1.6);
+        Vec3d fw = look(p);
+        for (int k = 1; k <= 4; k++) {   // 파고듦
+            final int kk = k;
+            Tasks.later(k, () -> { if (p.isAlive()) { Vec3d to = from.add(fw.x * d * kk / 4, 0, fw.z * d * kk / 4); p.networkHandler.requestTeleport(to.x, p.getY(), to.z, p.getYaw(), p.getPitch()); } });
+        }
+        Tasks.later(5, () -> { if (tg.isAlive()) { Combat.hit(p, tg, PriestJob.BIND); WorldFx.puff(w, chest(tg), 0.2, 4, 0xDDDDDD); } });
+        for (int k = 6; k <= 20; k++) Tasks.later(k, () -> { if (tg.isAlive()) hold(tg, p.getPos().add(look(p).multiply(1.0))); });
+        Tasks.later(14, () -> { if (tg.isAlive()) { Combat.hit(p, tg, FIST_PUNCH); fistHitFx(w, p, tg, 0.6, false); } });
+        if (m == 1) return true;
+        Tasks.later(20, () -> {
+            if (!tg.isAlive()) return;
+            Combat.hit(p, tg, FIST_HEAD);
+            fistHitFx(w, p, tg, 1.0, true);
+        });
+        return true;
+    }
+    /** 축제의 연타: 2틱마다 주먹 (열하나 · 평타 중 다섯) → 두 손바닥으로 날림 + 6초 피해 +15% */
+    static boolean fistFeast(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        boolean quick = m == 1;
+        int n = quick ? 5 : 11, palm = quick ? 15 : 28;
+        Motion.play(p, quick ? "prk_flurry_s" : "prk_flurry");
+        Tasks.later(2, () -> fistGrunt(p));
+        for (int k = 0; k < n; k++) {
+            final int kk = k;
+            Tasks.later(2 + k * 2, () -> {
+                for (LivingEntity t : Combat.targets(p, 2.6, 70, 3)) {
+                    Combat.hit(p, t, FIST_JAB);
+                    hold(t, t.getPos());
+                    palmFx(w, t, 0.5, true);
+                    if (kk % 3 == 0) PriestSounds.packSe(p, "fist_hit", 1.1f, 1.0f + kk * 0.03f);
+                }
+            });
+        }
+        Tasks.later(palm, () -> {
+            for (LivingEntity t : Combat.targets(p, 3.0, 80, 4)) { Combat.hit(p, t, FIST_PALM); fistHitFx(w, p, t, 1.1, true); }
+            Vec3d c = p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.2));
+            WorldFx.ring(w, c, look(p), 0.3, 1.6, 0.12, 10, 0xE0B040);
+            bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.DMG, 0.15, 120);
+            fx(w, p.getPos(), "aura:" + p.getId() + ",1,40");
+        });
+        return true;
+    }
+
     static boolean fistCombo(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         Tasks.later(2, () -> fistGrunt(p));   // 기합
