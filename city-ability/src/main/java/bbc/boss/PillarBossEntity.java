@@ -44,6 +44,24 @@ public class PillarBossEntity extends HostileEntity {
     public int phase = 1;
     public long busyUntil, nextSkillAt, invulnUntil, rainUntil, lastStance;
     public float lockYaw = Float.NaN;
+    // ── 버팀 (슈퍼아머): 기술 쓰는 중엔 맞아도 안 끊기고 안 밀림, 짧은 사이에 많이 맞으면 잠깐 버티며 둘레를 밀어냄 ──
+    public long armorUntil, poiseFrom;
+    public int poiseHits;
+    /** 이번 타격에 경직 · 밀림을 무시하는가 (피해는 들어감) */
+    public boolean armored() {
+        long now = bbc.combat.Combat.now();
+        if (busy() || now < armorUntil) return true;
+        if (now - poiseFrom > 60) { poiseFrom = now; poiseHits = 0; }
+        poiseHits++;
+        int limit = phase == 1 ? 8 : phase == 2 ? 6 : 4;
+        if (poiseHits >= limit) {
+            poiseHits = 0;
+            armorUntil = now + (phase == 1 ? 40 : 60);
+            if (getWorld() instanceof net.minecraft.server.world.ServerWorld w) bbc.job.vampire.BossWind.breakFree(this, w);
+            return true;
+        }
+        return false;
+    }
     public String lastSkill = "";
 
     public PillarBossEntity(EntityType<? extends HostileEntity> type, World world) {
@@ -56,12 +74,12 @@ public class PillarBossEntity extends HostileEntity {
 
     public static DefaultAttributeContainer.Builder attributes() {
         return HostileEntity.createHostileAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 320)
+                .add(EntityAttributes.GENERIC_MAX_HEALTH, 1000)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3)
-                .add(EntityAttributes.GENERIC_ARMOR, 6)
-                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.4)
+                .add(EntityAttributes.GENERIC_ARMOR, 10)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 0.8)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE, 32)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 4);
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 7);
     }
 
     @Override

@@ -45,16 +45,16 @@ import java.util.Set;
 public final class BossWind {
     private BossWind() {}
 
-    // 피해 (플레이어 체력 20 기준)
-    private static final Hit VAC = new Hit(1.0f, Hit.Kind.HIT, 14, 0.1, 0, 6, false, false);
-    private static final Hit VAC_END = new Hit(2.5f, Hit.Kind.KNOCK, 22, 1.1, 0.35, 12, false, false);
-    private static final Hit SLAM = new Hit(3.0f, Hit.Kind.KNOCK, 24, 0.8, 0.55, 20, false, true);
-    private static final Hit SAND = new Hit(0.4f, Hit.Kind.HIT, 10, 0.05, 0, 3, false, false).noParry();
-    private static final Hit SAND_END = new Hit(3.0f, Hit.Kind.KNOCK, 26, 1.6, 0.5, 15, false, false).noParry();
-    private static final Hit AMBUSH = new Hit(2.5f, Hit.Kind.KNOCK, 22, 1.2, 0.4, 15, false, false);
-    private static final Hit SHADOW = new Hit(2.0f, Hit.Kind.AIR, 20, 0.2, 0.95, 12, false, false);
-    private static final Hit PUSH = new Hit(0.5f, Hit.Kind.KNOCK, 18, 1.8, 0.5, 0, false, true).noParry();
-    private static final Hit RAIN = new Hit(2.0f, Hit.Kind.HIT, 14, 0.2, 0.2, 10, false, false).noParry();
+    // 피해 (지금 플레이어 체력 · 버프에 맞춰 예전의 약 2.2배)
+    private static final Hit VAC = new Hit(2.3f, Hit.Kind.HIT, 14, 0.1, 0, 6, false, false);
+    private static final Hit VAC_END = new Hit(5.5f, Hit.Kind.KNOCK, 22, 1.1, 0.35, 12, false, false);
+    private static final Hit SLAM = new Hit(6.5f, Hit.Kind.KNOCK, 24, 0.8, 0.55, 20, false, true);
+    private static final Hit SAND = new Hit(0.9f, Hit.Kind.HIT, 10, 0.05, 0, 3, false, false).noParry();
+    private static final Hit SAND_END = new Hit(6.5f, Hit.Kind.KNOCK, 26, 1.6, 0.5, 15, false, false).noParry();
+    private static final Hit AMBUSH = new Hit(5.5f, Hit.Kind.KNOCK, 22, 1.2, 0.4, 15, false, false);
+    private static final Hit SHADOW = new Hit(4.5f, Hit.Kind.AIR, 20, 0.2, 0.95, 12, false, false);
+    private static final Hit PUSH = new Hit(1.5f, Hit.Kind.KNOCK, 18, 1.8, 0.5, 0, false, true).noParry();
+    private static final Hit RAIN = new Hit(4.0f, Hit.Kind.HIT, 14, 0.2, 0.2, 10, false, false).noParry();
     private static final int WIND_RGB = 0xEAF4F7, RED = 0xFF3A2E;
 
     // ═════════ 매 틱 ═════════
@@ -63,7 +63,6 @@ public final class BossWind {
         long now = Combat.now();
         if (now - b.lastStance >= 40) { b.lastStance = now; Motion.play(b, "#stance:stance_pw"); }
         Fighter f0 = Combat.peek(b);
-        if (f0 != null && f0.stunned() && b.busy() && now >= b.invulnUntil) { b.busyUntil = now; b.setInvisible(false); }   // 예고 중에 맞아 끊김
         if (b.busy() && !Float.isNaN(b.lockYaw)) { b.setYaw(b.lockYaw); b.setBodyYaw(b.lockYaw); b.setHeadYaw(b.lockYaw); b.getNavigation().stop(); }
         if (!b.busy()) b.lockYaw = Float.NaN;
         // 바람을 두른 몸 (2페이즈부터)
@@ -94,7 +93,7 @@ public final class BossWind {
             case "ambush" -> ambush(b, w, t);
             case "shadow" -> shadow(b, w, t);
         }
-        int gap = switch (b.phase) { case 1 -> 90 + r.nextInt(50); case 2 -> 70 + r.nextInt(40); default -> 50 + r.nextInt(30); };
+        int gap = switch (b.phase) { case 1 -> 50 + r.nextInt(30); case 2 -> 38 + r.nextInt(25); default -> 26 + r.nextInt(18); };
         b.nextSkillAt = Math.max(b.nextSkillAt, b.busyUntil) + gap;
     }
 
@@ -381,6 +380,10 @@ public final class BossWind {
 
     // ═════════ 등장 · 쓰러짐 ═════════
     public static void onSpawn(PillarBossEntity b, ServerWorld w) {
+        // 체력: 40칸 안 플레이어 수만큼 (한 명 늘 때마다 +60%)
+        int n = Math.max(1, w.getPlayers(pl -> pl.isAlive() && !pl.isSpectator() && pl.squaredDistanceTo(b) < 1600).size());
+        var hp = b.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MAX_HEALTH);
+        if (hp != null) { hp.setBaseValue(1000 * (1 + 0.6 * (n - 1))); b.setHealth(b.getMaxHealth()); }
         b.busyUntil = Combat.now() + 30;
         b.invulnUntil = Combat.now() + 30;
         b.nextSkillAt = Combat.now() + 80;
@@ -388,6 +391,17 @@ public final class BossWind {
         helix(w, b.getPos(), new Vec3d(0, 1, 0), 3.0, 1.2, 3, 0, 8, PillarWind.WIND);
         w.playSound(null, b.getBlockPos(), SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), SoundCategory.HOSTILE, 2.0f, 0.6f);
         announce(b, w, "바람이 멎었다… '바람의 전사'가 나타났다.");
+    }
+
+    /** 버팀이 터짐: 짧은 사이 많이 맞으면 바람을 터뜨려 둘레를 밀어냄 (잠깐 슈퍼아머) */
+    public static void breakFree(PillarBossEntity b, ServerWorld w) {
+        WorldFx.wave(w, b.getPos().add(0, 0.2, 0), 0.4, 5, 10, WIND_RGB);
+        helix(w, b.getPos(), new Vec3d(0, 1, 0), 2.4, 1.0, 2, Combat.now() * 0.4, 8, PillarWind.WIND);
+        w.playSound(null, b.getBlockPos(), SoundEvents.ENTITY_BREEZE_WIND_BURST.value(), SoundCategory.HOSTILE, 1.6f, 0.8f);
+        for (LivingEntity v : foesIn(w, b.getBoundingBox().expand(5, 3, 5), x -> x.distanceTo(b) <= 5)) Combat.hit(b, v, PUSH);
+        Fighter f = Combat.peek(b);
+        if (f != null && f.stunned()) Combat.clearStun(b);
+        if (b.nextSkillAt > Combat.now() + 10) b.nextSkillAt = Combat.now() + 10;   // 버티고 바로 반격
     }
 
     public static void onDeath(PillarBossEntity b, ServerWorld w, DamageSource src) {

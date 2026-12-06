@@ -511,6 +511,15 @@ public final class Combat {
         act(t, h.kind() == Hit.Kind.KNOCK || h.kind() == Hit.Kind.DOWN ? "hurt_big" : "hurt");
         v.freshHit = true;
         v.slammed = h.kind() == Hit.Kind.DOWN;
+        if (t instanceof bbc.boss.PillarBossEntity pb && pb.armored()) {   // 보스 버팀: 피해만 들어가고 경직 · 밀림 · 띄움 없음
+            v.knocked = false; v.slammed = false;
+            ServerWorld aw = (ServerWorld) t.getWorld();
+            Vec3d ac = t.getBoundingBox().getCenter();
+            aw.spawnParticles(ParticleTypes.ENCHANTED_HIT, ac.x, ac.y, ac.z, 5, 0.25, 0.35, 0.25, 0.1);
+            sound(t, SoundEvents.ITEM_SHIELD_BLOCK, 0.5f, 0.6f);
+            damageNumber(aw, t, dmg);
+            return Result.HIT;
+        }
 
         // 속도 (바닐라 넉백을 덮어씀)
         Vec3d dir = away(atk, t);
@@ -687,6 +696,9 @@ public final class Combat {
         sound(v.e, SoundEvents.ITEM_SHIELD_BREAK, 1f, 1f);
         if (v.e instanceof ServerPlayerEntity sp) JobSkills.bar(sp, "가드가 깨졌다!", Formatting.RED);
     }
+
+    /** 경직 · 공중 · 다운을 바로 풂 (보스 버팀) */
+    public static void clearStun(LivingEntity e) { Fighter f = peek(e); if (f != null && f.stunned()) { f.comboHits = 0; setState(f, Fighter.State.IDLE, 0); } }
 
     private static void setState(Fighter f, Fighter.State s, int ticks) {
         f.state = s;
