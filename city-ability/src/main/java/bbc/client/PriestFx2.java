@@ -46,6 +46,8 @@ public final class PriestFx2 {
             case "heartwound" -> new HeartWound(i(a, 0), i(a, 1));
             case "crossdrop" -> new CrossDrop(v(a, 0), i(a, 3), a.length > 4 && i(a, 4) == 1);
             case "coatdrop" -> new CoatDrop(v(a, 0), d(a, 3), i(a, 4));
+            case "stigma" -> new Stigma(i(a, 0), i(a, 1));
+            case "dtrail" -> new DashTrail(v(a, 0), v(a, 3), i(a, 6), i(a, 7));
             case "backdrop" -> new Backdrop(v(a, 0), i(a, 3), i(a, 4));
             case "stomp" -> new Stomp(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
             case "fistglow" -> new FistGlow(i(a, 0), i(a, 1));
@@ -738,6 +740,96 @@ public final class PriestFx2 {
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
             float t = age + delta;
             if (t < 25) blob(vc, m, prev.lerp(p, delta), 0.12f, GOLD_, 0.6f * (1 - t / 25));
+        }
+    }
+
+    // ───────── 타락: 몸의 성흔 (참고: FGO 라스푸틴 — 맨 가슴 · 등에 새겨진 붉은 문양에서 검은 피가 흐르고, 피가 기름처럼 타오름) ─────────
+    static final class Stigma extends Fx {
+        final int id; final double[][] emb = new double[8][];
+        Stigma(int id, int life) {
+            super(Math.max(6, life)); this.id = id;
+            for (int k = 0; k < emb.length; k++) emb[k] = new double[]{R.nextDouble() * Math.PI * 2, 0.3 + R.nextDouble() * 0.3, R.nextDouble(), 0.03 + R.nextDouble() * 0.04};
+        }
+        /** 몸 기준점: [발, 앞, 오른쪽] (몸통 방향) */
+        private Vec3d[] frame(Entity e) {
+            float by = e instanceof net.minecraft.entity.LivingEntity le ? net.minecraft.util.math.MathHelper.lerp(delta, le.prevBodyYaw, le.bodyYaw) : e.getYaw();
+            double yr = Math.toRadians(by);
+            return new Vec3d[]{e.getLerpedPos(delta).add(0, e.isInSneakingPose() ? -0.3 : 0, 0), new Vec3d(-Math.sin(yr), 0, Math.cos(yr)), new Vec3d(-Math.cos(yr), 0, -Math.sin(yr))};
+        }
+        private static boolean firstPerson(Entity e) {
+            net.minecraft.client.MinecraftClient c = net.minecraft.client.MinecraftClient.getInstance();
+            return e == c.getCameraEntity() && c.options.getPerspective().isFirstPerson();
+        }
+        /** 몸통 겉면 위의 점 (x 오른쪽 −0.25~0.25, y 높이, side +1 = 가슴 / −1 = 등) */
+        private static Vec3d on(Vec3d[] fr, double x, double y, int side) { return fr[0].add(0, y, 0).add(fr[2].multiply(x * side)).add(fr[1].multiply(0.135 * side)); }
+        private static List<Vec3d> path(Vec3d[] fr, int side, double... xy) { List<Vec3d> l = new ArrayList<>(); for (int i = 0; i + 1 < xy.length; i += 2) l.add(on(fr, xy[i], xy[i + 1], side)); return l; }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible()) return;
+            float t = age + delta, k = fade(t, 3, ttl, 3), pulse = 0.65f + 0.35f * (float) Math.sin(t * 0.18);
+            Vec3d[] fr = frame(e);
+            if (!firstPerson(e)) {
+                float al = 0.9f * k * pulse;
+                // 가슴: 가운데 고리 + 고리에서 뻗는 가시 + 어깨에서 허리로 내려오는 V + 허리띠
+                List<Vec3d> ring = new ArrayList<>();
+                for (int i = 0; i <= 14; i++) { double a = Math.PI * 2 * i / 14; ring.add(on(fr, Math.cos(a) * 0.065, 1.27 + Math.sin(a) * 0.065, 1)); }
+                line(vc, m, ring, 0.018, 0.018, CRIM, al);
+                for (int sd = -1; sd <= 1; sd += 2) {
+                    line(vc, m, path(fr, 1, sd * 0.21, 1.48, sd * 0.13, 1.3, sd * 0.07, 1.08, 0, 0.86), 0.02, 0.012, CRIM, al);
+                    line(vc, m, path(fr, 1, sd * 0.065, 1.27, sd * 0.17, 1.34, sd * 0.23, 1.33), 0.014, 0.004, CRIM, al);
+                    line(vc, m, path(fr, 1, sd * 0.05, 1.21, sd * 0.12, 1.13, sd * 0.2, 1.12), 0.012, 0.004, CRIM, al * 0.8f);
+                    // 등: 등뼈에서 위로 갈라지는 갈매기 무늬 셋
+                    for (int c = 0; c < 3; c++) { double y = 1.38 - c * 0.15; line(vc, m, path(fr, -1, 0, y, sd * 0.1, y + 0.07, sd * 0.2, y + 0.06), 0.016, 0.006, CRIM, al * (1 - c * 0.15f)); }
+                }
+                line(vc, m, path(fr, 1, -0.24, 0.87, -0.08, 0.84, 0.08, 0.84, 0.24, 0.87), 0.016, 0.016, CRIM, al * 0.8f);
+                line(vc, m, path(fr, -1, 0, 1.48, 0, 0.86), 0.018, 0.012, CRIM, al);
+                blob(vc, m, on(fr, 0, 1.27, 1), 0.16f * pulse, CRIM, 0.35f * k);
+            }
+            Vec3d base = fr[0];
+            for (double[] b : emb) {   // 피가 기름처럼 타올라 몸 둘레로 오르는 불티
+                double ph = (t * 0.02 + b[2]) % 1.0;
+                Vec3d p = base.add(Math.cos(b[0] + t * 0.03) * b[1], 0.15 + ph * 2.1, Math.sin(b[0] + t * 0.03) * b[1]);
+                FxShapes.disc(vc, m, p, b[3], CRIM, (float) (0.7 * k * Math.sin(Math.PI * ph)), 0.2f);
+            }
+            for (int s = 0; s < 8; s++) {   // 발치에서 핥아 오르는 붉은 불길
+                double a = s * 0.785 + t * 0.04, ph = (t * 0.07 + s * 0.27) % 1.0;
+                Vec3d b = base.add(Math.cos(a) * 0.38, ph * 0.7, Math.sin(a) * 0.38);
+                streak(vc, m, b, b.add(0, 0.35, 0), 0.14f, CRIM, (float) (0.4 * k * Math.sin(Math.PI * ph)));
+            }
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            Entity e = w.getEntityById(id);
+            if (e == null || e.isInvisible() || firstPerson(e)) return;
+            float t = age + delta, k = fade(t, 3, ttl, 3);
+            Vec3d[] fr = frame(e);
+            for (int d = 0; d < 4; d++) {   // 가슴의 고리 · 무늬에서 흘러내리는 검은 피
+                double x = (d - 1.5) * 0.05, ph = (t * 0.03 + d * 0.29) % 1.0, y0 = 1.22 - d % 2 * 0.06;
+                Vec3d a = on(fr, x, y0, 1).add(fr[1].multiply(0.01)), b = on(fr, x, y0 - 0.08 - ph * 0.3, 1).add(fr[1].multiply(0.01));
+                line(vc, m, List.of(a, b), 0.014, 0.022, BLK, 0.9f * k);
+            }
+        }
+    }
+
+    // ───────── 붉은 잔상 (타락 돌진): 지나간 자리에 몸 높이로 길게 남는 붉은 줄 ─────────
+    static final class DashTrail extends Fx {
+        final Vec3d a, b; final double[][] lines = new double[11][];
+        DashTrail(Vec3d a, Vec3d b, int life, int seed) {
+            super(Math.max(4, life)); this.a = a; this.b = b;
+            Random q = new Random(seed);
+            for (int i = 0; i < lines.length; i++) lines[i] = new double[]{0.15 + q.nextDouble() * 1.75, (q.nextDouble() - 0.5) * 0.7, 0.3 + q.nextDouble() * 0.7, 0.04 + q.nextDouble() * 0.08};
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta, k = fade(t, 0.5f, ttl, ttl * 0.7f);
+            Vec3d d = b.subtract(a); double len = d.length();
+            if (len < 0.1) return;
+            Vec3d dir = d.multiply(1 / len), side = new Vec3d(-dir.z, 0, dir.x);
+            for (double[] l : lines) {   // 끝(도착)에 가까울수록 진함 — 뒤쪽은 먼저 사라짐
+                double from = Math.min(1, t / ttl * 1.4) * (1 - l[2]);
+                Vec3d p0 = a.add(d.multiply(from)).add(0, l[0], 0).add(side.multiply(l[1])), p1 = b.add(0, l[0], 0).add(side.multiply(l[1] * 0.4));
+                streak(vc, m, p0, p1, (float) l[3], CRIM, 0.7f * k);
+                streak(vc, m, p0.lerp(p1, 0.5), p1, (float) (l[3] * 0.4), PINK, 0.6f * k);
+            }
+            blob(vc, m, b.add(0, 1.0, 0), 0.45f, CRIM, 0.4f * k);
         }
     }
 

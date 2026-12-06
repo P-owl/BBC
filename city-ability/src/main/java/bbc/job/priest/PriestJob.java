@@ -89,7 +89,7 @@ public final class PriestJob implements JobType {
     private static final bbc.combat.Weapon.M1Profile M1_BODY = new bbc.combat.Weapon.M1Profile(5, 3, 2, 1.1f, 0.2, "prb_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { return BodyArts.fist(p) ? BodyArts.M1_FIST : BodyArts.body(Jobs.entry(p)) ? M1_BODY : M1; }
     @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.fist(p) ? "stance_prk" : BodyArts.body(e) ? "stance_prb" : "stance_pr"; }
-    @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); }
+    @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); if (BodyArts.fallen(e)) BodyArts.fallEnd(p); }
     @Override public void onQuit(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistQuit(p); }
     @Override public String noUltimate(ServerPlayerEntity p) {
         if (!BodyArts.fist(p)) return null;
@@ -461,7 +461,7 @@ public final class PriestJob implements JobType {
     }
 
     // ═════════ 각성 · 각성기 ═════════
-    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e); }   // '주먹뿐' 은 컷신 소리만
+    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.fallen(e) || BodyArts.body(e) && BodyArts.mud(e); }   // '주먹뿐' 은 컷신 소리만
     @Override public double awakenGain(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e) ? 0.6 : 1; }   // 진흙 각성은 게이지가 60% 빠르기로
     @Override public String noAwaken(ServerPlayerEntity p) {   // '주먹뿐' 은 마주 설 상대가 있어야
         PlayerData.Entry e = Jobs.entry(p);

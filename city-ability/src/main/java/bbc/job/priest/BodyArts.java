@@ -77,6 +77,16 @@ public final class BodyArts {
             new JobSkills.Skill("핏빛 장막", "장막", 4, 30, 20, "발밑에서 붉은 불꽃 고리가 6칸 퍼지고 붉은 천 장막이 솟음 — 띄우고 5초 동안 태움, 안에서 받는 피해 −25% · 평타 중: 3칸 터짐 · 공중: 내리찍어 작게"),
             new JobSkills.Skill("악심 축제", "축제", 4, 30, 22, "금빛 고리가 터지며 4칸 날림 + 10초 동안 주는 피해 +25% · 평타 중: 붉은 기운 (6초 +15% · 체력 3) · 공중: 같음"),
     };
+    /** 타락 기본 (각성 전): 참고 FGO 라스푸틴의 팔극 손바닥 · 엇갈려 지나가는 X · 손끝 핏방울 (총처럼) · 뛰어 내리찍기 — 특수 기술은 각성해야 나옴 */
+    static final JobSkills.Skill[] F_BASE = {
+            new JobSkills.Skill("적혈 돌진장", "돌진장", 4, 18, 6, "붉은 잔상을 끌며 6칸 파고들어 손바닥 — 충격 고리와 함께 날림 · 평타 중: 그 자리에서 손바닥 · 공중: 아래로 내리꽂는 손바닥"),
+            new JobSkills.Skill("엇갈린 일섬", "일섬", 4, 20, 8, "앞 적을 꿰뚫고 5칸 지나감 → 지나간 자리에 붉은 X 두 줄이 엇갈려 벰 · 평타 중: 코앞 X 베기 · 공중: 아래로 X"),
+            new JobSkills.Skill("핏방울 탄환", "탄환", 4, 15, 5, "손끝으로 붉은 핏방울 세 발을 튕겨 쏨 (16칸 · 맞으면 작게 터짐) · 평타 중: 한 발 빠르게 · 공중: 아래로 세 발"),
+            new JobSkills.Skill("도약 강타", "강타", 4, 22, 9, "높이 뛰어올라 내리찍음 — 땅이 터지고 돌이 튀며 3.5칸 넘어뜨림 · 평타 중: 그 자리에서 발 구르기 · 공중: 바로 내리찍음"),
+            new JobSkills.Skill("피의 발경", "발경", 4, 20, 8, "두 손바닥을 밀어 앞 4칸 부채꼴로 핏빛 폭발 — 날리고 피 흘림 · 평타 중: 작게 · 공중: 아래로"),
+            new JobSkills.Skill("붉은 연격", "연격", 4, 18, 7, "붉은 잔상을 남기며 손바닥 다섯 → 돌려차기 · 평타 중: 손바닥 셋 · 공중: 손바닥 셋"),
+            new JobSkills.Skill("악심 축제", "축제", 4, 30, 22, "내 체력 10%를 대가로 붉은 피의 기둥이 둘레에 솟음 — 4칸 날림 + 10초 동안 주는 피해 +25% · 평타 중: 붉은 기운 (6초 +15% · 체력 3)"),
+    };
     static final JobSkills.Skill[] F_AWAKE = {
             new JobSkills.Skill("피의 채찍 폭풍", "폭풍", 4, 22, 8, "채찍 네 가닥이 두 바퀴 돌며 6.5칸 안을 끌어당겨 갈고 터짐 (피) · 평타 중: 낚아채기 둘 · 공중: 아래로 폭풍"),
             new JobSkills.Skill("붉은 선 난무", "난무", 4, 25, 10, "앞 적 둘레에 붉은 선 여덟이 엇갈리고 마지막에 한꺼번에 터짐 (피) · 평타 중: X 자 넷 · 공중: 아래로 다섯"),
@@ -89,7 +99,7 @@ public final class BodyArts {
 
     static JobSkills.Skill[] list(ServerPlayerEntity p, PlayerData.Entry e) {
         boolean aw = Awaken.active(p);
-        if (fallen(e)) return aw ? F_AWAKE : F_LIST;
+        if (fallen(e)) return aw ? F_AWAKE : F_BASE;   // 특수 기술은 각성했을 때만
         if (fist(p)) {   // 주먹뿐: 장착한 앞 네 칸에 주먹 기술 넷, 나머지는 비움
             JobSkills.Skill[] l = new JobSkills.Skill[B_LIST.length];
             int[] eq = JobSkills.equipped(e);
@@ -108,7 +118,17 @@ public final class BodyArts {
         boolean air = !p.isOnGround(), chain = Combat.inM1Chain(p), aw = Awaken.active(p);
         int m = air ? 2 : chain ? 1 : 0;
         boolean ok;
-        if (fallen(e)) ok = switch (i) {
+        if (fallen(e) && !aw) ok = switch (i) {   // 타락 기본: 몸으로 치는 기술
+            case 0 -> fDashPalm(p, m);
+            case 1 -> fPass(p, m);
+            case 2 -> fShots(p, m);
+            case 3 -> fLeap(p, m);
+            case 4 -> fBurst(p, m);
+            case 5 -> fFlurry(p, m);
+            case 6 -> feast(p, m);
+            default -> false;
+        };
+        else if (fallen(e)) ok = switch (i) {
             case 0 -> whip(p, m, aw);
             case 1 -> lines(p, m, aw);
             case 2 -> beam(p, m, aw);
@@ -933,6 +953,13 @@ public final class BodyArts {
             PriestSounds.se(p, PriestSounds.DARK, 0.9f, 1.1f);
             return true;
         }
+        p.setHealth(Math.max(1, p.getHealth() - p.getMaxHealth() * 0.1f));   // 자신의 피와 살을 대가로
+        for (int k = 0; k < 12; k++) {   // 둘레에 붉은 피의 기둥 (참고 영상의 악심 축제)
+            double a = Math.PI * 2 * k / 12 + w.random.nextDouble() * 0.3, r = 1.2 + w.random.nextDouble() * 0.5;
+            Vec3d g = p.getPos().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            fx(w, g, "rline:" + v(g) + "," + v(g.add(0, 4 + w.random.nextDouble() * 2, 0)) + ",24," + (k % 4) * 2);
+        }
+        blood(w, p.getPos().add(0, 1.2, 0), 1.0, 10);
         Tasks.later(6, () -> {
             fx(w, p.getPos(), "aura:" + p.getId() + ",1,30");
             fx(w, p.getPos(), "aura:" + p.getId() + ",0,200");
@@ -942,6 +969,180 @@ public final class BodyArts {
             PriestSounds.se(p, PriestSounds.PALM_BIG, 1.1f, 0.8f);
         });
         PriestSounds.voiceMaybe(p, "f_laugh", 0.5f);
+        return true;
+    }
+
+    // ═════════ 타락 기본 기술 (각성 전) ═════════
+    static final Hit FB_PALM = new Hit(6.5f, Hit.Kind.KNOCK, 28, 1.9, 0.4, 40, true, false), FB_SLASH = new Hit(4.5f, Hit.Kind.HIT, 22, 0.15, 0.05, 20, false, false);
+    static final Hit FB_SHOT = new Hit(3.2f, Hit.Kind.HIT, 14, 0.25, 0.05, 12, false, false), FB_SMASH = new Hit(6f, Hit.Kind.DOWN, 30, 0.5, 0.3, 30, true, false);
+    static final Hit FB_BURST = new Hit(5.5f, Hit.Kind.KNOCK, 26, 2.3, 0.45, 36, true, false), FB_JAB = new Hit(2.2f, Hit.Kind.HIT, 14, 0.08, 0, 10, false, false);
+    static final Hit FB_KICK = new Hit(5f, Hit.Kind.KNOCK, 26, 1.7, 0.35, 34, true, false);
+    private static void trail(ServerWorld w, Vec3d a, Vec3d b, int life) { fx(w, a, "dtrail:" + v(a) + "," + v(b) + "," + life + "," + seed(w)); }
+    /** 손바닥 일격 효과: 붉은 터짐 + 앞으로 퍼지는 충격 고리 셋 (참고 영상 2:09) */
+    private static void palmBlast(ServerWorld w, ServerPlayerEntity p, Vec3d c, double size) {
+        Vec3d fw = look(p);
+        fx(w, c, "impact:" + v(c) + "," + n(fw.x) + "," + n(fw.y) + "," + n(fw.z) + "," + n(size));
+        for (int k = 0; k < 3; k++) { final int kk = k; Tasks.later(k * 2, () -> WorldFx.ring(w, c.add(fw.multiply(0.4 + kk * 0.5)), fw, 0.2, (0.9 + kk * 0.35) * size, 0.08, 9, kk == 0 ? 0xFFD0D8 : 0xE0203A)); }
+        WorldFx.sparks(w, c, 0.5 * size, 8, 6, 0xFF3A4A);
+        PriestSounds.se(p, PriestSounds.PALM_BIG, 1.0f, 0.75f + w.random.nextFloat() * 0.15f);
+    }
+    /** 적혈 돌진장 */
+    static boolean fDashPalm(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        if (m == 1) {   // 그 자리에서 손바닥
+            Motion.play(p, "prfb_palm");
+            Tasks.later(4, () -> { for (LivingEntity t : Combat.targets(p, 2.8, 70, 3)) { Combat.hit(p, t, FB_PALM); blood(w, chest(t), 0.5, 5); } palmBlast(w, p, p.getEyePos().subtract(0, 0.3, 0).add(look(p).multiply(1.3)), 0.8); });
+            return true;
+        }
+        if (m == 2) {   // 공중: 아래로 내리꽂는 손바닥
+            Motion.play(p, "prfb_leap");
+            plunge(p, 0.25, 1.3, 12, at -> {
+                Vec3d g = ground(p, at);
+                for (LivingEntity t : near(p, g.add(0, 1, 0), 2.8)) Combat.hit(p, t, FB_SMASH);
+                palmBlast(w, p, g.add(0, 0.3, 0), 0.9);
+                fx(w, g, "crater:" + v(g) + ",0,1,0,1.6,80," + seed(w));
+            });
+            return true;
+        }
+        Motion.play(p, "prfb_dash");
+        Vec3d from = p.getPos();
+        dash(p, 2, 9, 1.0, (t, st) -> {
+            Combat.move(p, Vec3d.ZERO);
+            trail(w, st, p.getPos(), 14);
+            Motion.play(p, "prfb_palm");
+            Tasks.later(4, () -> {
+                for (LivingEntity x : Combat.targets(p, 3.0, 70, 3)) { Combat.hit(p, x, FB_PALM); blood(w, chest(x), 0.8, 8); }
+                palmBlast(w, p, p.getEyePos().subtract(0, 0.3, 0).add(look(p).multiply(1.3)), 1.1);
+            });
+        });
+        return true;
+    }
+    /** 엇갈린 일섬: 앞 적을 꿰뚫고 지나감 → 6틱 뒤 지나간 자리에 붉은 X */
+    static boolean fPass(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        if (m == 1) return xSlash(p, 1);
+        if (m == 2) return redX(p, 1, true);
+        Motion.play(p, "prfb_pass");
+        Vec3d from = p.getPos(), fw = look(p), flat = new Vec3d(fw.x, 0, fw.z).normalize();
+        Vec3d to = from;
+        for (double d = 0.5; d <= 5.0; d += 0.5) {   // 막히기 전까지 5칸
+            Vec3d c = from.add(flat.multiply(d));
+            if (!w.isSpaceEmpty(p, p.getBoundingBox().offset(c.subtract(p.getPos())))) break;
+            to = c;
+        }
+        final Vec3d end = to;
+        List<LivingEntity> path = new ArrayList<>();
+        for (LivingEntity t : near(p, from.lerp(end, 0.5).add(0, 1, 0), 3.2)) {
+            Vec3d rel = t.getPos().subtract(from); double along = rel.dotProduct(flat);
+            if (along > -0.5 && along < from.distanceTo(end) + 1 && rel.subtract(flat.multiply(along)).horizontalLength() < 1.4) path.add(t);
+        }
+        Tasks.later(4, () -> {
+            p.networkHandler.requestTeleport(end.x, end.y, end.z, p.getYaw(), p.getPitch());
+            trail(w, from, end, 16);
+            PriestSounds.se(p, PriestSounds.KEY, 1.0f, 0.6f);
+        });
+        Tasks.later(10, () -> {   // 지나간 자리에 붉은 X 두 줄
+            Vec3d c = from.lerp(end, 0.55).add(0, 1.2, 0), side = new Vec3d(-flat.z, 0, flat.x);
+            for (int k = 0; k < 2; k++) {
+                Vec3d dg = side.multiply(k == 0 ? 2.2 : -2.2).add(0, 1.6, 0).add(flat.multiply(0.6));
+                fx(w, c.add(dg), "rline:" + v(c.add(dg)) + "," + v(c.subtract(dg)) + ",12," + k * 2);
+            }
+            for (LivingEntity t : path) { if (!t.isAlive()) continue; Combat.hit(p, t, FB_SLASH); blood(w, chest(t), 0.9, 10); WorldFx.ink(w, chest(t), 3, 0.8); }
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 0.9f, 1.2f);
+        });
+        return true;
+    }
+    /** 핏방울 탄환: 손끝으로 튕기는 붉은 핏방울 (16칸, 처음 닿는 적) */
+    static boolean fShots(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        int n = m == 1 ? 1 : 3;
+        Motion.play(p, "prfb_shot");
+        for (int k = 0; k < n; k++) {
+            Tasks.later(3 + k * 3, () -> {
+                Vec3d dir = look(p);
+                if (m == 2) dir = new Vec3d(dir.x * 0.5, -0.85, dir.z * 0.5).normalize();
+                dir = dir.add((w.random.nextDouble() - 0.5) * 0.04, (w.random.nextDouble() - 0.5) * 0.03, (w.random.nextDouble() - 0.5) * 0.04).normalize();
+                Vec3d from = p.getEyePos().subtract(0, 0.25, 0).add(look(p).multiply(0.6));
+                Vec3d end = from.add(dir.multiply(16));
+                var bh = w.raycast(new net.minecraft.world.RaycastContext(from, end, net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, p));
+                if (bh.getType() != net.minecraft.util.hit.HitResult.Type.MISS) end = bh.getPos();
+                LivingEntity hit = null; double best = 1e9;
+                for (LivingEntity t : w.getEntitiesByClass(LivingEntity.class, new Box(from, end).expand(1), x -> ok(p, x))) {
+                    var o = t.getBoundingBox().expand(0.3).raycast(from, end);
+                    if (o.isPresent() && o.get().distanceTo(from) < best) { best = o.get().distanceTo(from); hit = t; }
+                }
+                if (hit != null) end = from.add(dir.multiply(best));
+                fx(w, from, "rline:" + v(from) + "," + v(end) + ",5,0");
+                WorldFx.sparks(w, from, 0.15, 3, 4, 0xFF5060);
+                if (hit != null) {
+                    Combat.hit(p, hit, FB_SHOT);
+                    Vec3d c = end;
+                    fx(w, c, "impact:" + v(c) + "," + n(dir.x) + "," + n(dir.y) + "," + n(dir.z) + ",0.45");
+                    blood(w, c, 0.5, 5);
+                } else WorldFx.puff(w, end, 0.2, 4, 0x8A1020);
+                PriestSounds.se(p, PriestSounds.KEY, 0.7f, 1.4f + w.random.nextFloat() * 0.2f);
+            });
+        }
+        return true;
+    }
+    /** 도약 강타 */
+    static boolean fLeap(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        java.util.function.Consumer<Vec3d> land = at -> {
+            Vec3d g = ground(p, at);
+            double r = m == 1 ? 2.4 : 3.5;
+            for (LivingEntity t : near(p, g.add(0, 1, 0), r)) { Combat.hit(p, t, FB_SMASH); blood(w, chest(t), 0.5, 5); }
+            fx(w, g, "crater:" + v(g) + ",0,1,0," + n(r * 0.7) + ",120," + seed(w));
+            rocks(p, g, m == 1 ? 6 : 12, 0.7, 0);
+            fx(w, g, "impact:" + v(g.add(0, 0.4, 0)) + ",0,-1,0," + (m == 1 ? "0.7" : "1.2"));
+            bbc.combat.Fx.shakeAround(w, g, 12, m == 1 ? 0.3f : 0.6f);
+            PriestSounds.se(p, PriestSounds.ROCK, 1.2f, 0.8f);
+        };
+        if (m == 1) { Motion.play(p, "prfb_palm"); Tasks.later(4, () -> land.accept(p.getPos())); return true; }
+        Motion.play(p, "prfb_leap");
+        if (m == 2) { Tasks.later(10, () -> plunge(p, 0.2, 1.5, 12, land)); return true; }
+        Tasks.later(4, () -> Combat.move(p, new Vec3d(look(p).x * 0.45, 1.05, look(p).z * 0.45)));
+        Tasks.later(12, () -> plunge(p, 0.35, 1.6, 12, land));
+        return true;
+    }
+    /** 피의 발경: 두 손바닥 — 앞 부채꼴 핏빛 폭발 */
+    static boolean fBurst(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        Motion.play(p, "prfb_burst");
+        double reach = m == 1 ? 2.8 : 4.0;
+        Tasks.later(6, () -> {
+            Vec3d fw = m == 2 ? new Vec3d(look(p).x * 0.4, -0.9, look(p).z * 0.4).normalize() : look(p);
+            Vec3d c = p.getEyePos().subtract(0, 0.4, 0).add(fw.multiply(1.2));
+            for (LivingEntity t : Combat.targets(p, reach, 80, 5)) { Combat.hit(p, t, FB_BURST); blood(w, chest(t), 1.0, 10); }
+            WorldFx.burst(w, c, fw, reach * 0.55, 0xE0203A, 0x2A0A10);
+            fx(w, c, "impact:" + v(c) + "," + n(fw.x) + "," + n(fw.y) + "," + n(fw.z) + "," + (m == 1 ? "0.8" : "1.3"));
+            blood(w, c.add(fw.multiply(1.5)), 1.4, 16);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.2f, 0.65f);
+        });
+        return true;
+    }
+    /** 붉은 연격: 손바닥 연타 (4틱마다, 잔상) → 돌려차기 */
+    static boolean fFlurry(ServerPlayerEntity p, int m) {
+        ServerWorld w = p.getServerWorld();
+        boolean quick = m != 0;
+        int n = quick ? 3 : 5;
+        Motion.play(p, quick ? "prfb_flurry_s" : "prfb_flurry");
+        for (int k = 0; k < n; k++) {
+            final int kk = k;
+            Tasks.later(3 + k * 4, () -> {
+                Combat.move(p, look(p).multiply(0.3));
+                Vec3d c = p.getEyePos().subtract(0, 0.35, 0).add(look(p).multiply(1.2));
+                Vec3d side = new Vec3d(-look(p).z, 0, look(p).x).multiply(kk % 2 == 0 ? 0.5 : -0.5);
+                fx(w, c, "rline:" + v(c.add(side).add(0, 0.4, 0)) + "," + v(c.subtract(side).subtract(0, 0.4, 0)) + ",6,0");
+                for (LivingEntity t : Combat.targets(p, 2.7, 70, 3)) { Combat.hit(p, t, FB_JAB); palmFx(w, t, 0.6, true); }
+                PriestSounds.se(p, PriestSounds.PALM, 0.8f, 1.0f + kk * 0.05f);
+            });
+        }
+        if (!quick) Tasks.later(23, () -> {
+            for (LivingEntity t : Combat.targets(p, 3.0, 120, 4)) { Combat.hit(p, t, FB_KICK); blood(w, chest(t), 0.8, 8); }
+            WorldFx.ring(w, p.getPos().add(0, 1.0, 0), new Vec3d(0, 1, 0), 0.5, 2.6, 0.1, 10, 0xE0203A);
+            PriestSounds.se(p, PriestSounds.PALM_BIG, 1.0f, 0.9f);
+        });
         return true;
     }
 
@@ -1157,6 +1358,57 @@ public final class BodyArts {
     }
     /** 주먹뿐 기합 (흥 · 흥 · 자 — 말하는 중이면 안 끊음) */
     static void fistGrunt(ServerPlayerEntity p) { PriestSounds.voice(p, "kiai"); }
+    /**
+     * 타락 각성 (382틱 = 참고 보구 장면 39.9~59.0초 그대로, 틱 = (초-39.9)×20):
+     * 흰 빛 → 앞: 두 팔을 벌림 → 가슴 · 팔의 성흔 → 붉은 바탕에 더 활짝 → 검은 진흙에 잠김 → 진흙에서 세 머리 뱀 (악룡) → 휘감아 도는 뱀 · 붉은 고리 →
+     * 검은 해 → 머리 뒤로 빠지며 → 등: 검은 해 아래 두 팔을 펼침 → 붉은 빛줄기가 모임 → 붉게 · 하얗게 터짐
+     */
+    static final int FALL_CUT = 382;
+    static void fallAwaken(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Awaken.extend(p, FALL_CUT);   // 컷신 동안은 시간이 줄지 않게
+        Combat.invuln(p, FALL_CUT + 6);
+        Combat.afterSkill(p, FALL_CUT);
+        PriestSounds.quiet(p);
+        List<ServerPlayerEntity> vs = List.of(p);
+        Vec3d fw0 = look(p);
+        Vec3d fw = new Vec3d(fw0.x, 0, fw0.z).lengthSquared() < 1e-4 ? new Vec3d(0, 0, 1) : new Vec3d(fw0.x, 0, fw0.z).normalize();
+        float yaw = (float) Math.toDegrees(Math.atan2(-fw.x, fw.z));
+        Vec3d start = p.getPos();
+        cut(vs, "prf_awaken", p, null);
+        scene(vs, "fall_awaken");
+        sub(vs, "f_np1", 62, 42); sub(vs, "f_np2", 132, 86); sub(vs, "f_np3", 222, 62); sub(vs, "f_np4", 302, 72);   // 보구 영창 자막 (영상 시각 그대로)
+        Motion.play(p, "prf_awaken");
+        for (LivingEntity t : near(p, p.getPos().add(0, 1, 0), 8)) { Vec3d out = t.getPos().subtract(p.getPos()).normalize().multiply(1.5); Combat.move(t, new Vec3d(out.x, 0.4, out.z)); }
+        for (int i = 0; i < FALL_CUT; i += 2) Tasks.later(i, () -> { if (p.isAlive()) { p.networkHandler.requestTeleport(start.x, start.y, start.z, yaw, 0); p.setVelocity(0, 0, 0); } });
+        Vec3d sun = start.add(0, 9, 0).add(fw.multiply(1.0));
+        dim(w, start, 16, 0xFFFFFF, 0.8, 18);                                   // 흰 빛에서 시작
+        Tasks.later(14, () -> { dim(w, start, 96, 0x8A0010, 0.32, 20); fx(w, start, "stigma:" + p.getId() + "," + (FALL_CUT + 40)); });
+        Tasks.later(18, () -> WorldFx.flash(w, p.getEyePos(), 2.5));
+        Tasks.later(82, () -> {   // 검은 진흙에 잠김
+            Vec3d g = ground(p, start);
+            fx(w, g, "pool:" + v(g) + ",5,300," + seed(w));
+            fx(w, g, "pillar:" + v(g) + ",6,1.6,60");
+            WorldFx.ink(w, start.add(0, 1, 0), 14, 2.0);
+            dim(w, start, 60, 0x200006, 0.45, 20);
+            PriestSounds.se(p, PriestSounds.MUD, 1.3f, 0.6f);
+        });
+        Tasks.later(118, () -> fx(w, ground(p, start.subtract(fw.multiply(2.5))), "demon:" + v(ground(p, start.subtract(fw.multiply(2.5)))) + ",13,110"));   // 진흙에서 솟는 세 머리 악룡
+        Tasks.later(160, () -> { fx(w, ground(p, start), "serpent:" + v(ground(p, start)) + ",5,70"); fx(w, start.add(0, 1.2, 0), "fring:" + v(ground(p, start)) + ",6,60"); });
+        Tasks.later(200, () -> fx(w, sun, "eclipse:" + v(sun) + ",3.0," + (FALL_CUT - 200 + 20)));   // 검은 해
+        Tasks.later(222, () -> dim(w, start, 130, 0x9A0010, 0.35, 22));
+        Tasks.later(330, () -> { bbc.combat.Fx.shakeAround(w, start, 12, 0.4f); for (int k = 0; k < 10; k++) { double a = k * 0.628; Vec3d o = start.add(Math.cos(a) * 9, 4 + (k % 3), Math.sin(a) * 9); fx(w, o, "rline:" + v(o) + "," + v(sun) + ",26," + k); } });
+        Tasks.later(356, () -> dim(w, start, 16, 0xE00010, 0.85, 22));       // 붉게
+        Tasks.later(370, () -> dim(w, start, 16, 0xFFFFFF, 0.9, 22));       // 하얗게
+        Tasks.later(FALL_CUT, () -> {
+            if (!p.isAlive()) return;
+            fx(w, p.getPos(), "aura:" + p.getId() + ",0,60");
+            if (Awaken.active(p)) music(p, "priest.fall_theme");
+            JobSkills.bar(p, "✝ 넘쳐흐르는 암흑심장 — 피해 ×1.25 · 기술이 바뀜 (특수 기술)", Formatting.DARK_RED);
+        });
+    }
+    /** 타락 각성이 끝남: 배경음 끔 */
+    static void fallEnd(ServerPlayerEntity p) { music(p, (String) null); }
     /** 컷신 장면 소리 (음성팩의 priest_scene.*) — 보는 사람에게만, 화면 기준 */
     static void scene(List<ServerPlayerEntity> vs, String name) { send(vs, "#scene:bbc:priest_scene." + name); }
     /** 대사 자막 (음성팩 언어 파일의 문장) at 틱 뒤에 len 동안 */
@@ -1291,10 +1543,12 @@ public final class BodyArts {
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.HP_PCT, 2.0, 40);
         bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.TAKEN, 0.5, 40);
     }
-    static void fistQuit(ServerPlayerEntity p) { FIST.remove(p.getUuid()); DYING.remove(p.getUuid()); REVIVED.remove(p.getUuid()); music(p, false); }
-    private static void music(ServerPlayerEntity p, boolean on) {
-        if (on) MUSIC.add(p.getUuid()); else if (!MUSIC.remove(p.getUuid())) return;
-        bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload(on ? "#music:bbc:priest.fist_theme" : "#music_stop", p.getId(), -1);
+    static void fistQuit(ServerPlayerEntity p) { FIST.remove(p.getUuid()); DYING.remove(p.getUuid()); REVIVED.remove(p.getUuid()); music(p, (String) null); }
+    private static void music(ServerPlayerEntity p, boolean on) { music(p, on ? "priest.fist_theme" : null); }
+    /** 배경음 (음성팩) — id null 이면 끔 */
+    static void music(ServerPlayerEntity p, String id) {
+        if (id != null) MUSIC.add(p.getUuid()); else if (!MUSIC.remove(p.getUuid())) return;
+        bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload(id != null ? "#music:bbc:" + id : "#music_stop", p.getId(), -1);
         for (ServerPlayerEntity o : p.getServerWorld().getPlayers())
             if ((o == p || o.squaredDistanceTo(p) < 24 * 24) && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.CutscenePayload.ID))
                 net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pl);
@@ -1485,15 +1739,7 @@ public final class BodyArts {
     static void awaken(ServerPlayerEntity p, PlayerData.Entry e) {
         ServerWorld w = p.getServerWorld();
         if (fallen(e)) {
-            Motion.play(p, "prf_awaken");
-            Combat.invuln(p, 24);
-            Tasks.later(22, () -> { fx(w, p.getPos(), "aura:" + p.getId() + ",0,60"); dim(w, p.getPos(), 20, 0x7A0012, 0.35, 16); WorldFx.ink(w, p.getPos().add(0, 1.2, 0), 8, 1.6); PriestSounds.se(p, PriestSounds.DARK, 1.3f, 0.7f); });
-            WorldFx.ring(w, p.getPos().add(0, 1, 0), new Vec3d(0, 0, 1).rotateY((float) Math.toRadians(-p.getYaw())), 0.6, 1.8, 0.14, 16, 0xE0203A);
-            dim(w, p.getPos(), 16, 0x5A0010, 0.35, 16);
-            WorldFx.puff(w, p.getPos().add(0, 0.1, 0), 1.4, 16, 0xF0E0E8);
-            PriestSounds.voice(p, "f_awaken");
-            PriestSounds.se(p, PriestSounds.DARK, 1.2f, 1f);
-            JobSkills.bar(p, "✝ 진흙의 축복 — 피해 ×1.25 · 기술이 바뀜", Formatting.DARK_RED);
+            fallAwaken(p);
         } else if (body(e) && mud(e)) {
             fistAwaken(p);
         } else if (body(e)) {
@@ -1729,7 +1975,7 @@ public final class BodyArts {
             PlayerData.Entry e = Jobs.entry(p);
             if (fist(p) && p.isAlive()) { fistBuffs(p); fx(p.getServerWorld(), p.getPos(), "heartwound:" + p.getId() + ",24"); continue; }
             if (!fallen(e) || !bbc.combat.CombatMode.active(p) || !p.isAlive()) continue;
-            fx(p.getServerWorld(), p.getPos(), "wisp:" + p.getId() + ",24");
+            fx(p.getServerWorld(), p.getPos(), "stigma:" + p.getId() + ",24");
         }
     }
 }
