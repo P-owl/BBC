@@ -13,11 +13,11 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'client', 'ScriptureModel.java')
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
-TW, TH = 256, 512
-SCALE = 0.85
-OY = {'rifle': -8, 'pile': -15, 'blade': 20, 'base': -12}   # 무기를 주먹 앞으로 (픽셀) — 쥔 곳이 뒤쪽이 되게 (늘어뜨려 세우면 대부분이 어깨 위로)
+TW, TH = 512, 512
+U = 2   # 텍셀 밀도: 총 · 말뚝 기계는 픽셀 단위로 짠 뒤 U 배 (텍셀 = 0.5 픽셀 남짓, 모든 모습이 같은 밀도 — 마인크래프트다운 고른 픽셀)
+OY = {'rifle': -16, 'pile': -30, 'blade': -15, 'base': -22}   # 쥔 곳 (텍셀 단위)
 OX = -2.5   # 팔 바깥으로 (픽셀) — 늘어뜨려 세웠을 때 팔 뒤에 숨지 않게
-FSCALE = {'rifle': 0.85, 'pile': 0.85, 'blade': 0.22, 'base': 0.85}   # 모습마다 크기 (큰 칼은 텍셀 단위로 짜서 작게)
+FSCALE = {'rifle': 0.425, 'pile': 0.425, 'blade': 0.375, 'base': 0.375}   # 텍셀 → 픽셀
 FLIP = {'rifle': True, 'pile': True, 'base': False, 'blade': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
 
 FORMS = {}
@@ -127,140 +127,146 @@ for k, z in enumerate((-0.5, 1.5, 3.5, 5.5, 7.5, 9.5)):
 _pile += [('toothT%d' % k, 'gray2', x, -2, -1.3, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
 _pile += [('toothB%d' % k, 'gray2', x, -2, 10.6, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
 FORMS['pile'] = _pile
-# ── 큰 칼 (받은 피규어 사진 = 전체 실루엣, '대검' 설정 그림 = 구조 · 스케치에 그려진 분리된 마디): 큰 판 몇 장 + 텍스처 (마인크래프트답게).
-#    마디 여덟 — 손잡이 마디 (뾰족한 끝 · 창 둘 뚫린 틀 · 붉은 감은 손잡이 · 크게 솟는 첫 날) · 톱날 마디 다섯 (마디마다 칼끝 쪽으로 누운 톱날 하나) ·
-#    긴 톱날 마디 · 칼끝 마디. 마디마다 얇은 판 하나 (옆면 텍스처가 그 마디 모양, 바깥은 투명) + 칼몸 두께 심 상자 + 이음매 마디 고리.
-#    손잡이 끝에서 뒤로 긴 붉은 자루 (금띠 셋). 단위 = 텍셀 (BLADE_MASK 한 칸), 크기는 FSCALE 로 맞춤.
+# ── 큰 칼 (받은 '대검' 설정 그림 · 3D 조형 사진): 손잡이는 하나 — 뾰족한 손잡이 머리 (구멍) 뒤로 긴 틀 창 속을 가로지르는 감은 손잡이 막대 (금테 둘).
+#    칼날은 마디 여덟이 깃털처럼 겹침: 손잡이+첫 날 · 톱날 다섯 · 긴 톱날 · 칼끝. 마디 경계는 톱날 사이 골에서 아래 뒤쪽으로 휘어 내려감.
+#    마디마다 큰 판 하나 (옆면 텍스처 = 그 마디 모양 · 테두리 빛 · 이음매 그늘 · 가운데 능선), 판 두께 1.3 픽셀. 단위 = 텍셀 (BLADE_MASK 한 칸)
 BLADE_MASK = [
-    '                                                              ######                                                                                                                            ',
-    '                                                          #########                                                                                                                             ',
-    '                                                      ############                                                                                                                              ',
-    '                                                    ############                                                                                                                                ',
-    '                                                 ##############                                                                                                                                 ',
-    '                                              ###############                                                                                                                                   ',
-    '                                            ################                                                                                                                                    ',
-    '                                         ################                                                                                                                                       ',
-    '                                       ################                                                                                                                                         ',
-    '                                     ######## #######                                                                                                                                           ',
-    '                                   #################                                                                                                                                            ',
-    '                            #       ##############                                                                                                                                              ',
-    '                            #       #############                                     #                                                                                                         ',
-    '                           ###    #############                  ######           #####                                                                                                         ',
-    '                           ###################                ########         #######             ##                                                                                           ',
-    '                          ##################               #########        ########          #######                                                                                           ',
-    '                          #################             ##########       ########          ########            #####                                                                            ',
-    '                         #################         #############    ###########         #########          ########                                                                             ',
-    '                        ################      ################    ##########      #############         #########                                                                               ',
-    '                        ################     ###############     #########     #############        ###########                                                                                 ',
-    '                       #################    ################   ##########     ############      ############                              ###############                                       ',
-    '                     ####################  ##############################  ############     #############                          ######################                                       ',
-    '                  ####################################################################    ############                      ##########################                                          ',
-    '      ##############################################################################################     ########################################                                               ',
-    '     #############################################################################################     ###################################                                                      ',
-    '     ###############################################################################################################################                                                            ',
-    '    ############################################################################################################## ###########                                                                  ',
-    '   ######################################################################################################################                                                                       ',
-    '  ######              ###                      #######################################################################                                                                          ',
-    ' #######              ###                      ####################################################################                                                                             ',
-    ' #######              ###                      ###################################################################       ########                                                               ',
-    '########rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr#####                         ###############################################################                ##################################  ',
-    '########rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr####                                ############################################################################################################ ',
-    ' ######                                                                                #####################################################################################################    ',
-    '  ###                                                                                      ########################################################################################             ',
-    '                                                                                              #############################################################                                     ',
-    '                                                                                                #########################################                                                       ',
-    '                                                                                                   ###############################                                                              ',
-    '                                                                                                     #########################                                                                  ',
-    '                                                                                                      #####################                                                                     ',
-    '                                                                                                        ##########                                                                              '
+    '                                            #                                                                   ',
+    '                                       ######                                                                   ',
+    '                                   ########                                                                     ',
+    '                                 #########                                                                      ',
+    '                              ##########                                                                        ',
+    '                           ###########                                                                          ',
+    '                        ############                                                                            ',
+    '                    ##############                                                                              ',
+    '                 ###############                                                                                ',
+    '                 ##############           ####       ####                                                       ',
+    '                #############         #######     ######       ####                                             ',
+    '                ############       ########    ######      ######       ######                                  ',
+    '               ###########   ############  ########     #######     ########                                    ',
+    '              ###########   ###########   ######   #########     ########                      ##########       ',
+    '             #############################################  ##########                 ###################      ',
+    '      ##################################################  ########    ###      #######################          ',
+    '    #############################################################  ##############################               ',
+    '  ######################################################################################                        ',
+    ' ########################## ####################################################                                ',
+    '############################################################################      ##                            ',
+    '########              ##############           #########################################                        ',
+    '########              ####       #                    #######################################################   ',
+    ' ######               ###                                 ######################################################',
+    '   ###                                                        ###############################################   ',
+    '                                                                ########################                        ',
+    '                                                                 #################                              ',
+    '                                                                   #####      ##                                '
 ]
-BLADE_SEAMS = [0, 42, 60, 74, 89, 104, 124, 150, 192]
-ZOFF = 8   # 칼 가운데가 팔 조금 뒤에 오게
-BLADE_TEX = {}   # 부품 이름 → (마스크 열 c0, c1, 행 r0, r1, 판인가)
-def _blade_parts():
-    out = []
+BLADE_VALLEYS = [27, 40, 50, 61, 71, 86]   # 마디 경계 윗점 (톱날 사이 골)
+BLADE_BACK = 6   # 경계가 아래로 내려가며 뒤로 물러나는 칸
+BLADE_TEX = {}   # 부품 이름 → (마디 번호, 뒤집기)
+
+def _seg_of(r, c):
     M = BLADE_MASK
-    for k in range(len(BLADE_SEAMS) - 1):
-        c0, c1 = BLADE_SEAMS[k], BLADE_SEAMS[k + 1]
-        rs = [r for r in range(len(M)) if any(M[r][c] != ' ' for c in range(c0, c1))]
-        r0, r1 = min(rs), max(rs) + 1
-        out.append(('seg%d' % k, 'navy', -1, c0, r0 - ZOFF, 2, c1 - c0, r1 - r0))   # 마디 판 (두께 ≈ 0.6 픽셀)
-        BLADE_TEX['seg%d' % k] = (c0, c1, r0, r1, True)
-        full = [r for r in range(r0, r1) if sum(M[r][c] != ' ' for c in range(c0, c1)) >= 0.92 * (c1 - c0)]
-        if full:   # 칼몸 심 (꽉 찬 줄들) — 두께 1.2 픽셀
-            fr0, fr1 = min(full), max(full) + 1
-            out.append(('core%d' % k, 'navy', -3, c0 + 0.3, fr0 - ZOFF, 6, c1 - c0 - 0.6, fr1 - fr0))
-            BLADE_TEX['core%d' % k] = (c0, c1, fr0, fr1, False)
-    pz = 31.5 - ZOFF   # 자루: 붉은 손잡이 높이에서 뒤로
-    out += [('pole', 'wine', -3.5, -50, pz - 3.5, 7, 50, 7),
-            ('poleCap', 'gray2', -4.5, -54, pz - 4.5, 9, 4, 9)]
-    out += [('poleBand%d' % k, 'gold', -4.2, y, pz - 4.2, 8.4, 2, 8.4) for k, y in enumerate((-6, -27, -47))]
+    top = 14
+    k = 0
+    for v in BLADE_VALLEYS:
+        t = max(0.0, min(1.0, (r - top) / 8.0))
+        if c >= v - BLADE_BACK * (t ** 0.7): k += 1
+    return k
+
+SEG = [[(_seg_of(r, c) if BLADE_MASK[r][c] != ' ' else -1) for c in range(len(BLADE_MASK[0]))] for r in range(len(BLADE_MASK))]
+ROD_ROW = 21.5   # 손잡이 막대 가운데 줄 (홈 속)
+
+def _blade_group(prefix, mirror=False, z0=0.0, y0=0.0, rot=None, piv=None):
+    """큰 칼 한 벌 (판 여덟 + 손잡이). mirror = 칼끝이 -y 쪽 (본디 모습에서 뒤로 뻗을 때)"""
+    out = []
+    nseg = len(BLADE_VALLEYS) + 1
+    for k in range(nseg):
+        cells = [(r, c) for r in range(len(SEG)) for c in range(len(SEG[0])) if SEG[r][c] == k]
+        r0 = min(r for r, c in cells); r1 = max(r for r, c in cells) + 1
+        c0 = min(c for r, c in cells); c1 = max(c for r, c in cells) + 1
+        ya = (-c1 if mirror else c0) + y0
+        name = '%sseg%d' % (prefix, k)
+        out.append((name, 'navy', -1.5, ya, r0 + z0, 3, c1 - c0, r1 - r0) + ((rot, piv) if rot else ()))
+        BLADE_TEX[name] = (k, c0, c1, r0, r1, mirror)
+    # 손잡이 막대 (창 속) · 금테 · 손잡이 머리 구멍 마개
+    def Y(a, b): return ((-b if mirror else a) + y0, b - a)
+    for nm, mat, a, b, w in (('rod', 'wine', 7, 23, 2.6), ('knobA', 'gun2', 7, 8.5, 3.6), ('ringA', 'gold', 10, 11, 3.2), ('ringB', 'gold', 18.5, 19.5, 3.2), ('knobB', 'gun2', 21.5, 23, 3.6)):
+        yy, ln = Y(a, b)
+        out.append((prefix + nm, mat, -w / 2, yy, ROD_ROW - w / 2 + z0, w, ln, w) + ((rot, piv) if rot else ()))
     return out
-FORMS['blade'] = _blade_parts()
-# ── 본디 모습 (검은 갑각 쐐기 몸통 (판이 겹침 · 붉은 문장) · 누런 깃 · 마디진 은빛 송곳 · 위로 솟은 붉은 기둥 둘 (회색 마개) · 옆 둥근 톱니바퀴 ·
-#    등에서 뒤로 솟는 큰 날개 (굽은 뼈대 + 깃털 가시 열둘) · 아래로 처진 작은 날개) ──
+
+FORMS['blade'] = _blade_group('', z0=-ROD_ROW)
+
+# ── 본디 모습 = 합체 상태 (받은 설정 그림 '合体状態'): 앞 = 겹겹 갑각 머리 (붉은 문장 · 구멍 줄 · 옆 둥근 장치) 와 장식 깃을 지난 긴 부리 송곳,
+#    머리 위에 말뚝 기계 (회색 몸 · 나무 개머리 · 앞으로 굽은 갈고리), 뒤로 큰 칼이 꼬리처럼 비스듬히 솟아 뻗음 (톱날이 위). 단위 = 텍셀
 _base = [
-    ('core', 'dark', -4.5, -8, 1, 6, 16, 8),
-    ('plateTop', 'dark2', -4, -6, 0, 5, 15, 1.2),
-    ('plateSideL', 'dark2', -5.2, -6, 2, 0.7, 13, 6),
-    ('plateSideR', 'dark2', 1.5, -6, 2, 0.7, 13, 6),
-    ('plateLow', 'dark2', -3.8, -5, 9, 4.6, 11, 1.5),
-    ('rearPlate', 'dark2', -4, -9.5, 2, 5, 1.5, 6),
-    ('taper', 'dark', -4, 8, 2, 5, 3, 6),
-    ('collar', 'olive', -3.6, 11, 2.5, 4.2, 2, 5),
-    ('drill1', 'silver', -3, 13, 3.5, 3, 3, 3),
-    ('drill2', 'silver', -2.6, 16, 3.9, 2.2, 3, 2.2),
-    ('drill3', 'silver', -2.25, 19, 4.25, 1.5, 3, 1.5),
-    ('drill4', 'silver', -1.95, 22, 4.55, 0.9, 3, 0.9),
-    ('postA', 'wood', -3.6, -6, -4, 2, 2, 5),
-    ('postABand', 'gray2', -3.8, -6.2, -2, 2.4, 2.4, 0.6),
-    ('capA', 'gray', -3.9, -6.4, -5.5, 2.6, 2.8, 1.5),
-    ('postB', 'wood', -3.6, -1, -3, 2, 2, 4),
-    ('capB', 'gray', -3.9, -1.4, -4.5, 2.6, 2.8, 1.5),
-    ('gear', 'light', -6.5, -1, 4, 1.3, 4, 4),
-    ('gearHub', 'gray2', -7, 0, 5, 0.5, 2, 2),
+    ('shell', 'navy', -12, -4, 8, 24, 46, 22),
+    ('shellTop', 'navy2', -11, 0, 5, 22, 40, 3),
+    ('shellTop2', 'navy', -10, 8, 3, 20, 26, 2),
+    ('mount', 'gun2', -5, 6, -2, 10, 22, 5),
+    ('shellRear', 'navy2', -11, -10, 6, 22, 6, 20),
+    ('plateL', 'navy2', -14, 6, 6, 2, 30, 20),
+    ('plateR', 'navy2', 12, 6, 6, 2, 30, 20),
+    ('plateLowL', 'navy', -13, 12, 30, 9, 26, 5),
+    ('plateLowR', 'navy', 4, 12, 30, 9, 26, 5),
+    ('jaw', 'navy2', -8, 30, 24, 16, 14, 9),
+    ('collar', 'brass', -9, 40, 14, 18, 5, 16),
+    ('collarRing', 'brass2', -7, 45, 16, 14, 2, 12),
+    ('beak1', 'navy', -5, 47, 17, 10, 9, 9),
+    ('beak2', 'navy2', -3.5, 56, 18.5, 7, 9, 6),
+    ('beak3', 'navy', -2, 65, 19.5, 4, 8, 4),
+    ('beakEdge', 'silver', -1, 65, 23.5, 2, 12, 1.5),
+    ('beakTip', 'silver', -1, 73, 20.5, 2, 6, 2),
+    ('gear', 'gun', -16, 22, 12, 3, 14, 14),
+    ('gearHub', 'gun2', -18, 26, 16, 2, 6, 6),
+    ('gearR', 'gun', 13, 22, 12, 3, 14, 14),
+    # 위: 말뚝 기계
+    ('pileBody', 'gun', -6, 2, -14, 12, 30, 12),
+    ('pileWood', 'wood2', -6.5, 8, -15, 13, 16, 11),
+    ('pileBand', 'brass2', -7, 13, -15.5, 14, 1.5, 12),
+    ('hookPost', 'gun', -2.5, 30, -30, 5, 5, 16),
+    ('hookArm', 'gun', -2.5, 16, -33, 5, 16, 4),
+    ('hookTip', 'gun2', -2.5, 14, -33, 5, 3, 9),
+    ('stock', 'wood2', -3, 0, -3, 6, 26, 6, (-20, 0, 0), (0, 4, -14)),
+    ('stockButt', 'wood2', -3.5, 20, -5, 7, 7, 10, (-20, 0, 0), (0, 4, -14)),
 ]
-# 큰 날개: 굽은 뼈대 두 마디 (몸 등에서 뒤 · 위 · 바깥으로) + 마디를 따라 깃털 가시
-P0, R1, L1 = (-4, 4, 0.5), (28, 30, 0), 16
-P1 = _end(P0, R1, L1); R2, L2 = (48, 34, 0), 13
-_base += [_rod('spine1', 'dark2', P0, R1, L1, 1.4, 2), _rod('spine2', 'dark2', P1, R2, L2, 1.2, 1.6)]
-k = 0
-for P, R, L in ((P0, R1, L1), (P1, R2, L2)):
-    for t in (0.15, 0.4, 0.65, 0.9):
-        q = _end(P, R, L * t)
-        a = R[0] + 34 + 10 * t
-        _base += [_rod('feather%d' % k, 'dark', q, (a, R[1] + 6, 0), 13 - k * 0.9, 0.8, 1.2),
-                  _rod('featherTip%d' % k, 'dark2', q, (a, R[1] + 6, 0), 2.4, 0.5, 0.6, start=13 - k * 0.9)]
-        k += 1
-# 아래 작은 날개
-for j, (y, L, a) in enumerate(((5, 12, -40), (2, 10, -52), (-1, 8, -64), (-4, 6, -76))):
-    _base += [_rod('fin%d' % j, 'dark', (-2, y, 9.5), (a, 26, 0), L, 0.8, 1.2)]
+_base += _blade_group('t', mirror=True, z0=-ROD_ROW, y0=0, rot=(16, 0, 0), piv=(0, 6, 20))   # 칼은 머리 아래 뒤쪽에 손잡이를 꽂고 꼬리처럼 비스듬히 솟음
 FORMS['base'] = _base
 
-COL = {'gray': ((150, 152, 160), (178, 180, 188), (118, 120, 128)), 'gray2': ((112, 114, 122), (140, 142, 150), (86, 88, 96)),
-       'light': ((196, 198, 204), (226, 228, 232), (160, 162, 170)), 'wood': ((116, 64, 40), (142, 84, 56), (88, 46, 28)),
-       'wood3': ((134, 80, 52), (160, 102, 70), (104, 60, 38)),
-       'wood2': ((158, 72, 46), (184, 96, 64), (124, 54, 34)), 'dark': ((58, 58, 64), (84, 84, 92), (40, 40, 46)),
-       'gray3': ((132, 134, 142), (160, 162, 170), (104, 106, 114)), 'dark2': ((46, 46, 52), (70, 70, 78), (32, 32, 38)),
-       'navy': ((64, 68, 84), (86, 92, 110), (48, 50, 62)), 'navy2': ((76, 82, 100), (98, 106, 126), (58, 62, 76)),
-       'seam': ((34, 36, 44), (50, 52, 62), (26, 28, 34)), 'edge': ((150, 160, 180), (184, 194, 212), (126, 136, 156)),
-       'wine': ((128, 30, 32), (156, 46, 46), (96, 20, 22)), 'gold': ((196, 164, 80), (226, 196, 110), (160, 130, 60)),
-       'red': ((176, 30, 30), (214, 50, 46), (130, 20, 20)), 'olive': ((172, 164, 96), (200, 192, 120), (136, 128, 70)),
-       'silver': ((190, 196, 206), (236, 240, 246), (150, 156, 168))}
-WHITE_LINE = (40, 30, 26)
+# 총 · 말뚝 기계: 픽셀 단위로 짠 것을 텍셀 단위로 (U 배)
+def _scale(ps, k):
+    out = []
+    for p in ps:
+        q = list(p[:2]) + [v * k for v in p[2:8]]
+        if len(p) > 8: q += [p[8], tuple(v * k for v in p[9])]
+        out.append(tuple(q))
+    return out
+FORMS['rifle'] = _scale(FORMS['rifle'], U)
+FORMS['pile'] = _scale(FORMS['pile'], U)
+
+# ── 색 · 텍스처 (마인크래프트다운 픽셀 그림: 면마다 밝기 · 테두리 빛과 그늘 · 고른 잡티 · 판 이음 · 리벳 · 나뭇결) ──
+COL = {'gun': (92, 95, 102), 'gun2': (70, 72, 78), 'gray': (150, 152, 160), 'gray2': (112, 114, 122), 'gray3': (132, 134, 142),
+       'light': (196, 198, 204), 'wood': (116, 64, 40), 'wood2': (132, 60, 40), 'wood3': (134, 80, 52), 'wine': (120, 28, 30),
+       'gold': (198, 164, 78), 'brass': (150, 132, 82), 'brass2': (120, 104, 62), 'navy': (58, 62, 78), 'navy2': (70, 75, 94),
+       'dark': (52, 52, 58), 'dark2': (42, 42, 48), 'red': (176, 30, 30), 'olive': (168, 160, 96), 'silver': (196, 202, 212)}
+# 총 · 말뚝 기계 재질을 피규어 · 합체 그림처럼 짙은 쇳빛으로
+REMAP = {('rifle', 'gray'): 'gun', ('rifle', 'gray2'): 'gun2', ('rifle', 'light'): 'gray', ('pile', 'gray'): 'gun', ('pile', 'gray2'): 'gun2', ('pile', 'light'): 'gray',
+         ('pile', 'wood2'): 'wood3'}
 
 def parts():
-    """(폼, 이름, 재질, u, v, x0, y0, z0, sx, sy, sz, 각, 피벗) — UV 는 선반 채우기로 자동"""
     out, x, y, row = [], 0, 0, 0
+    allp = []
     for form, ps in FORMS.items():
-        for p in ps:
-            rot = p[8] if len(p) > 8 else None; piv = p[9] if len(p) > 9 else None
-            sx, sy, sz = (math.ceil(v) for v in p[5:8])
-            w, h = 2 * (sx + sz), sz + sy
-            if x + w > TW: x, y, row = 0, y + row, 0
-            out.append((form, p[0], p[1], x, y) + tuple(p[2:8]) + (rot, piv))
-            x += w; row = max(row, h)
-    assert y + row <= TH, 'texture too small'
+        for p in ps: allp.append((form, p))
+    allp.sort(key=lambda fp: -(math.ceil(fp[1][6]) + math.ceil(fp[1][7])))   # 큰 것부터 (선반 채우기)
+    for form, p in allp:
+        rot = p[8] if len(p) > 8 else None; piv = p[9] if len(p) > 9 else None
+        sx, sy, sz = (math.ceil(v) for v in p[5:8])
+        w, h = 2 * (sx + sz), sz + sy
+        if x + w > TW: x, y, row = 0, y + row, 0
+        mat = REMAP.get((form, p[1]), p[1])
+        out.append((form, p[0], mat, x, y) + tuple(p[2:8]) + (rot, piv))
+        x += w; row = max(row, h)
+    assert y + row <= TH, 'texture too small %d' % (y + row)
     return out
 
 def faces(u, v, sx, sy, sz):
@@ -268,34 +274,78 @@ def faces(u, v, sx, sy, sz):
             'west': (u, v + sz, sz, sy), 'north': (u + sz, v + sz, sx, sy),
             'east': (u + sz + sx, v + sz, sz, sy), 'south': (u + 2 * sz + sx, v + sz, sx, sy)}
 
-def _blade_face(put, px, name, u, v, sx, sy, sz):
-    """큰 칼 마디: 옆면 (x 쪽 두 면) 에 마스크 모양을 그림 (바깥 투명) — 서쪽 면은 왼쪽 = z 작은 쪽, 동쪽 면은 거울. 다른 면은 판이면 투명, 심이면 칼몸 색"""
-    c0, c1, r0, r1, plane = BLADE_TEX[name]
-    M = BLADE_MASK
-    NAVY, NAVY2, LIGHT, EDGE, SEAM, RED, RED2 = (60, 64, 80), (72, 78, 96), (96, 104, 124), (176, 190, 214), (38, 40, 50), (132, 30, 30), (92, 18, 20)
-    def at(r, c): return 0 <= r < len(M) and 0 <= c < len(M[0]) and M[r][c] != ' '
-    def col(r, c):
-        ch = M[r][c]
-        if ch == 'r': return RED2 if (c % 3 == 0) else RED
-        if c == c0 and c0 > 0 and r >= 21: return SEAM   # 마디 이음매 (칼몸에만)
-        if c == c0 + 1 and c0 > 0 and r >= 21: return LIGHT   # 이음매 옆 밝은 턱
-        if not at(r + 1, c): return EDGE      # 아랫날 (밝게)
-        if not at(r - 1, c) or not at(r, c - 1) or not at(r, c + 1): return LIGHT   # 윤곽
-        return NAVY2 if r < 22 else NAVY
+def _cl(c, d): return tuple(max(0, min(255, int(v + d))) for v in c)
+def _mul(c, k): return tuple(max(0, min(255, int(v * k))) for v in c)
+SHADE = {'north': 1.12, 'south': 0.78, 'west': 1.0, 'east': 0.94, 'up': 0.9, 'down': 0.86}   # north = 위 (팔 쪽), south = 아래
+
+def _blade_face(put, name, u, v, sx, sy, sz, rnd):
+    """큰 칼 마디 판: 옆면에 그 마디 모양 (바깥 투명) · 테두리 빛 · 다른 마디와 닿는 곳 그늘 · 톱날 가운데 능선 · 판 가장자리 면은 모양이 닿는 곳만"""
+    k, c0, c1, r0, r1, mirror = BLADE_TEX[name]
+    def mine(r, c): return 0 <= r < len(SEG) and 0 <= c < len(SEG[0]) and SEG[r][c] == k
+    def any_(r, c): return 0 <= r < len(SEG) and 0 <= c < len(SEG[0]) and SEG[r][c] >= 0
+    def col(r, c, side):
+        base = COL['navy2'] if r < 13 else COL['navy']
+        if not any_(r - 1, c) or not any_(r, c - 1): cc = _cl(base, 46)      # 위 · 앞 테두리 빛
+        elif not any_(r + 1, c): cc = (172, 186, 210)                         # 아랫날 (밝은 날)
+        elif not any_(r, c + 1): cc = _cl(base, 30)
+        elif not mine(r, c - 1) or not mine(r - 1, c): cc = _cl(base, -26)     # 앞 마디가 덮는 이음매 그늘
+        elif not mine(r, c + 1) or not mine(r + 1, c): cc = _cl(base, 18)      # 이음매 턱 빛
+        else:
+            cc = _cl(base, rnd.randint(-4, 4))
+            if r < 13 and (r + c) % 5 == 0: cc = _cl(base, 10)                # 톱날 결 (비스듬한 능선)
+            if k == 0 and r in (19, 20) and c in (2, 3, 5, 6) and SEG[r][c] == 0 and c < 8: cc = (24, 24, 30)   # 손잡이 머리 구멍 둘
+        return _mul(cc, side)
     f = faces(u, v, sx, sy, sz)
     for fname in ('west', 'east'):
-        fu, fv, w, h = f[fname]   # w = z 칸, h = y 칸
+        fu, fv, w, h = f[fname]
         for j in range(h):
             for i in range(w):
-                c = c0 + j
-                r = r0 + (i if fname == 'west' else w - 1 - i)
-                if c < c1 and r < r1 and at(r, c): put(fu + i, fv + j, col(r, c))
-    if True:   # 위아래 · 앞뒤 면 (판은 그 줄 · 칸에 칼이 있을 때만)
-        for fname in ('up', 'down', 'north', 'south'):
-            fu, fv, w, h = f[fname]
-            for j in range(h):
-                for i in range(w):
-                    if not plane: put(fu + i, fv + j, NAVY)
+                c = (c1 - 1 - j) if mirror else (c0 + j)
+                r = (r1 - 1 - i) if fname == 'west' else (r0 + i)   # MC: 서쪽 면은 왼쪽 = z 큰 쪽, 동쪽 면은 왼쪽 = z 작은 쪽
+                if mine(r, c): put(fu + i, fv + j, col(r, c, SHADE[fname]))
+    # 위 · 아래 가장자리 (north = z 작은 쪽 = 위 줄, south = 아래 줄): 그 줄에 모양이 있을 때만
+    for fname, rr in (('north', r0), ('south', r1 - 1)):
+        fu, fv, w, h = f[fname]
+        for j in range(h):
+            c = (c1 - 1 - j) if mirror else (c0 + j)
+            if mine(rr, c):
+                for i in range(w): put(fu + i, fv + j, _mul(_cl(COL['navy'], 20 if fname == 'north' else -10), SHADE[fname]))
+
+def _deco(form, name, mat, fname, i, j, w, h, c, base):
+    """부품별 그림 (텍셀 단위)"""
+    side = fname in ('west', 'east')
+    D = (26, 24, 26)
+    if form == 'rifle':
+        if name == 'wood' and side:
+            for cy in (h // 3, 2 * h // 3):   # 십자 새김 둘 + 글씨 줄
+                if i == w // 2 and abs(j - cy) <= 4: return (58, 30, 20)
+                if j == cy - 2 and abs(i - w // 2) <= 2: return (58, 30, 20)
+            if i == w // 2 - 2 and h // 3 - 3 <= j <= h // 3 + 3 and j % 2 == 0: return (70, 38, 26)
+        if name == 'belly' and side and i >= w - 3 and (j // 3) % 3 == 1: return D   # 구멍
+        if name == 'front' and side and 2 <= j <= 4 and 2 <= i <= w - 3: return (110, 56, 36)
+        if name in ('house', 'houseTop') and side and (i, j) in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): return (40, 42, 46)
+        if name == 'house' and side and j in (h // 2, h // 2 + 1) and 3 < i < w - 3: return _cl(base, -22)
+    if form == 'pile':
+        if name == 'head' and side:
+            t = (j % 8); a = abs(t - 4)
+            if 4 <= i <= w - 5 and abs((i - w // 2)) == a + 1: return D   # W 홈
+        if name in ('rearBody', 'frontBody', 'sleeve', 'head') and side and (i, j) in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)): return (40, 42, 46)
+        if name == 'rearBody' and side and (i == j or i == j - 4): return _cl(base, -18)
+        if name.startswith('skirt') and side and j % 6 == 2 and i == w // 2: return D
+        if name == 'bore' and fname == 'south': return D
+    if form == 'base':
+        if name in ('plateL', 'plateR') and side:   # 붉은 문장 (날개 펼친 십자)
+            cx, cy = w // 2, h // 2
+            dx, dy = i - cx, j - cy
+            if (abs(dx) == abs(dy) // 2 and abs(dy) <= 10) or (dy == 0 and abs(dx) <= 9) or (dx == 0 and abs(dy) <= 6) or (abs(dy) == 3 and abs(dx) <= 4): return (196, 36, 34)
+        if name in ('shell', 'plateLowL', 'plateLowR', 'jaw') and side and j % 5 == 2 and (i * 3 + j) % 7 == 0: return (36, 38, 48)   # 구멍 줄
+        if name.startswith('gear') and side:
+            cx, cy = w / 2 - 0.5, h / 2 - 0.5
+            d = math.hypot(i - cx, j - cy)
+            if abs(d - min(w, h) / 2 + 2) < 0.8: return (150, 152, 160)
+            if d < 2: return D
+        if name.startswith('beak') and side and j % 3 == 0: return _cl(base, -12)
+    return None
 
 def texture(P):
     im = Image.new('RGBA', (TW, TH), (0, 0, 0, 0))
@@ -304,54 +354,28 @@ def texture(P):
         if 0 <= x < TW and 0 <= y < TH: px[int(x), int(y)] = tuple(c) + (255,)
     for form, name, mat, u, v, x0, y0, z0, sx, sy, sz, rot, piv in P:
         sx, sy, sz = (math.ceil(q) for q in (sx, sy, sz))
-        base, hi, lo = COL[mat]
-        if form == 'blade' and name in BLADE_TEX:
-            _blade_face(put, px, name, u, v, sx, sy, sz); continue
-        for f, (fu, fv, w, h) in faces(u, v, sx, sy, sz).items():
+        if name in BLADE_TEX:
+            _blade_face(put, name, u, v, sx, sy, sz, rnd); continue
+        base0 = COL[mat]
+        wood = mat.startswith('wood') or mat == 'wine'
+        for fname, (fu, fv, w, h) in faces(u, v, sx, sy, sz).items():
+            base = _mul(base0, SHADE[fname])
+            along_j = h >= w   # 결 방향 = 면의 긴 쪽
             for j in range(h):
                 for i in range(w):
-                    edge = i == 0 or j == 0 or i == w - 1 or j == h - 1
-                    c = hi if (edge and j == 0) else lo if edge else base
-                    if mat.startswith('wood'):
-                        c = lo if (i * 5 + (j // 4) * 3) % 7 == 0 or edge and i in (0, w - 1) else base
-                    side = f in ('west', 'east')   # 옆면 (x 쪽) = 그림에서 보이는 면
-                    D = (30, 24, 20)
-                    if form == 'rifle':
-                        if name == 'wood' and side:   # 십자 새김 · 글씨 줄
-                            cx = w // 2
-                            for cy in (5, 10):
-                                if i == cx and cy - 2 <= j <= cy + 2: c = WHITE_LINE
-                                if j == cy - 1 and cx - 1 <= i <= cx + 1: c = WHITE_LINE
-                            if j in (3, 4) and i in (cx - 1,) : c = WHITE_LINE
-                        if name == 'belly' and side and (j in (1, 2) or j in (5, 6) or j in (9, 10)) and i >= w - 2: c = D   # 아래 구멍 셋
-                        if name == 'front' and side and 1 <= j <= 2 and 1 <= i <= 3: c = (120, 60, 40)   # 세로 구멍 (안에 나무)
-                        if name == 'house' and side and (i, j) in ((1, 2), (w - 2, 2), (1, h - 2), (w - 2, h - 2), (w // 2, 6)): c = (60, 62, 68)   # 리벳
-                        if name == 'house' and side and j == 9 and 2 <= i < w - 2: c = lo
-                        if name == 'cap' and f == 'north' and (i, j) == (w // 2, h // 2): c = D
-                    if form == 'pile':
-                        if name == 'head' and side and (abs((j % 4) - 2) == abs(i - w // 2) - 1 and 2 <= j <= 5): c = lo   # 옆 W 홈
-                        if name == 'head' and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
-                        if name == 'bore' and f == 'south' : c = D
-                        if name in ('rearBody', 'sleeve') and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
-                        if name == 'discCap' and f == 'north' and (i, j) == (w // 2, h // 2): c = D
-                        if name.startswith('skirt') and side and i == w // 2 and j % 4 == 1: c = D
-                        if name == 'hookEnd' and side and (i, j) == (w // 2, h // 2): c = D
-                    if form == 'base':
-                        if name in ('plateSideL', 'plateSideR') and side:   # 붉은 문장 (날개 달린 십자)
-                            cx, cy = w // 2, h // 2
-                            if (abs(i - cx) == abs(j - cy) and abs(i - cx) <= 2) or (j == cy and abs(i - cx) <= 3) or (i == cx and abs(j - cy) <= 3): c = (190, 30, 30)
-                        if name.startswith('drill') and j % 2 == 1: c = (110, 116, 126)   # 송곳 마디 줄
-                        if name == 'core' and (i + j) % 5 == 0: c = lo   # 갑각 무늬
-                    if form == 'blade':
-                        if name.startswith('seg') or name.startswith('tip'):
-                            if side and i == w - 1: c = (226, 230, 236)   # 날 (아래)
-                            if side and i == 1 and j % 4 == 2: c = (236, 240, 244)   # 톱날 밑 흰 점
-                        if name == 'frame' and side and 2 <= i <= w - 2 and (1 <= j <= 6 or 8 <= j <= 12): c = (24, 22, 24)   # 긴 창 둘
-                        if name == 'frame' and side and i == w - 2 and j in (2, 7, 12): c = (90, 92, 98)
-                    if form == 'blade' and name.startswith('b'): c = hi if (f in ('west', 'east') and rnd.random() < 0.04) else base
-                    if form == 'blade' and name == 'pole' and side and j % 3 == 0: c = lo   # 감은 끈   # 칸 상자 사이 줄무늬 없게
-                    if mat in ('gray', 'gray2', 'dark') and c == base and rnd.random() < 0.05: c = lo
-                    put(fu + i, fv + j, c)
+                    c = _cl(base, rnd.randint(-5, 5))
+                    if wood:   # 나뭇결: 긴 쪽을 따라 물결치는 어두운 줄 · 옹이
+                        a, b = (i, j) if along_j else (j, i)
+                        if (a + int(1.5 * math.sin(b / 4.0 + a))) % 3 == 0: c = _cl(base, -16)
+                        if mat == 'wine' and (a + b) % 4 == 0: c = _cl(base, -26)   # 감은 끈
+                    else:
+                        if rnd.random() < 0.025: c = _cl(base, 22)   # 긁힘
+                        if along_j and h > 14 and j % 12 == 0 and 0 < j < h - 1: c = _cl(base, -20)   # 판 이음
+                    # 테두리: 위 · 왼쪽 빛, 아래 · 오른쪽 그늘
+                    if j == 0 or i == 0: c = _cl(c, 26)
+                    elif j == h - 1 or i == w - 1: c = _cl(c, -24)
+                    d = _deco(form, name, mat, fname, i, j, w, h, c, base)
+                    put(fu + i, fv + j, d if d else c)
     return im
 
 def java(P):
@@ -454,7 +478,7 @@ def preview_json(P, form):
                     q = R((x0 + dx, y0 + dy, z0 + dz))
                     q = (q[0] + pv[0], q[1] + pv[1], q[2] + pv[2])
                     S = FSCALE[form]; cs.append([q[0] * S + OX - 1, (q[1] + OY[form]) * S + 10, q[2] * S])
-        c = COL[mat][0]
+        c = COL[mat]
         out.append({'v': cs, 'col': (c[0] << 16) | (c[1] << 8) | c[2]})
     return {'flip': FLIP[form], 'fx': OX - 1, 'boxes': out}
 
