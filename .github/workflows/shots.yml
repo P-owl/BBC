@@ -1,6 +1,9 @@
 # 시험 촬영: 실제 마인크래프트 (소프트웨어 렌더링) 로 모션 · 무기 · 컷신을 찍어 스크린샷 묶음으로 올림. 손으로만 돌림 (Actions → shots → Run workflow)
 name: shots
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -49,15 +52,16 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: "450"
         run: |
           chmod +x gradlew
-          timeout 35m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots -PshotSet=${{ inputs.set }} --no-daemon 2>&1 | tee shots.log | grep -E "bbc.shots|Exception|Error|FATAL|crash" | head -200 || true
+          timeout 30m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots -PshotSet=${{ inputs.set }} --no-daemon 2>&1 | tee shots.log | grep -E "bbc.shots|Exception|Error|FATAL|crash" | head -200 || true
           ls run-shots/screenshots | head -5; ls run-shots/screenshots | wc -l
-      - uses: actions/upload-artifact@v4
+      - name: 올리기 (릴리스 shots-latest 의 shots-<묶음>.zip)
         if: always()
-        with:
-          name: shots-${{ inputs.set }}
-          path: |
-            city-ability/run-shots/screenshots/
-            city-ability/shots.log
-            city-ability/run-shots/logs/latest.log
-            city-ability/run-shots/crash-reports/
-          if-no-files-found: warn
+        working-directory: city-ability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p out && cp -r run-shots/screenshots out/ 2>/dev/null || true
+          cp shots.log out/ 2>/dev/null || true; cp run-shots/logs/latest.log out/ 2>/dev/null || true; cp -r run-shots/crash-reports out/ 2>/dev/null || true
+          (cd out && zip -qr ../shots-${{ inputs.set }}.zip .)
+          gh release view shots-latest >/dev/null 2>&1 || gh release create shots-latest --title "시험 촬영 (최신)" --notes "Actions 'shots' 가 찍은 스크린샷 묶음" --prerelease
+          gh release upload shots-latest shots-${{ inputs.set }}.zip --clobber

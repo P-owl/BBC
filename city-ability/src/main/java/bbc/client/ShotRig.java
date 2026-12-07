@@ -87,6 +87,12 @@ public final class ShotRig {
     // ── 진행 ──
     private static void tick(MinecraftClient c) {
         tick++;
+        if (tick % 100 == 0 && phase < 4) {   // 진단: 어디서 멈췄는지 (화면 · 월드 · 서버) + 그때 화면 한 장
+            log("상태 phase=" + phase + " tick=" + tick + " screen=" + (c.currentScreen == null ? "-" : c.currentScreen.getClass().getSimpleName())
+                    + " overlay=" + (c.getOverlay() == null ? "-" : c.getOverlay().getClass().getSimpleName()) + " world=" + (c.world != null) + " server=" + (c.getServer() != null) + " player=" + (c.player != null));
+            if (tick % 400 == 0) shot(c, String.format("diag_%05d", tick));
+            if (tick > 12000) { log("너무 오래 걸려 그만둠"); c.scheduleStop(); phase = 10; }
+        }
         if (wait > 0) { wait--; return; }
         try {
             switch (phase) {
