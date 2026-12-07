@@ -259,12 +259,29 @@ public final class KeyArts {
     }
 
     // ── 각성 (제7성전) ──
-    /** 제7성전의 모습 (받은 설정 그림 넷): rifle 총 · pile 말뚝 기계 · blade 큰 칼 · base 본디 모습. back 틱 뒤 총으로 돌아옴 (그새 다른 기술이 바꿨으면 그대로) */
+    /** 제7성전의 모습 (받은 설정 그림 · 3D 조형 · 영상): rifle 총 · pile 말뚝 기계 · pileX 말뚝을 뽑은 모습 · blade 큰 칼 · whip 마디가 풀린 뱀칼 · base 합체 상태.
+     *  form = 기술 시작 (back 틱 뒤 총으로), stage = 기술 도중 바꿈 (그새 다른 기술이 시작됐으면 무시). 모습이 바뀔 때마다 손에서 푸른 빛 · 쇠 소리 (변형) */
     private static final java.util.Map<UUID, Long> FORM_AT = new java.util.concurrent.ConcurrentHashMap<>();
-    static void form(ServerPlayerEntity p, String f, int back) {
-        Motion.play(p, "#scripture:" + f);
+    private static final java.util.Map<UUID, String> FORM_NOW = new java.util.concurrent.ConcurrentHashMap<>();
+    static long form(ServerPlayerEntity p, String f, int back) {
+        setForm(p, f);
         long at = Combat.now(); FORM_AT.put(p.getUuid(), at);
-        if (back > 0) Tasks.later(back, () -> { Long now = FORM_AT.get(p.getUuid()); if (now != null && now == at && Awaken.active(p)) Motion.play(p, "#scripture:rifle"); });
+        if (back > 0) Tasks.later(back, () -> { Long now = FORM_AT.get(p.getUuid()); if (now != null && now == at && Awaken.active(p)) setForm(p, "rifle"); });
+        return at;
+    }
+    static void stage(ServerPlayerEntity p, long token, int tick, String f) {
+        Tasks.later(tick, () -> { Long now = FORM_AT.get(p.getUuid()); if (now != null && now == token && Awaken.active(p)) setForm(p, f); });
+    }
+    private static void setForm(ServerPlayerEntity p, String f) {
+        Motion.play(p, "#scripture:" + f);
+        String was = FORM_NOW.put(p.getUuid(), f);
+        if (f.equals(was)) return;
+        ServerWorld w = p.getServerWorld();
+        Vec3d hand = p.getPos().add(0, 1.0, 0).add(new Vec3d(-look(p).z, 0, look(p).x).multiply(-0.4)).add(look(p).multiply(0.5));
+        boolean small = f.equals("pileX") || f.equals("whip") || "pileX".equals(was) || "whip".equals(was);   // 같은 무기 안의 변형은 작게
+        WorldFx.sparks(w, hand, small ? 0.5 : 0.9, small ? 6 : 12, 6, CYAN);
+        if (!small) { WorldFx.flash(w, hand, 0.9); WorldFx.ring(w, hand, look(p), 0.2, 1.1, 0.1, 7, CYAN); }
+        PriestSounds.se(p, PriestSounds.KEY, small ? 0.8f : 1.1f, small ? 1.4f : 0.9f);
     }
     /** 성전 포신 끝 (오른손 앞) */
     private static Vec3d muzzle(ServerPlayerEntity p, Vec3d dir) {
@@ -304,7 +321,8 @@ public final class KeyArts {
     static boolean smash(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_smash");
-        form(p, "pile", 40);
+        long tk = form(p, "pile", 40);
+        stage(p, tk, 9, "pileX"); stage(p, tk, 17, "pile");   // 내리찍는 순간 말뚝이 튀어나와 땅에 박힘
         Motion.play(p, "prh_smash");
         java.util.function.Consumer<Vec3d> hit = at -> {
             Vec3d g = ground(p, at);
@@ -323,7 +341,8 @@ public final class KeyArts {
     static boolean pile(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_pile");
-        form(p, "pile", 40);
+        long tk = form(p, "pile", 40);
+        stage(p, tk, 8, "pileX"); stage(p, tk, 18, "pile");   // 밀어 올리며 말뚝 사출 → 터진 뒤 거둠
         Motion.play(p, "prh_pile");
         Vec3d f = look(p);
         Vec3d dir = m == 2 ? new Vec3d(f.x * 0.7, -0.7, f.z * 0.7) : f;
@@ -371,7 +390,9 @@ public final class KeyArts {
     static boolean spin(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_spin");
-        form(p, "blade", 44);
+        long tk = form(p, "blade", 44);
+        stage(p, tk, 5, "whip"); stage(p, tk, 11, "blade");   // 휘두를 때마다 마디가 풀려 채찍처럼 늘어남 (받은 영상의 뱀칼)
+        if (m != 1) { stage(p, tk, 13, "whip"); stage(p, tk, 19, "blade"); }
         Motion.play(p, "prh_spin");
         int[] at = m == 1 ? new int[]{8} : new int[]{8, 16};
         for (int t0 : at) {
@@ -380,6 +401,8 @@ public final class KeyArts {
                 for (int k = 0; k < 4; k++) WorldFx.slash(w, c, new Vec3d(Math.cos(k * Math.PI / 2), 0, Math.sin(k * Math.PI / 2)), 3.4, 10, k % 2 == 0, k % 2 == 0 ? WHITE : CYAN);
                 WorldFx.wave(w, p.getPos().add(0, 0.2, 0), 0.5, 3.6, 10, CYAN);
                 for (LivingEntity t : near(p, c, 3.6)) Combat.hit(p, t, P_SPIN);
+                for (int k = 0; k < 3; k++) { double a = w.random.nextDouble() * Math.PI * 2; Vec3d d = new Vec3d(Math.cos(a), 0.15, Math.sin(a));   // 풀린 마디가 휘도는 자국
+                    fx(w, c, "keys:" + v(c) + "," + n(d.x) + "," + n(d.y) + "," + n(d.z) + ",3,0.5,3.2,5,-1"); }
                 PriestSounds.se(p, PriestSounds.PALM, 1.2f, 0.7f);
             });
         }
@@ -409,7 +432,7 @@ public final class KeyArts {
     static boolean safety(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_buff");
-        form(p, "base", 46);
+        form(p, "base", 46);   // 성전이 합체 상태로 — 안전장치 해제
         Motion.play(p, "prh_buff");
         Tasks.later(10, () -> {
             bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.DMG, 0.25, 200);
@@ -447,7 +470,7 @@ public final class KeyArts {
             WorldFx.flash(w, hand, 2.8);
             WorldFx.ring(w, hand, new Vec3d(0, 1, 0), 0.3, 2.2, 0.14, 12, CYAN);
             Motion.play(p, "#hkeys:off");
-            form(p, "base", AWAKE_CUT - 38);
+            form(p, "base", 0);   // 빛 속에서 합체 상태의 성전이 손에
             PriestSounds.se(p, PriestSounds.KEY, 1.3f, 0.4f);
         });
         Tasks.later(64, () -> {   // 내리꽂음
@@ -459,11 +482,12 @@ public final class KeyArts {
             bbc.combat.Fx.shakeAround(w, g, 14, 0.8f);
             PriestSounds.se(p, PriestSounds.ROCK, 1.6f, 0.6f);
         });
+        Tasks.later(86, () -> form(p, "rifle", 0));   // 합체 상태가 총으로 바뀌어 손에 (받은 각성 스프라이트: 팔을 옆으로 뻗어 가로로 듦 → 어깨에 멤)
         Tasks.later(96, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 2.6, 1.0, 3, 0, 18, BLUE, 0.07));
         Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "◆ 제7성전 — 기술 7장이 바뀜 (포격 · 내리찍기 · 말뚝 · 질주 · 회전 · 공중 · 해제) · 각성기: 하늘의 탄두", Formatting.AQUA));
     }
 
-    static void awakenEnd(ServerPlayerEntity p) { Motion.play(p, "#scripture:off"); }
+    static void awakenEnd(ServerPlayerEntity p) { Motion.play(p, "#scripture:off"); FORM_NOW.remove(p.getUuid()); FORM_AT.remove(p.getUuid()); }
 
     /** 각성기: 하늘로 쏘아 올린 탄두가 빛기둥으로 쏟아짐 (받은 각성 영상 65.8~78.4초 그대로, 252틱) */
     static boolean ult(ServerPlayerEntity p) {
@@ -479,7 +503,8 @@ public final class KeyArts {
         scene(vs, "keys_ult");
         sub(vs, "hku1", 16, 52); sub(vs, "hku2", 70, 60); sub(vs, "hku3", 132, 52);
         Motion.play(p, "prh_ult");
-        form(p, "base", ULT_CUT);
+        long tk = form(p, "base", 0);
+        stage(p, tk, 28, "rifle");   // 하늘을 겨눌 때 총으로 (받은 영상 각성기)
         Vec3d start = p.getPos(); float yaw = p.getYaw();
         Vec3d[] me = {start};
         for (int i = 0; i < ULT_CUT; i += 2) {

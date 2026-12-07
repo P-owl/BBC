@@ -15,10 +15,10 @@ JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'c
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
 TW, TH = 512, 512
 U = 2   # 텍셀 밀도: 총 · 말뚝 기계는 픽셀 단위로 짠 뒤 U 배 (텍셀 = 0.5 픽셀 남짓, 모든 모습이 같은 밀도 — 마인크래프트다운 고른 픽셀)
-OY = {'rifle': -16, 'pile': -30, 'blade': -15, 'base': -22}   # 쥔 곳 (텍셀 단위)
+OY = {'rifle': -16, 'pile': -30, 'pileX': -30, 'blade': -15, 'whip': -15, 'base': -22}   # 쥔 곳 (텍셀 단위)
 OX = -2.5   # 팔 바깥으로 (픽셀) — 늘어뜨려 세웠을 때 팔 뒤에 숨지 않게
-FSCALE = {'rifle': 0.425, 'pile': 0.425, 'blade': 0.375, 'base': 0.375}   # 텍셀 → 픽셀
-FLIP = {'rifle': True, 'pile': True, 'base': False, 'blade': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
+FSCALE = {'rifle': 0.425, 'pile': 0.425, 'pileX': 0.425, 'blade': 0.375, 'whip': 0.375, 'base': 0.375}   # 텍셀 → 픽셀
+FLIP = {'rifle': True, 'pile': True, 'pileX': True, 'base': False, 'blade': True, 'whip': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
 
 FORMS = {}
 
@@ -175,18 +175,22 @@ def _seg_of(r, c):
 SEG = [[(_seg_of(r, c) if BLADE_MASK[r][c] != ' ' else -1) for c in range(len(BLADE_MASK[0]))] for r in range(len(BLADE_MASK))]
 ROD_ROW = 21.5   # 손잡이 막대 가운데 줄 (홈 속)
 
-def _blade_group(prefix, mirror=False, z0=0.0, y0=0.0, rot=None, piv=None):
-    """큰 칼 한 벌 (판 여덟 + 손잡이). mirror = 칼끝이 -y 쪽 (본디 모습에서 뒤로 뻗을 때)"""
+def _blade_group(prefix, mirror=False, z0=0.0, y0=0.0, rot=None, piv=None, spread=0.0):
+    """큰 칼 한 벌 (판 일곱 + 손잡이). mirror = 칼끝이 -y 쪽 (본디 모습에서 뒤로 뻗을 때). spread = 마디마다 벌어지는 칸 (뱀칼처럼 풀린 모습, 사이를 쇠줄로 이음)"""
     out = []
     nseg = len(BLADE_VALLEYS) + 1
     for k in range(nseg):
         cells = [(r, c) for r in range(len(SEG)) for c in range(len(SEG[0])) if SEG[r][c] == k]
         r0 = min(r for r, c in cells); r1 = max(r for r, c in cells) + 1
         c0 = min(c for r, c in cells); c1 = max(c for r, c in cells) + 1
-        ya = (-c1 if mirror else c0) + y0
+        ya = (-c1 - k * spread if mirror else c0 + k * spread) + y0
         name = '%sseg%d' % (prefix, k)
         out.append((name, 'navy', -1.5, ya, r0 + z0, 3, c1 - c0, r1 - r0) + ((rot, piv) if rot else ()))
         BLADE_TEX[name] = (k, c0, c1, r0, r1, mirror)
+        if spread and k > 0:   # 앞 마디와 이어 주는 쇠줄 (칼몸 가운데 높이)
+            v0 = BLADE_VALLEYS[k - 1] + (k - 1) * spread
+            yy = (-(v0 + spread + 1) if mirror else v0 - 1) + y0
+            out.append(('%schain%d' % (prefix, k), 'gun2', -0.6, yy, 17.5 + z0, 1.2, spread + 2, 1.2) + ((rot, piv) if rot else ()))
     # 손잡이 막대 (창 속) · 금테 · 손잡이 머리 구멍 마개
     def Y(a, b): return ((-b if mirror else a) + y0, b - a)
     for nm, mat, a, b, w in (('rod', 'wine', 7, 23, 2.6), ('knobA', 'gun2', 7, 8.5, 3.6), ('ringA', 'gold', 10, 11, 3.2), ('ringB', 'gold', 18.5, 19.5, 3.2), ('knobB', 'gun2', 21.5, 23, 3.6)):
@@ -195,6 +199,7 @@ def _blade_group(prefix, mirror=False, z0=0.0, y0=0.0, rot=None, piv=None):
     return out
 
 FORMS['blade'] = _blade_group('', z0=-ROD_ROW)
+FORMS['whip'] = _blade_group('w', z0=-ROD_ROW, spread=7)   # 풀린 뱀칼 (회전 베기 휘두를 때)
 
 # ── 본디 모습 = 합체 상태 (받은 설정 그림 '合体状態'): 앞 = 겹겹 갑각 머리 (붉은 문장 · 구멍 줄 · 옆 둥근 장치) 와 장식 깃을 지난 긴 부리 송곳,
 #    머리 위에 말뚝 기계 (회색 몸 · 나무 개머리 · 앞으로 굽은 갈고리), 뒤로 큰 칼이 꼬리처럼 비스듬히 솟아 뻗음 (톱날이 위). 단위 = 텍셀
@@ -242,6 +247,17 @@ def _scale(ps, k):
     return out
 FORMS['rifle'] = _scale(FORMS['rifle'], U)
 FORMS['pile'] = _scale(FORMS['pile'], U)
+def _pile_out(ps, d):
+    """말뚝을 앞으로 d 텍셀 뽑은 모습 (박을 때)"""
+    out = []
+    for p in ps:
+        q = list(p)
+        if p[0] in ('spikeA', 'spikeB'): q[6] = p[6] + d
+        if p[0] in ('spikeTip', 'spikeTip2'): q[3] = p[3] + d
+        q[0] = 'x' + p[0]
+        out.append(tuple(q))
+    return out
+FORMS['pileX'] = _pile_out(FORMS['pile'], 26)
 
 # ── 색 · 텍스처 (마인크래프트다운 픽셀 그림: 면마다 밝기 · 테두리 빛과 그늘 · 고른 잡티 · 판 이음 · 리벳 · 나뭇결) ──
 COL = {'gun': (92, 95, 102), 'gun2': (70, 72, 78), 'gray': (150, 152, 160), 'gray2': (112, 114, 122), 'gray3': (132, 134, 142),
@@ -250,6 +266,7 @@ COL = {'gun': (92, 95, 102), 'gun2': (70, 72, 78), 'gray': (150, 152, 160), 'gra
        'dark': (52, 52, 58), 'dark2': (42, 42, 48), 'red': (176, 30, 30), 'olive': (168, 160, 96), 'silver': (196, 202, 212)}
 # 총 · 말뚝 기계 재질을 피규어 · 합체 그림처럼 짙은 쇳빛으로
 REMAP = {('rifle', 'gray'): 'gun', ('rifle', 'gray2'): 'gun2', ('rifle', 'light'): 'gray', ('pile', 'gray'): 'gun', ('pile', 'gray2'): 'gun2', ('pile', 'light'): 'gray',
+         ('pileX', 'gray'): 'gun', ('pileX', 'gray2'): 'gun2', ('pileX', 'light'): 'gray', ('pileX', 'wood2'): 'wood3',
          ('pile', 'wood2'): 'wood3'}
 
 def parts():
@@ -374,7 +391,7 @@ def texture(P):
                     # 테두리: 위 · 왼쪽 빛, 아래 · 오른쪽 그늘
                     if j == 0 or i == 0: c = _cl(c, 26)
                     elif j == h - 1 or i == w - 1: c = _cl(c, -24)
-                    d = _deco(form, name, mat, fname, i, j, w, h, c, base)
+                    d = _deco('pile' if form == 'pileX' else form, name[1:] if form == 'pileX' else name, mat, fname, i, j, w, h, c, base)
                     put(fu + i, fv + j, d if d else c)
     return im
 
