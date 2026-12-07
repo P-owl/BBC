@@ -567,12 +567,12 @@ public final class BodyArts {
         return true;
     }
 
-    private static List<ServerPlayerEntity> viewers(ServerPlayerEntity p, LivingEntity t) {
+    static List<ServerPlayerEntity> viewers(ServerPlayerEntity p, LivingEntity t) {
         List<ServerPlayerEntity> v = new ArrayList<>(List.of(p));
         if (t instanceof ServerPlayerEntity sp) v.add(sp);
         return v;
     }
-    private static void cut(List<ServerPlayerEntity> vs, String shot, ServerPlayerEntity p, LivingEntity t) {
+    static void cut(List<ServerPlayerEntity> vs, String shot, ServerPlayerEntity p, LivingEntity t) {
         bbc.net.CutscenePayload pl = new bbc.net.CutscenePayload(shot, p.getId(), t != null ? t.getId() : -1);
         for (ServerPlayerEntity vw : vs) if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(vw, bbc.net.CutscenePayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(vw, pl);
     }

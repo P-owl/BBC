@@ -26,17 +26,18 @@ public final class PriestSounds {
             ROCK = snd("priest_se.rock"), MUD = snd("priest_se.mud"), DARK = snd("priest_se.dark");
 
     /** 목소리 줄 (리소스팩 sounds.json 의 이벤트 이름과 같음) */
-    public static final String[] VOICES = {"chant1", "chant2", "chant_end", "chant_now", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death", "kiai", "f_transform", "f_welcome", "f_awaken", "f_skill", "f_atk", "f_laugh", "heart1", "heart2", "heart3", "f_kill", "f_death", "bchant1", "bchant2", "bchant3", "bchant4", "bchant5", "bchant6", "bchant7", "bchant8", "bchant9", "bchant0", "bchant_fin", "fist_awaken", "fist_taunt", "fist_shout", "fist_name", "fist_end", "fist_hit", "fist_big", "fk1", "fk3", "fk4"};
+    public static final String[] VOICES = {"chant1", "chant2", "chant_end", "chant_now", "awaken", "flash", "slam", "keys", "combo", "ult_start", "ult_end", "fall", "fall_ult", "fall_end", "kill", "death", "kiai", "f_transform", "f_welcome", "f_awaken", "f_skill", "f_atk", "f_laugh", "heart1", "heart2", "heart3", "f_kill", "f_death", "hk_fan", "hk_slide", "hk_rise", "hk_lunge", "hk_pillar", "hk_rain", "hk_wall", "hk_atk", "hk_kill", "hk_death", "hk_chant", "hp_awaken", "hp_fire", "hp_smash", "hp_pile", "hp_glide", "hp_spin", "hp_air", "hp_buff", "hp_atk", "hp_kill", "bchant1", "bchant2", "bchant3", "bchant4", "bchant5", "bchant6", "bchant7", "bchant8", "bchant9", "bchant0", "bchant_fin", "fist_awaken", "fist_taunt", "fist_shout", "fist_name", "fist_end", "fist_hit", "fist_big", "fk1", "fk3", "fk4"};
     private static final Map<String, SoundEvent> V = new HashMap<>();
     static { for (String k : VOICES) V.put(k, snd("priest_voice." + k)); }
     /** 줄 길이 (틱, 팩의 가장 긴 변형 기준 — 팩을 다시 만들면 build.py 의 .lens.json 으로 갱신) */
     private static final Map<String, Integer> LEN = new HashMap<>();
-    static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 25, "awaken", 25, "flash", 18, "slam", 15, "keys", 25, "combo", 25, "ult_start", 28, "ult_end", 18, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 60, "death", 35, "kiai", 13, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39, "bchant1", 154, "bchant2", 136, "bchant3", 46, "bchant4", 82, "bchant5", 86, "bchant6", 204, "bchant7", 128, "bchant8", 110, "bchant9", 92, "bchant0", 37, "bchant_fin", 66, "fist_awaken", 96, "fist_taunt", 45, "fist_shout", 90, "fist_name", 28, "fist_end", 110, "fist_hit", 10, "fist_big", 15, "fk1", 120, "fk3", 60, "fk4", 228}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
+    static { Object[] l = {"chant1", 37, "chant2", 80, "chant_end", 93, "chant_now", 25, "awaken", 25, "flash", 18, "slam", 15, "keys", 25, "combo", 25, "ult_start", 28, "ult_end", 18, "fall", 56, "fall_ult", 47, "fall_end", 57, "kill", 60, "death", 35, "kiai", 13, "f_transform", 65, "f_welcome", 85, "f_awaken", 42, "f_skill", 30, "f_atk", 27, "f_laugh", 57, "heart1", 64, "heart2", 23, "heart3", 44, "f_kill", 80, "f_death", 39, "hk_fan", 38, "hk_slide", 18, "hk_rise", 17, "hk_lunge", 18, "hk_pillar", 15, "hk_rain", 40, "hk_wall", 17, "hk_atk", 11, "hk_kill", 67, "hk_death", 60, "hk_chant", 29, "hp_awaken", 88, "hp_fire", 22, "hp_smash", 20, "hp_pile", 23, "hp_glide", 16, "hp_spin", 27, "hp_air", 18, "hp_buff", 41, "hp_atk", 10, "hp_kill", 32, "bchant1", 154, "bchant2", 136, "bchant3", 46, "bchant4", 82, "bchant5", 86, "bchant6", 204, "bchant7", 128, "bchant8", 110, "bchant9", 92, "bchant0", 37, "bchant_fin", 66, "fist_awaken", 96, "fist_taunt", 45, "fist_shout", 90, "fist_name", 28, "fist_end", 110, "fist_hit", 10, "fist_big", 15, "fk1", 120, "fk3", 60, "fk4", 228}; for (int i = 0; i < l.length; i += 2) LEN.put((String) l[i], (Integer) l[i + 1]); }
     /** 우선순위: 3 = 영창 · 각성 · 각성기 · 변신 · 죽음 (말하던 걸 끊고 바로), 2 = 기술 이름 · 처치 · 웃음, 1 = 잡담(평타 기합) — 다른 말 중이면 안 함 */
     private static int prio(String k) {
         if (k.startsWith("chant") || k.startsWith("bchant") || k.startsWith("fist_") || k.startsWith("ult") || k.startsWith("heart") || k.equals("awaken") || k.equals("f_awaken")
                 || k.startsWith("fall") || k.equals("f_transform") || k.equals("f_welcome") || k.endsWith("death")) return 3;
-        if (k.equals("combo") || k.equals("f_atk") || k.equals("kiai")) return 1;
+        if (k.equals("combo") || k.equals("f_atk") || k.equals("kiai") || k.equals("hk_atk") || k.equals("hp_atk")) return 1;
+        if (k.equals("hp_awaken") || k.equals("hk_chant")) return 3;
         return 2;
     }
     private record Talk(String key, int prio, long until) {}
@@ -47,6 +48,8 @@ public final class PriestSounds {
      * 낮은 줄은 버림. (예전엔 0.8초 잠금 하나라 영창 · 각성기 대사가 앞의 기합에 막혀 통째로 안 나오는 일이 있었음)
      */
     public static void voice(ServerPlayerEntity p, String key) {
+        key = KeyArts.remap(p, key);   // 흑건 사수는 시엘 목소리
+        if (key == null) return;
         SoundEvent s = V.get(key);
         if (s == null) return;
         long now = p.getServerWorld().getTime();

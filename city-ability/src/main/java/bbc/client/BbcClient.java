@@ -77,13 +77,14 @@ public class BbcClient implements ClientModInitializer {
         });
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> bbc.client.alchemy.AutomailRender.BODIES.clear());
         net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) { helper.register(new bbc.client.alchemy.AutomailRender(pr)); helper.register(new LightBladeRender(pr)); helper.register(new HornRender(pr)); helper.register(new UltimateRender(pr)); helper.register(new BlackKeyRender(pr)); }
+            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer pr) { helper.register(new bbc.client.alchemy.AutomailRender(pr)); helper.register(new LightBladeRender(pr)); helper.register(new HornRender(pr)); helper.register(new UltimateRender(pr)); helper.register(new BlackKeyRender(pr)); helper.register(new ScriptureRender(pr)); }
         });
         ClientPlayNetworking.registerGlobalReceiver(MotionPayload.ID, (payload, ctx) -> ctx.client().execute(() -> {
             if (ctx.client().world == null) return;
             if (StoneSkin.handle(payload.entityId(), payload.motion())) return;
             if (LightBladeRender.handle(payload.entityId(), payload.motion())) return;
             if (BlackKeyRender.handle(payload.entityId(), payload.motion())) return;
+            if (ScriptureRender.handle(payload.entityId(), payload.motion())) return;
             if (Pinned.handle(payload.entityId(), payload.motion())) return;
             if (UltimateRender.handle(payload.entityId(), payload.motion())) return;
             if (UltimateFx.handle(payload.entityId(), payload.motion())) return;
@@ -99,7 +100,7 @@ public class BbcClient implements ClientModInitializer {
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatStatePayload.ID,
                 (payload, ctx) -> ctx.client().execute(() -> combat = payload.on()));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); ScriptureRender.clear(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
 
         // 바닐라가 F·Q를 처리하기 전에 가로챔
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
