@@ -25,6 +25,7 @@ public abstract class CameraMixin {
     @Inject(method = "update", at = @At("TAIL"))
     private void bbc$shake(BlockView area, Entity focused, boolean thirdPerson, boolean inverse, float delta, CallbackInfo ci) {
         double[] cs = Cutscene.camera(getPos(), getYaw(), getPitch(), delta);
+        if (cs == null) cs = bbc.client.ShotRig.camera(delta);   // 시험 촬영 카메라 (-Dbbc.shots 일 때만)
         if (cs != null) {
             setPos(cs[0], cs[1], cs[2]);
             setRotation((float) cs[3], (float) cs[4]);

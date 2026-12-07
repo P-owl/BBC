@@ -51,6 +51,7 @@ public class BbcClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ShotRig.init();   // 시험 촬영 (-Dbbc.shots 일 때만)
         toggle = key("toggle", KEY_GRAVE);
         // 기본은 숫자키(핫바 키)로 쓰고, 따로 키를 지정하고 싶은 사람만 설정에서 이 키를 정함 (기본 없음)
         for (int i = 0; i < 5; i++) SKILL[i] = key("skill_" + SKILL_NAMES[i], InputUtil.UNKNOWN_KEY.getCode());

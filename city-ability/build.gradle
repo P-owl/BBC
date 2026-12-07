@@ -34,3 +34,16 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+// 시험 촬영 (./gradlew runShots) — 실제 게임을 띄워 흑건 사수 모션 · 무기 · 컷신을 찍고 끔 (client/ShotRig). GitHub Actions 'shots' 가 씀
+loom {
+    runs {
+        shots {
+            client()
+            name = "Shots"
+            vmArg "-Dbbc.shots=${project.findProperty('shotSet') ?: 'keys'}"
+            programArgs "--width", "960", "--height", "540"
+            runDir "run-shots"
+        }
+    }
+}
