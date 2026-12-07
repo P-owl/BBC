@@ -14,85 +14,164 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'client', 'ScriptureModel.java')
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
 TW, TH = 256, 256
-SCALE = 0.95
-OY = {'rifle': -6, 'pile': -6, 'blade': 0, 'base': 4}   # 무기를 주먹 앞으로 (픽셀) — 쥔 곳이 뒤쪽이 되게 (늘어뜨려 세우면 대부분이 어깨 위로)
+SCALE = 0.85
+OY = {'rifle': -8, 'pile': -8, 'blade': 3, 'base': -12}   # 무기를 주먹 앞으로 (픽셀) — 쥔 곳이 뒤쪽이 되게 (늘어뜨려 세우면 대부분이 어깨 위로)
 OX = -2.5   # 팔 바깥으로 (픽셀) — 늘어뜨려 세웠을 때 팔 뒤에 숨지 않게
-FLIP = {'rifle': True, 'pile': True, 'base': True, 'blade': False}   # 팔을 늘어뜨리면 거꾸로 쥐어 세움 (칼은 그대로 아래로)
+FLIP = {'rifle': True, 'pile': True, 'base': False, 'blade': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
 
 FORMS = {}
-# ── 총 (옆에서 본 그림: 뒤 1/3 = 위로 솟고 아래로 내려온 크고 각진 회색 덮개 · 가운데 = 긴 나무 몸통 (아래에 구멍 난 나무) · 위에 가는 쇠줄 ·
-#    앞 = 쇠깃 (아래로 고리 달린 받침) · 원뿔 포구) ──
+
+def _rot(p, y, r, v):
+    """ModelPart 회전 (rotationZYX(roll, yaw, pitch)) 을 점에"""
+    p, y, r = (math.radians(q) for q in (p, y, r))
+    x, yy, z = v
+    yy, z = yy * math.cos(p) - z * math.sin(p), yy * math.sin(p) + z * math.cos(p)
+    x, z = x * math.cos(y) + z * math.sin(y), -x * math.sin(y) + z * math.cos(y)
+    x, yy = x * math.cos(r) - yy * math.sin(r), x * math.sin(r) + yy * math.cos(r)
+    return (x, yy, z)
+
+def _rod(name, mat, piv, rot, L, w, t, back=True, start=0.0):
+    """피벗에서 (돌린) -y (back) 또는 +y 쪽으로 뻗는 막대. w = x 두께, t = z 두께"""
+    y0 = -L - start if back else start
+    return (name, mat, -w / 2, y0, -t / 2, w, L, t, rot, piv)
+
+def _end(piv, rot, L, back=True):
+    d = _rot(*rot, (0, -L if back else L, 0))
+    return (piv[0] + d[0], piv[1] + d[1], piv[2] + d[2])
+
+# ── 총 (설정 그림 옆모습을 픽셀로 잰 비율: 길이 36 · 원뿔 포구 3.6 · 앞 쇠뭉치 3 (세로 구멍) · 나무 몸통 위에 가는 쇠줄 ·
+#    나무 아랫선이 뒤로 갈수록 내려가며 구멍 셋 · 옆에 가로 홈 판 · 쇠띠 하나 · 뒤 덮개는 위가 뒤로 솟고 아래에 긴 받침판 · 뒤 끝 둥근 마개) ──
 FORMS['rifle'] = [
-    ('rear', 'gray', -3.5, -6, 0, 5, 10, 9),
-    ('rearSlope', 'gray', -3.5, 4, 1.5, 5, 2, 7),
-    ('rearPlate', 'gray2', -3, -7, 1, 4, 1, 7),
-    ('rearProng', 'gray2', -3, -6, 9, 4, 8, 1.5),
-    ('rearPeg', 'light', -2, -7.5, 3.5, 2, 1, 2),
-    ('stock', 'wood3', -3, 6, 2, 4, 18, 5),
-    ('belly', 'wood3', -2.5, 6, 7, 3, 11, 2.5),
-    ('belly2', 'wood3', -2.5, 9, 9.5, 3, 6, 1),
-    ('rail', 'gray2', -2, 6, 1, 2, 18, 1),
-    ('collar', 'gray', -3.5, 24, 1.5, 5, 2, 6),
-    ('bracket', 'gray2', -3, 23, 7.5, 4, 3, 3),
-    ('cone1', 'light', -2.5, 26, 3, 3, 2, 3),
-    ('cone2', 'light', -2, 28, 3.5, 2, 2, 2),
-    ('tip', 'gray2', -1.75, 30, 3.75, 1.5, 1, 1.5),
+    ('house', 'gray', -4, 0, -1, 6, 13, 10),
+    ('houseTop', 'gray', -4, 0, 0, 6, 17, 1.5, (12, 0, 0), (0, 0, -2.6)),
+    ('houseFront', 'gray', -3.8, 13, 0.6, 5.6, 3, 4.6),
+    ('houseRib', 'gray2', -4.2, 4, 1, 0.4, 8, 6),
+    ('houseRibR', 'gray2', 1.8, 4, 1, 0.4, 8, 6),
+    ('cap', 'light', -2.6, -1.2, 3, 3.2, 1.2, 3.6),
+    ('capRing', 'gray2', -2.9, -0.4, 2.7, 3.8, 0.4, 4.2),
+    ('skid', 'gray2', -3.5, 2, 9, 5, 18, 1),
+    ('skidLip', 'gray2', -3.2, 18, 8, 4.4, 2, 1),
+    ('wood', 'wood3', -3, 14, 0.2, 4, 16, 4),
+    ('woodMid', 'wood3', -3, 13, 0.6, 4, 9, 5),
+    ('belly', 'wood3', -2.9, -13, 0, 3.8, 13, 2.2, (-10, 0, 0), (0, 22, 3.2)),
+    ('band', 'light', -3.15, 21.5, 0, 4.3, 0.4, 4.5),
+    ('slotL', 'gray2', -3.3, 14, 2.6, 0.4, 7, 0.9),
+    ('slotR', 'gray2', 0.9, 14, 2.6, 0.4, 7, 0.9),
+    ('slotTop', 'gray2', -3.25, 16, 1.5, 0.3, 3, 0.4),
+    ('rail', 'gray2', -1.6, 13, -0.6, 1.2, 17.5, 0.8),
+    ('railPostA', 'gray2', -1.4, 20, 0.1, 0.8, 0.8, 0.4),
+    ('railPostB', 'gray2', -1.4, 27, 0.1, 0.8, 0.8, 0.4),
+    ('front', 'gray', -3.6, 30, -0.6, 5.2, 3, 5.2),
+    ('frontTab', 'gray2', -2, 31, 4.6, 2, 1.6, 1.6),
+    ('frontLug', 'gray2', -2.5, 29.2, 4.2, 1, 0.8, 1),
+    ('sight', 'gray2', -1.5, 31.3, -1.3, 1, 1, 0.8),
+    ('cone1', 'light', -2.7, 33, 0.8, 2.4, 1.5, 2.4),
+    ('cone2', 'light', -2.4, 34.5, 1.1, 1.8, 1.5, 1.8),
+    ('cone3', 'light', -2.1, 36, 1.4, 1.2, 1.2, 1.2),
+    ('muzzle', 'gray2', -2.25, 37.2, 1.25, 1.5, 0.5, 1.5),
 ]
-# ── 말뚝 박는 기계 (옆: 긴 회색 몸통 · 가운데를 감싼 굵은 나무 통과 쇠띠 · 위에 뒤로 솟은 나무 개머리와 갈고리 손잡이 · 앞 위 사다리꼴 틀 ·
-#    앞 큰 톱니 원판 · 말뚝 · 아래 비스듬한 받침판) ──
-FORMS['pile'] = [
-    ('body', 'gray', -3, 0, 3, 4, 26, 6),
-    ('under', 'gray2', -2.5, 8, 9, 3, 16, 1.5),
-    ('barrel', 'wood2', -3.5, 4, 2, 5, 14, 7.5),
-    ('bandA', 'light', -3.75, 8, 1.75, 5.5, 1, 8),
-    ('bandB', 'light', -3.75, 14, 1.75, 5.5, 1, 8),
-    ('frameRear', 'gray2', -1.5, 17, -1, 1, 1, 3),
-    ('frameTop', 'gray2', -1.5, 17, -2, 1, 8, 1),
-    ('frameFront', 'gray2', -1.5, 24, -2, 1, 1, 5),
-    ('disc', 'gray2', -5, 26, -1, 8, 1.5, 12),
-    ('hub', 'light', -2.5, 27.5, 3, 3, 1, 4),
-    ('spike', 'light', -2, 28.5, 4, 2, 6, 2),
-    ('spikeTip', 'light', -1.5, 34.5, 4.5, 1, 2, 1),
-    ('hookPost', 'gray', -2, 0, -6, 2, 2, 9),
-    ('hookHead', 'gray2', -2, 2, -7, 2, 2.5, 2),
-    ('stock', 'wood2', -2.5, -12, -1, 3, 12, 2.5, (14, 0, 0), (0, 13, 2)),
-    ('trigger', 'gray2', -1.5, 7, 0.5, 1, 2, 1.5),
-] + [('tooth%d' % k, 'gray2', -2, 26, z, 2, 1.5, 1) for k, z in enumerate((-2, 11))] \
-  + [('toothS%d' % k, 'gray2', x, 26, z, 1, 1.5, 1) for k, (x, z) in enumerate(((-6, 1), (3, 1), (-6, 8), (3, 8), (-6, 4.5), (3, 4.5)))]
-# ── 큰 칼 (옆: 넓고 긴 칼날 · 등에서 칼끝 쪽으로 비스듬히 솟은 톱니 (가운데가 가장 큼) · 날 아래 붉은 줄 · 손잡이) ──
-FORMS['blade'] = [
-    ('hilt', 'dark', -2, -4, 3, 2, 5, 3),
-    ('pommel', 'red', -2.25, -5, 2.75, 2.5, 1, 3.5),
-    ('guard', 'gray2', -2.5, 1, 1, 3, 1.5, 8),
-    ('blade', 'gray', -1.5, 2.5, 1.5, 1, 24, 6),
-    ('blade2', 'gray', -1.5, 26.5, 2.5, 1, 6, 4),
-    ('tip', 'gray', -1.5, 32.5, 4, 1, 3, 1.5),
-    ('red', 'red', -1.7, 3, 6.6, 1.4, 14, 0.6),
-] + [('tooth%d' % k, 'gray', -1.5, 0, -0.7, 1, L, 1.4, (-40, 0, 0), (0, y, 2)) for k, (L, y) in
-     enumerate(((5, 4), (8, 8), (10, 12), (10, 16), (9, 20), (7, 24), (5, 28)))]
-# ── 합쳐진 본디 모습 (검은 쐐기 몸통 · 붉은 문장 · 누런 깃 · 긴 은빛 말뚝 끝 · 위로 솟은 붉은 나무 기둥 둘 · 뒤로 펼친 가시 날개) ──
-FORMS['base'] = [
-    ('wedge', 'dark', -4, -6, 2, 6, 14, 7),
-    ('wedgeLo', 'dark', -3.5, -4, 9, 5, 10, 2.5),
-    ('wedgeBack', 'dark', -3.5, -9, 3, 5, 3, 5),
-    ('collar', 'olive', -3.5, 8, 2.5, 5, 2, 6),
-    ('spike', 'silver', -2, 10, 4, 2, 7, 2),
-    ('spikeTip', 'silver', -1.5, 17, 4.5, 1, 4, 1),
-    ('postA', 'wood', -3, -5, -3, 2, 3, 5),
-    ('capA', 'gray', -3.5, -5.5, -4.5, 3, 4, 1.5),
-    ('postB', 'wood', -3, 1, -2, 2, 2.5, 4),
-    ('capB', 'gray', -3.5, 0.5, -3.5, 3, 3.5, 1.5),
-    ('gear', 'gray', -5, 1, 5, 1.5, 3, 3),
-] + [('wing%d' % k, 'dark', -0.6, -L, -0.9, 1.2, L, 1.8, (a, -40, 0), (-4, y, 3)) for k, (L, a, y) in
-     enumerate(((30, 32, 4), (27, 22, 2), (23, 12, 0), (19, 2, -2), (15, -8, -4)))] \
-  + [('spine', 'dark', -0.7, -30, -1.2, 1.4, 30, 2.4, (40, -40, 0), (-4, 5, 3))] \
-  + [('fin%d' % k, 'dark', -0.5, -L, -0.7, 1, L, 1.4, (a, 30, 0), (-1, y, 9)) for k, (L, a, y) in
-     enumerate(((12, -50, 4), (9, -66, 0)))]
+# ── 말뚝 기계 (옆모습 비율: 몸 길이 32 · 몸 높이 4.3 · 뒤 회색 뭉치 6 (X 홈 · 작은 창) · 나무 통 17 (쇠띠 둘) · 앞 회색 9 ·
+#    위: 뒤 갈고리 손잡이 (7.5 솟아 앞으로 굽고 끝에 둥근 꼭지) · 갈고리 밑에서 앞으로 비스듬히 솟는 나무 개머리 (끝이 넓은 개머리판) 와 아래로 처진 손잡이 ·
+#    앞 위 사다리꼴 쇠틀 (양옆 둘) · 앞 톱니 원판 (몸 위아래로 크게) · 아래 비스듬한 받침판 · 앞 둥근 통과 말뚝) ──
+_pile = [
+    ('rearBlock', 'gray', -3.5, 0, 3, 5, 6, 4.5),
+    ('rearChamfer', 'gray', -3.2, 0.6, 7.5, 4.4, 4.4, 0.8),
+    ('sleeve', 'wood2', -3.4, 6, 2.7, 4.8, 17, 4.6),
+    ('bandA', 'light', -3.6, 11, 2.5, 5.2, 0.4, 5),
+    ('bandB', 'light', -3.6, 19, 2.5, 5.2, 0.4, 5),
+    ('frontBody', 'gray', -3, 23, 3, 4, 9, 4.25),
+    ('frontPlate', 'gray2', -3.2, 23, 3.4, 0.3, 8, 3.4),
+    ('frontPlateR', 'gray2', 0.9, 23, 3.4, 0.3, 8, 3.4),
+    ('skirtA', 'gray2', -2.6, 12, 7.25, 3.2, 20, 1),
+    ('skirtB', 'gray2', -2.6, 18, 8.25, 3.2, 14, 1.25),
+    ('skirtC', 'gray2', -2.6, 25, 9.5, 3.2, 7, 1.25),
+    ('disc', 'gray2', -4, 32, -0.5, 6, 1.2, 11.25),
+    ('drum', 'light', -3.2, 33.2, 2, 4.4, 1.2, 6.5),
+    ('drumRing', 'gray2', -2.8, 34.4, 3, 3.6, 0.6, 4),
+    ('spike', 'light', -2, 35, 4, 2, 6, 2),
+    ('spikeTip', 'light', -1.5, 41, 4.5, 1, 2, 1),
+    ('hookPost', 'gray', -2, 0.5, -4.5, 2, 2.2, 7.5),
+    ('hookBend', 'gray', -2, 2.7, -5, 2, 2.8, 1.2),
+    ('hookEnd', 'light', -2.2, 5, -5.4, 2.4, 1.5, 1.6),
+    ('joint', 'gray2', -2.6, 5, 0.6, 3.2, 3, 2.4),
+    ('stock', 'wood2', -1.2, 0, -0.9, 2.4, 14, 1.8, (-14.5, 0, 0), (-1, 7.5, 1.5)),
+    ('stockButt', 'wood2', -1.3, 11, -1.9, 2.6, 3, 3.2, (-14.5, 0, 0), (-1, 7.5, 1.5)),
+    ('grip', 'wood2', -1, -0.6, 0, 2, 1.2, 2.6, (25, 0, 0), (-1, 12.5, -0.6)),
+]
+for side, x in (('L', -3.2), ('R', 0.4)):
+    _pile += [('frameSlope' + side, 'gray2', x, 0, -0.4, 0.8, 5.3, 0.8, (-31, 0, 0), (0, 22, 3)),
+              ('frameTop' + side, 'gray2', x, 26.3, -0.2, 0.8, 5.5, 0.8),
+              ('framePost' + side, 'gray2', x, 31.2, 0, 0.8, 0.8, 3)]
+for k, z in enumerate((-0.5, 1.5, 3.5, 5.5, 7.5, 9.5)):
+    _pile += [('toothL%d' % k, 'gray2', -4.4, 33.2, z, 0.9, 0.8, 0.9), ('toothR%d' % k, 'gray2', 1.5, 33.2, z, 0.9, 0.8, 0.9)]
+_pile += [('toothT%d' % k, 'gray2', x, 33.2, -1.3, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
+_pile += [('toothB%d' % k, 'gray2', x, 33.2, 10.6, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
+FORMS['pile'] = _pile
+# ── 큰 칼 (옆모습: 손잡이 (붉은 홈) · 밑동이 아래로 넓어짐 · 칼날 마디 넷이 칼끝 쪽으로 좁아짐 · 등에서 칼끝 쪽으로 누운 긴 톱니 여덟 (가운데가 가장 김) ·
+#    날 아래 붉은 줄 · 길고 가는 칼끝) ──
+_blade = [
+    ('grip', 'dark', -2, -6, 1.5, 2, 6, 3),
+    ('gripRed', 'red', -2.1, -5.5, 2.4, 2.2, 5, 1.2),
+    ('pommel', 'gray2', -2.2, -7, 1.2, 2.4, 1, 3.6),
+    ('root', 'gray', -1.6, 0, 1, 1.2, 3, 6.5),
+    ('seg1', 'gray', -1.5, 3, 1.5, 1, 9, 5),
+    ('seg2', 'gray3', -1.5, 12, 1.8, 1, 8, 4.4),
+    ('seg3', 'gray', -1.5, 20, 2.2, 1, 7, 3.6),
+    ('seg4', 'gray3', -1.5, 27, 2.6, 1, 6, 2.8),
+    ('tipA', 'gray', -1.5, 33, 3, 1, 5, 2),
+    ('tipB', 'gray3', -1.5, 38, 3.5, 1, 4, 1),
+    ('tipC', 'gray', -1.5, 42, 3.8, 1, 2, 0.4),
+    ('groove', 'red', -1.7, 0.5, 5.4, 1.4, 16, 0.6),
+]
+for k, (y, L, zt) in enumerate(((4, 6, 1.5), (8, 9, 1.5), (12, 12, 1.8), (16, 13, 1.8), (20, 12, 2.2), (24, 10, 2.2), (28, 8, 2.6), (31, 6, 2.6))):
+    _blade += [_rod('tooth%d' % k, 'gray', (-1, y, zt + 0.4), (-34, 0, 0), L, 0.8, 1.3, back=False),
+               _rod('toothTip%d' % k, 'gray3', (-1, y, zt + 0.4), (-34, 0, 0), 2.5, 0.6, 0.6, back=False, start=L)]
+FORMS['blade'] = _blade
+# ── 본디 모습 (검은 갑각 쐐기 몸통 (판이 겹침 · 붉은 문장) · 누런 깃 · 마디진 은빛 송곳 · 위로 솟은 붉은 기둥 둘 (회색 마개) · 옆 둥근 톱니바퀴 ·
+#    등에서 뒤로 솟는 큰 날개 (굽은 뼈대 + 깃털 가시 열둘) · 아래로 처진 작은 날개) ──
+_base = [
+    ('core', 'dark', -4.5, -8, 1, 6, 16, 8),
+    ('plateTop', 'dark2', -4, -6, 0, 5, 15, 1.2),
+    ('plateSideL', 'dark2', -5.2, -6, 2, 0.7, 13, 6),
+    ('plateSideR', 'dark2', 1.5, -6, 2, 0.7, 13, 6),
+    ('plateLow', 'dark2', -3.8, -5, 9, 4.6, 11, 1.5),
+    ('rearPlate', 'dark2', -4, -9.5, 2, 5, 1.5, 6),
+    ('taper', 'dark', -4, 8, 2, 5, 3, 6),
+    ('collar', 'olive', -3.6, 11, 2.5, 4.2, 2, 5),
+    ('drill1', 'silver', -3, 13, 3.5, 3, 3, 3),
+    ('drill2', 'silver', -2.6, 16, 3.9, 2.2, 3, 2.2),
+    ('drill3', 'silver', -2.25, 19, 4.25, 1.5, 3, 1.5),
+    ('drill4', 'silver', -1.95, 22, 4.55, 0.9, 3, 0.9),
+    ('postA', 'wood', -3.6, -6, -4, 2, 2, 5),
+    ('postABand', 'gray2', -3.8, -6.2, -2, 2.4, 2.4, 0.6),
+    ('capA', 'gray', -3.9, -6.4, -5.5, 2.6, 2.8, 1.5),
+    ('postB', 'wood', -3.6, -1, -3, 2, 2, 4),
+    ('capB', 'gray', -3.9, -1.4, -4.5, 2.6, 2.8, 1.5),
+    ('gear', 'light', -6.5, -1, 4, 1.3, 4, 4),
+    ('gearHub', 'gray2', -7, 0, 5, 0.5, 2, 2),
+]
+# 큰 날개: 굽은 뼈대 두 마디 (몸 등에서 뒤 · 위 · 바깥으로) + 마디를 따라 깃털 가시
+P0, R1, L1 = (-4, 4, 0.5), (28, 30, 0), 16
+P1 = _end(P0, R1, L1); R2, L2 = (48, 34, 0), 13
+_base += [_rod('spine1', 'dark2', P0, R1, L1, 1.4, 2), _rod('spine2', 'dark2', P1, R2, L2, 1.2, 1.6)]
+k = 0
+for P, R, L in ((P0, R1, L1), (P1, R2, L2)):
+    for t in (0.15, 0.4, 0.65, 0.9):
+        q = _end(P, R, L * t)
+        a = R[0] + 34 + 10 * t
+        _base += [_rod('feather%d' % k, 'dark', q, (a, R[1] + 6, 0), 13 - k * 0.9, 0.8, 1.2),
+                  _rod('featherTip%d' % k, 'dark2', q, (a, R[1] + 6, 0), 2.4, 0.5, 0.6, start=13 - k * 0.9)]
+        k += 1
+# 아래 작은 날개
+for j, (y, L, a) in enumerate(((5, 12, -40), (2, 10, -52), (-1, 8, -64), (-4, 6, -76))):
+    _base += [_rod('fin%d' % j, 'dark', (-2, y, 9.5), (a, 26, 0), L, 0.8, 1.2)]
+FORMS['base'] = _base
 
 COL = {'gray': ((150, 152, 160), (178, 180, 188), (118, 120, 128)), 'gray2': ((112, 114, 122), (140, 142, 150), (86, 88, 96)),
        'light': ((196, 198, 204), (226, 228, 232), (160, 162, 170)), 'wood': ((116, 64, 40), (142, 84, 56), (88, 46, 28)),
        'wood3': ((134, 80, 52), (160, 102, 70), (104, 60, 38)),
        'wood2': ((158, 72, 46), (184, 96, 64), (124, 54, 34)), 'dark': ((58, 58, 64), (84, 84, 92), (40, 40, 46)),
+       'gray3': ((132, 134, 142), (160, 162, 170), (104, 106, 114)), 'dark2': ((46, 46, 52), (70, 70, 78), (32, 32, 38)),
        'red': ((176, 30, 30), (214, 50, 46), (130, 20, 20)), 'olive': ((172, 164, 96), (200, 192, 120), (136, 128, 70)),
        'silver': ((190, 196, 206), (236, 240, 246), (150, 156, 168))}
 WHITE_LINE = (40, 30, 26)
@@ -132,18 +211,36 @@ def texture(P):
                     if mat.startswith('wood'):
                         c = lo if (i * 5 + (j // 4) * 3) % 7 == 0 or edge and i in (0, w - 1) else base
                     side = f in ('west', 'east')   # 옆면 (x 쪽) = 그림에서 보이는 면
-                    if form == 'rifle' and name == 'stock' and side:   # 십자 새김 둘
-                        for cx, cy in ((w // 2, 4), (w // 2, 9)):
-                            if i == cx and cy - 2 <= j <= cy + 2: c = WHITE_LINE
-                            if j == cy - 1 and cx - 1 <= i <= cx + 1: c = WHITE_LINE
-                    if form == 'rifle' and name == 'belly' and side and (j in (2, 3) or j in (7, 8)) and 0 <= i <= 1: c = (30, 22, 18)   # 구멍
-                    if form == 'rifle' and name == 'rear' and side and (i + j) % 6 == 0 and 1 < j < h - 1: c = lo   # 덮개 홈
-                    if form == 'pile' and name == 'body' and side and j in (2, 20): c = lo
-                    if form == 'rifle' and name == 'bracket' and side and i == w // 2 and j == 1: c = (30, 30, 34)
-                    if form == 'base' and name == 'wedge' and side:   # 붉은 문장
-                        cx, cy = w // 2, h // 2 + 1
-                        if (abs(i - cx) == abs(j - cy) and abs(i - cx) <= 2) or (j == cy and abs(i - cx) <= 3): c = (190, 30, 30)
-                    if form == 'blade' and name == 'blade' and f in ('west', 'east') and i == w - 1: c = (220, 224, 230)   # 날
+                    D = (30, 24, 20)
+                    if form == 'rifle':
+                        if name == 'wood' and side:   # 십자 새김 · 글씨 줄
+                            cx = w // 2
+                            for cy in (5, 10):
+                                if i == cx and cy - 2 <= j <= cy + 2: c = WHITE_LINE
+                                if j == cy - 1 and cx - 1 <= i <= cx + 1: c = WHITE_LINE
+                            if j in (3, 4) and i in (cx - 1,) : c = WHITE_LINE
+                        if name == 'belly' and side and (j in (1, 2) or j in (5, 6) or j in (9, 10)) and i >= w - 2: c = D   # 아래 구멍 셋
+                        if name == 'front' and side and 1 <= j <= 2 and 1 <= i <= 3: c = (120, 60, 40)   # 세로 구멍 (안에 나무)
+                        if name == 'house' and side and (i, j) in ((1, 2), (w - 2, 2), (1, h - 2), (w - 2, h - 2), (w // 2, 6)): c = (60, 62, 68)   # 리벳
+                        if name == 'house' and side and j == 9 and 2 <= i < w - 2: c = lo
+                        if name == 'cap' and f == 'north' and (i, j) == (w // 2, h // 2): c = D
+                    if form == 'pile':
+                        if name == 'rearBlock' and side and (i == j or i + j == w - 1 or i == j - 2): c = lo   # X 홈
+                        if name == 'rearBlock' and side and i == w - 2 and 2 <= j <= 3: c = D   # 작은 창
+                        if name in ('frontBody', 'sleeve') and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
+                        if name.startswith('skirt') and side and i == w // 2 and j % 4 == 1: c = D
+                        if name == 'hookEnd' and side and (i, j) == (w // 2, h // 2): c = D
+                    if form == 'base':
+                        if name in ('plateSideL', 'plateSideR') and side:   # 붉은 문장 (날개 달린 십자)
+                            cx, cy = w // 2, h // 2
+                            if (abs(i - cx) == abs(j - cy) and abs(i - cx) <= 2) or (j == cy and abs(i - cx) <= 3) or (i == cx and abs(j - cy) <= 3): c = (190, 30, 30)
+                        if name.startswith('drill') and j % 2 == 1: c = (110, 116, 126)   # 송곳 마디 줄
+                        if name == 'core' and (i + j) % 5 == 0: c = lo   # 갑각 무늬
+                    if form == 'blade':
+                        if name.startswith('seg') or name == 'root':
+                            if side and i == w - 1: c = (226, 230, 236)   # 날 (아래)
+                            if side and j == 1 and i % 3 == 1: c = (232, 236, 240)   # 등 따라 흰 점
+                        if name == 'grip' and side and j % 2 == 0: c = lo
                     if mat in ('gray', 'gray2', 'dark') and c == base and rnd.random() < 0.05: c = lo
                     put(fu + i, fv + j, c)
     return im
