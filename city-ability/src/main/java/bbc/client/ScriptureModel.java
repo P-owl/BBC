@@ -27,7 +27,7 @@ public final class ScriptureModel {
     static final float OX = -2.5f;
     public static final String[] FORMS = {"rifle", "pile", "blade", "whip", "base", "pileX"};
     /** 팔을 늘어뜨리면 거꾸로 쥐어 세우는 모습 */
-    static final boolean[] FLIP = {true, true, true, true, false, true};
+    static final boolean[] FLIP = {true, true, true, true, false, false};
     static final float[] OY = {-16f, -30f, -15f, -15f, -22f, -30f};
     /** {폼, u, v, x0, y0, z0, sx, sy, sz, 피벗 x, y, z, pitch, yaw, roll (도)} — 돌린 부품은 피벗 둘레로 */
     private static final float[][] BOX = {

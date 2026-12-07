@@ -144,10 +144,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "rightArm": {
-     "pitch": -31.6,
-     "yaw": 18.3,
-     "roll": 145.5,
-     "bend": -33.2
+     "pitch": -24.6,
+     "yaw": 96.9,
+     "roll": 138.1,
+     "bend": -29.0
     }
    },
    {
@@ -218,10 +218,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "rightArm": {
-     "pitch": -31.6,
-     "yaw": 18.3,
-     "roll": 145.5,
-     "bend": -33.2
+     "pitch": -24.6,
+     "yaw": 96.9,
+     "roll": 138.1,
+     "bend": -29.0
     }
    },
    {

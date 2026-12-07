@@ -432,7 +432,7 @@ public final class KeyArts {
     static boolean safety(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_buff");
-        form(p, "base", 46);   // 성전이 합체 상태로 — 안전장치 해제
+        form(p, "rifle", 0);   // 받은 스프라이트: 무릎을 들고 총을 몸 옆에 곧게 세움
         Motion.play(p, "prh_buff");
         Tasks.later(10, () -> {
             bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.DMG, 0.25, 200);

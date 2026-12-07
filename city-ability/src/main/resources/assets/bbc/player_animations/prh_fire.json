@@ -240,7 +240,7 @@
     "easing": "EASEOUTEXPO",
     "turn": 0,
     "body": {
-     "pitch": 6,
+     "pitch": 4,
      "yaw": 42,
      "roll": 0
     }
@@ -292,10 +292,10 @@
     "easing": "EASEOUTEXPO",
     "turn": 0,
     "rightArm": {
-     "pitch": -53.8,
-     "yaw": 26.5,
-     "roll": 84.5,
-     "bend": -12.2
+     "pitch": -56.8,
+     "yaw": 24.6,
+     "roll": 66.4,
+     "bend": -9.7
     }
    },
    {

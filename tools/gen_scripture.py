@@ -18,7 +18,7 @@ U = 2   # 텍셀 밀도: 총 · 말뚝 기계는 픽셀 단위로 짠 뒤 U 배 
 OY = {'rifle': -16, 'pile': -30, 'pileX': -30, 'blade': -15, 'whip': -15, 'base': -22}   # 쥔 곳 (텍셀 단위)
 OX = -2.5   # 팔 바깥으로 (픽셀) — 늘어뜨려 세웠을 때 팔 뒤에 숨지 않게
 FSCALE = {'rifle': 0.425, 'pile': 0.425, 'pileX': 0.425, 'blade': 0.375, 'whip': 0.375, 'base': 0.375}   # 텍셀 → 픽셀
-FLIP = {'rifle': True, 'pile': True, 'pileX': True, 'base': False, 'blade': True, 'whip': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
+FLIP = {'rifle': True, 'pile': True, 'pileX': False, 'base': False, 'blade': True, 'whip': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
 
 FORMS = {}
 
