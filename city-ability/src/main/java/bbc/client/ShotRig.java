@@ -94,6 +94,8 @@ public final class ShotRig {
             if (tick > 12000) { log("너무 오래 걸려 그만둠"); c.scheduleStop(); phase = 10; }
         }
         if (wait > 0) { wait--; return; }
+        if (phase < 4 && c.currentScreen instanceof net.minecraft.client.gui.screen.ConfirmScreen cs   // '실험적 설정' 경고 등: 예
+                && (press(cs, "gui.yes") || press(cs, "gui.proceed") || press(cs, "gui.continue"))) { log("확인 창 넘김"); wait = 20; return; }
         try {
             switch (phase) {
                 case 0 -> {   // 타이틀 화면이 뜨면 월드 만들기 화면으로
