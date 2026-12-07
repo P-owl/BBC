@@ -40,7 +40,7 @@ public class ScriptureRender extends FeatureRenderer<AbstractClientPlayerEntity,
         org.joml.Vector3f d = q.transform(new org.joml.Vector3f(0, 1, 0));
         return d.y > 0.55f;
     }
-    public static boolean holds(int id) { Long h = HOLD.get(id); return h != null && System.currentTimeMillis() - h < 2500; }
+    public static boolean holds(int id) { Long h = HOLD.get(id); return h != null && System.currentTimeMillis() - h < ShotRig.holdMs(); }
 
     public ScriptureRender(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> ctx) { super(ctx); }
 

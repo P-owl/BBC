@@ -59,7 +59,7 @@ public class BlackKeyRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         }
         if (n == 0) {
             Long h = HOLD.get(id);
-            if (h != null) { if (now - h > 2500) HOLD.remove(id); else n = 3; }
+            if (h != null) { if (now - h > ShotRig.holdMs()) HOLD.remove(id); else n = 3; }
         }
         if (n <= 0) return;
         n = Math.min(n, 4);

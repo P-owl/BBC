@@ -40,6 +40,8 @@ public final class ShotRig {
     record Step(String label, Consumer<ServerPlayerEntity> act, double[] cam, int[] shots, int len) {}
 
     public static boolean on() { return set != null; }
+    /** 무기 '쥐고 있음' 신호가 끊겼다고 볼 시간 (ms) — 촬영 땐 게임 시간을 늦추니 그만큼 길게 */
+    public static long holdMs() { return set == null ? 2500 : 2500L * 20 / RATE; }
 
     public static void init() {
         set = System.getProperty("bbc.shots");
@@ -62,7 +64,7 @@ public final class ShotRig {
     }
 
     // ── 촬영 목록 ──
-    private static final double[] FRONT = {35, 0.25, 4.2, 1.0}, SIDE = {90, 0.2, 4.4, 1.0}, BACK = {200, 0.6, 4.6, 1.0};
+    private static final double[] FRONT = {35, 0.3, 3.3, 1.0}, SIDE = {90, 0.2, 3.4, 1.0}, BACK = {200, 0.6, 3.6, 1.0};
     private static void plan(MinecraftServer s, ServerPlayerEntity p0) {
         steps.clear();
         int[] skillTicks = {3, 6, 9, 12, 16, 22};
@@ -138,7 +140,7 @@ public final class ShotRig {
                         p.setVelocity(0, 0, 0); p.velocityModified = true;
                         // 맞을 상대: 앞 4칸 (움직이지 않는 좀비, 기술마다 새로)
                         run(s, "kill @e[type=!player]");
-                        run(s, "summon minecraft:zombie 0.5 ~ 4.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
+                        run(s, "summon minecraft:zombie 0.5 ~ 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
                     });
                     cam = st.cam(); phase = 5; stepTick = -4; wait = 6;
                 }

@@ -19,7 +19,7 @@ public final class KeyShots {
     }
     public static boolean awakened(ServerPlayerEntity p) { return Awaken.active(p); }
     /** 각성 (게이지 채우고 G) */
-    public static void awaken(ServerPlayerEntity p) { Awaken.add(p, Awaken.MAX * 2); Awaken.press(p); }
+    public static void awaken(ServerPlayerEntity p) { Awaken.add(p, Awaken.MAX * 2); Awaken.press(p); Awaken.extend(p, 4000); }   // 촬영이 끝날 때까지 각성 유지
     /** 각성기 (각성 중 G) */
     public static void ult(ServerPlayerEntity p) { Awaken.press(p); }
     /** 기술 i (각성 중이면 각성 카드). 땅에서 쓰는 기본형 */
