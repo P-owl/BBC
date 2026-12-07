@@ -3086,7 +3086,7 @@ PRH_SKYTHROW = G(body=(6, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-30, 0), rightArm
 anim("prh_rain", 18, seq([(0, LIN, PR_STANCE), (3, IO, PRH_X), (6, EX, PRH_SKYTHROW), (13, LIN, PRH_SKYTHROW), (18, IO, PR_STANCE)]))
 
 # ── 흑건 사수 각성 (오른손에 '제7성전': 팔을 내밀면 포신이 앞을 겨눔) ──
-PRH_GUN_R = HR((0.4, -0.88, 0.25), (0.42, 0.78, 0.16))           # 오른손을 허리 옆에 (팔뚝이 아래 → 성전을 거꾸로 쥐어 등 뒤로 곧게 세움, ScriptureRender)
+PRH_GUN_R = HR((0.4, -0.88, 0.25), (0.42, 0.78, 0.16))           # 오른손을 허리 옆에 (앞 뭉치를 쥐면 말뚝은 땅 쪽 · 판은 어깨 뒤로 머리 위까지 — 받은 그림처럼)
 # 받은 각성 스프라이트 대기: 다리를 넓게 벌려 서고 성전은 오른쪽 등 뒤로 세움 · 왼팔은 굽혀 손을 허리 앞에
 PRH_STANCE = solved(G(body=(-4, -20, 0), rl=(14, 16, 22), ll=(-14, 16, 24), look=(2, 16), sink=0.04, rightArm=PRH_GUN_R, leftArm=HL((-0.5, -0.75, -0.3), (-0.36, 1.0, -0.3))))
 anim("stance_prh", 60, seq([(0, LIN, PRH_STANCE), (30, IO, dict(body=(-7, -18, 0))), (60, IO, PRH_STANCE)]), loop=True, ret=0)

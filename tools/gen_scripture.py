@@ -1,6 +1,6 @@
-"""'제7성전' (흑건 사수 각성 무기) 3D 모델 + 텍스처 — 받은 각성 스프라이트 · 설정 그림의 원리만 따라 새로 짠 모양:
-팔뚝 아래에 붙여 드는 크고 각진 중화기 (강철 몸통 + 나무 덧판, 앞 깃 · 포구, 아래로 말뚝 · D자 손잡이, 뒤 개머리 블록).
-단위 1 = 1 픽셀 (1/16 칸), 텍스처 128x64. 모델 좌표: 원점 = 주먹, +y = 포구 쪽, -z = 팔 쪽, +z = 아래.
+"""'제7성전' (흑건 사수 각성 무기) 3D 모델 + 텍스처 — 받은 그림 · 스프라이트의 생김새를 블록으로 옮김:
+뒤 넓적한 판 (톱니 · 십자) → 나무 통 → 앞 기계 뭉치 (C자 갈고리 · 나무 손잡이) → 말뚝.
+텍스처 128x128. 모델 좌표: 원점 = 주먹, +y = 말뚝 쪽, -x = 팔 바깥, +z = 팔 뒤.
 만드는 것: client/ScriptureModel.java · textures/entity/scripture.png · 미리보기 (인자로 경로를 주면)
 """
 import os, sys, random
@@ -11,25 +11,26 @@ JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'c
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
 TW, TH = 128, 64
 
-# 참고: 받은 각성 스프라이트 · 무기 설정 그림에서 원리만 — 몸통만 한 크고 각진 중화기를 팔뚝 아래에 붙여 듦,
-#   짙은 강철 몸통 위아래로 나무 덧판, 앞 깃 · 굵은 포구 · 아래로 말뚝, 아래에 D자 손잡이 · 뒤 개머리 블록, 옆면 흰 십자 새김. 모양 · 비율은 새로.
-# 모델 좌표 (원점 = 주먹): +y = 포구 쪽 (팔 아래 = 주먹 너머), -z = 팔 쪽 (팔을 앞으로 내밀면 위), +z = 아래 (말뚝 · 손잡이)
-# (이름, 재질, x0, y0, z0, sx, sy, sz) — UV 는 자동으로 깜
+# 참고: 받은 서 있는 그림 · 각성 스프라이트 · 설정 그림 — 끝에서 끝까지 세 부분:
+#   뒤 = 넓적한 판 두 겹 (바깥 모서리 · 끝에 톱니, 흰 십자 새김) → 가운데 = 굵은 나무 통 (쇠띠 둘) → 앞 = 큼직한 기계 뭉치 (계단진 아래 · 바깥으로 튀어나와
+#   뒤로 굽은 C자 갈고리 + 나무 손잡이로 닫힌 고리) · 끝에 말뚝. 주먹은 앞 뭉치 (C자 고리) 를 쥠 → 팔을 늘어뜨리면 말뚝이 땅 쪽, 판이 어깨 뒤로 머리 위까지.
+# 모델 좌표 (원점 = 주먹): +y = 말뚝 쪽, -y = 판 쪽 (팔을 따라 어깨 너머), -x = 팔 바깥, +z = 팔 뒤 (팔을 내밀면 아래). 렌더할 때 SCALE 배.
+SCALE = 0.75
 PARTS = [
-    ('core', 'steel', -2.5, -6, 3, 5, 16, 6),
-    ('deck', 'wood', -2, -5, 2, 4, 14, 1),
-    ('sideL', 'wood', -3.5, -5, 3, 1, 14, 4),
-    ('sideR', 'wood', 2.5, -5, 3, 1, 14, 4),
-    ('stock', 'dark', -3, -9, 2.5, 6, 3, 7),
-    ('collar', 'hi', -3, 10, 2.5, 6, 2, 7),
-    ('nozzle', 'steel', -1.5, 12, 4.5, 3, 5, 3),
-    ('ring', 'dark', -2, 17, 4, 4, 1, 4),
-    ('pile', 'silver', -1, 8, 9, 2, 9, 2),
-    ('pileTip', 'silver', -0.5, 17, 9.5, 1, 2, 1),
-    ('postA', 'dark', -1, 0, 9, 2, 1.5, 3),
-    ('postB', 'dark', -1, 5, 9, 2, 1.5, 3),
-    ('grip', 'wood', -1, 0, 12, 2, 6.5, 1),
-] + [('tooth%d' % k, 'dark', -2, -5 + 2.5 * k, 9, 4, 1, 1.5) for k in range(2)]
+    ('front', 'dark', -5, -5, 2, 7, 10, 6),
+    ('step', 'steel', -4, 5, 3, 5, 2, 4),
+    ('pile', 'pile', -1.5, 7, 4, 2, 4, 2),
+    ('pileTip', 'pile', -1, 11, 4.5, 1, 1.5, 1),
+    ('clawOut', 'dark', -9, 1, 3, 4, 3, 4),
+    ('clawBack', 'dark', -9, -5, 3, 2, 6, 4),
+    ('clawBar', 'wood', -7, -6, 3.5, 2, 2, 3),
+    ('barrel', 'wood', -3.5, -21, 3, 4, 16, 4),
+    ('bandA', 'hi', -4, -12, 2.5, 5, 1, 5),
+    ('bandB', 'hi', -4, -7, 2.5, 5, 1, 5),
+    ('plateA', 'dark', -7, -32, 2, 10, 13, 3),
+    ('plateB', 'steel', -6, -31, 5, 8, 10, 2),
+] + [('toothS%d' % k, 'dark', -8, -31 + 3 * k, 2, 1, 1.5, 3) for k in range(4)] \
+  + [('toothE%d' % k, 'dark', -6 + 3 * k, -33, 2, 1.5, 1, 3) for k in range(3)]
 
 import math
 def _pack():
@@ -42,7 +43,7 @@ def _pack():
         x += w; row = max(row, h)
     assert y + row <= TH, 'texture too small'
     return out
-TW, TH = 128, 64
+TW, TH = 128, 128
 BOXES = None
 
 def faces(u, v, sx, sy, sz):
@@ -50,9 +51,9 @@ def faces(u, v, sx, sy, sz):
             'west': (u, v + sz, sz, sy), 'north': (u + sz, v + sz, sx, sy),
             'east': (u + sz + sx, v + sz, sz, sy), 'south': (u + 2 * sz + sx, v + sz, sx, sy)}
 
-COL = {'steel': ((58, 60, 66), (86, 90, 98), (40, 42, 48)), 'hi': ((96, 100, 108), (130, 134, 142), (70, 74, 80)),
-       'dark': ((34, 35, 40), (58, 60, 66), (24, 25, 28)), 'wood': ((96, 50, 34), (124, 70, 48), (70, 36, 24)),
-       'silver': ((176, 182, 192), (226, 230, 236), (140, 146, 156))}
+COL = {'steel': ((52, 54, 60), (78, 82, 90), (38, 40, 46)), 'hi': ((92, 96, 104), (124, 128, 136), (66, 70, 76)),
+       'dark': ((30, 31, 35), (52, 54, 60), (20, 21, 24)), 'wood': ((86, 42, 28), (112, 60, 40), (62, 30, 20)),
+       'pile': ((70, 72, 78), (120, 124, 132), (46, 48, 54))}
 WHITE = (222, 224, 228)
 
 def texture():
@@ -72,12 +73,13 @@ def texture():
                     if mat == 'wood':   # 나뭇결 (길이 방향 줄)
                         c = lo if (i * 7 + (j // 5) * 3) % 5 == 0 else base
                         if edge: c = lo
-                    if name == 'core' and f in ('west', 'east'):
-                        cx, cy = w // 2, 4   # 흰 십자 새김 (옆면)
-                        if i == cx and 2 <= j <= 7: c = WHITE
-                        if j == 4 and cx - 1 <= i <= cx + 1: c = WHITE
-                        if j in (h - 3,) : c = lo
-                    if name == 'collar' and j == h // 2: c = lo
+                    if name in ('plateA', 'plateB') and f in ('north', 'south'):   # 판 앞뒤 면: 흰 십자 새김 둘 · 홈
+                        for cx, cy in ((w // 2 - 2, 3), (w // 2 + 1, h - 5)):
+                            if i == cx and cy - 1 <= j <= cy + 2: c = WHITE
+                            if j == cy and cx - 1 <= i <= cx + 1: c = WHITE
+                        if i == w - 2 and 1 < j < h - 1: c = lo
+                    if name == 'front' and f in ('west', 'east', 'north', 'south') and j in (3, 7): c = lo   # 뭉치 이음매
+                    if name.startswith('band') and j == 0: c = hi
                     if mat in ('steel', 'dark', 'hi') and c == base and rnd.random() < 0.07: c = lo
                     put(fu + i, fv + j, c)
     return im
@@ -133,11 +135,12 @@ import java.util.Map;
 
 /**
  * '제7성전' (흑건 사수 각성 무기) — tools/gen_scripture.py 가 만듦 (고치지 말고 다시 만들 것).
- * 단위 1 = 1 픽셀. 원점 = 주먹, +y = 포구 쪽 (주먹 너머), -z = 팔 쪽, +z = 아래 (말뚝 · D자 손잡이).
+ * 단위 1 = 1 픽셀 (× SCALE). 원점 = 주먹 (앞 뭉치), +y = 말뚝 쪽, -y = 나무 통 · 넓적한 판 (팔을 따라 어깨 너머), +z = 팔 뒤.
  */
 public final class ScriptureModel {{
     private ScriptureModel() {{}}
     public static final Identifier TEX = Identifier.of("bbc", "textures/entity/scripture.png");
+    static final float SCALE = {SCALE}f;
     /** {{u, v, x0, y0, z0, sx, sy, sz}} */
     private static final float[][] BOX = {{
 {rows}
@@ -154,7 +157,7 @@ public final class ScriptureModel {{
     public static VertexConsumer buffer(VertexConsumerProvider vcp) {{ return vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(TEX)); }}
     public static void render(MatrixStack ms, VertexConsumer vc, int light) {{
         ms.push();
-        ms.scale(1f / 16f, 1f / 16f, 1f / 16f);
+        ms.scale(SCALE / 16f, SCALE / 16f, SCALE / 16f);
         PART.render(ms, vc, light, OverlayTexture.DEFAULT_UV);
         ms.pop();
     }}
@@ -168,5 +171,9 @@ if __name__ == '__main__':
     im.save(PNG)
     open(JAVA, 'w').write(java())
     if len(sys.argv) > 1:
-        im.resize((TW * 6, TH * 6), Image.NEAREST).save(sys.argv[1] + '_tex.png'); preview(sys.argv[1] + '_3d.png')
+        im.resize((TW * 4, TH * 4), Image.NEAREST).save(sys.argv[1] + '_tex.png'); preview(sys.argv[1] + '_3d.png')
+    import json   # 렌더러 미리보기용 상자 (팔 좌표, 주먹 = (-1, 10), SCALE 반영)
+    js = [{'c': [(x0 + sx / 2) * SCALE - 1, (y0 + sy / 2) * SCALE + 10, (z0 + sz / 2) * SCALE], 's': [sx * SCALE, sy * SCALE, sz * SCALE],
+           'col': (COL[m][0][0] << 16) | (COL[m][0][1] << 8) | COL[m][0][2]} for _, m, x0, y0, z0, sx, sy, sz in PARTS]
+    open(sys.argv[1] + '.json', 'w').write(json.dumps(js))
     print('ok', PNG)
