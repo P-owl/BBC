@@ -15,7 +15,7 @@ JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'c
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
 TW, TH = 256, 256
 SCALE = 0.85
-OY = {'rifle': -8, 'pile': -8, 'blade': 3, 'base': -12}   # 무기를 주먹 앞으로 (픽셀) — 쥔 곳이 뒤쪽이 되게 (늘어뜨려 세우면 대부분이 어깨 위로)
+OY = {'rifle': -8, 'pile': -15, 'blade': -7, 'base': -12}   # 무기를 주먹 앞으로 (픽셀) — 쥔 곳이 뒤쪽이 되게 (늘어뜨려 세우면 대부분이 어깨 위로)
 OX = -2.5   # 팔 바깥으로 (픽셀) — 늘어뜨려 세웠을 때 팔 뒤에 숨지 않게
 FLIP = {'rifle': True, 'pile': True, 'base': False, 'blade': True}   # 팔을 늘어뜨리면: 총 · 말뚝 · 칼은 거꾸로 쥐어 어깨 위로 세움, 본디 모습은 송곳이 아래 · 날개가 어깨 위로
 
@@ -70,62 +70,72 @@ FORMS['rifle'] = [
     ('cone3', 'light', -2.1, 36, 1.4, 1.2, 1.2, 1.2),
     ('muzzle', 'gray2', -2.25, 37.2, 1.25, 1.5, 0.5, 1.5),
 ]
-# ── 말뚝 기계 (옆모습 비율: 몸 길이 32 · 몸 높이 4.3 · 뒤 회색 뭉치 6 (X 홈 · 작은 창) · 나무 통 17 (쇠띠 둘) · 앞 회색 9 ·
-#    위: 뒤 갈고리 손잡이 (7.5 솟아 앞으로 굽고 끝에 둥근 꼭지) · 갈고리 밑에서 앞으로 비스듬히 솟는 나무 개머리 (끝이 넓은 개머리판) 와 아래로 처진 손잡이 ·
-#    앞 위 사다리꼴 쇠틀 (양옆 둘) · 앞 톱니 원판 (몸 위아래로 크게) · 아래 비스듬한 받침판 · 앞 둥근 통과 말뚝) ──
+# ── 말뚝 기계 (설정 그림 옆 · 비스듬한 모습): 앞 = 말뚝이 나오는 쪽 — 크고 각진 머리 뭉치 (입처럼 위아래 턱이 둥근 구멍을 물고, 옆에 W 홈 ·
+#    아래로 뾰족한 지느러미), 머리 위로 솟아 뒤로 굽는 갈고리 손잡이 (끝에 둥근 꼭지) · 머리 뒤 위에서 뒤로 비스듬히 솟는 나무 개머리 (끝이 넓음) 와 처진 손잡이 ·
+#    가운데 쇠띠 둘 두른 나무 통 · 뒤 = 회색 몸 위 사다리꼴 쇠틀, 아래 뒤로 깊어지는 받침판, 맨 뒤 테두리 톱니 원판 (가운데 둥근 마개) ──
 _pile = [
-    ('rearBlock', 'gray', -3.5, 0, 3, 5, 6, 4.5),
-    ('rearChamfer', 'gray', -3.2, 0.6, 7.5, 4.4, 4.4, 0.8),
-    ('sleeve', 'wood2', -3.4, 6, 2.7, 4.8, 17, 4.6),
-    ('bandA', 'light', -3.6, 11, 2.5, 5.2, 0.4, 5),
-    ('bandB', 'light', -3.6, 19, 2.5, 5.2, 0.4, 5),
-    ('frontBody', 'gray', -3, 23, 3, 4, 9, 4.25),
-    ('frontPlate', 'gray2', -3.2, 23, 3.4, 0.3, 8, 3.4),
-    ('frontPlateR', 'gray2', 0.9, 23, 3.4, 0.3, 8, 3.4),
-    ('skirtA', 'gray2', -2.6, 12, 7.25, 3.2, 20, 1),
-    ('skirtB', 'gray2', -2.6, 18, 8.25, 3.2, 14, 1.25),
-    ('skirtC', 'gray2', -2.6, 25, 9.5, 3.2, 7, 1.25),
-    ('disc', 'gray2', -4, 32, -0.5, 6, 1.2, 11.25),
-    ('drum', 'light', -3.2, 33.2, 2, 4.4, 1.2, 6.5),
-    ('drumRing', 'gray2', -2.8, 34.4, 3, 3.6, 0.6, 4),
-    ('spike', 'light', -2, 35, 4, 2, 6, 2),
-    ('spikeTip', 'light', -1.5, 41, 4.5, 1, 2, 1),
-    ('hookPost', 'gray', -2, 0.5, -4.5, 2, 2.2, 7.5),
-    ('hookBend', 'gray', -2, 2.7, -5, 2, 2.8, 1.2),
-    ('hookEnd', 'light', -2.2, 5, -5.4, 2.4, 1.5, 1.6),
-    ('joint', 'gray2', -2.6, 5, 0.6, 3.2, 3, 2.4),
-    ('stock', 'wood2', -1.2, 0, -0.9, 2.4, 14, 1.8, (-14.5, 0, 0), (-1, 7.5, 1.5)),
-    ('stockButt', 'wood2', -1.3, 11, -1.9, 2.6, 3, 3.2, (-14.5, 0, 0), (-1, 7.5, 1.5)),
-    ('grip', 'wood2', -1, -0.6, 0, 2, 1.2, 2.6, (25, 0, 0), (-1, 12.5, -0.6)),
+    ('rearBody', 'gray', -3, 0, 3, 4, 9, 4.25),
+    ('rearPlateL', 'gray2', -3.2, 0.5, 3.4, 0.3, 8, 3.4),
+    ('rearPlateR', 'gray2', 0.9, 0.5, 3.4, 0.3, 8, 3.4),
+    ('skirtA', 'gray2', -2.6, 0, 7.25, 3.2, 20, 1),
+    ('skirtB', 'gray2', -2.6, 0, 8.25, 3.2, 14, 1.25),
+    ('skirtC', 'gray2', -2.6, 0, 9.5, 3.2, 7, 1.25),
+    ('disc', 'gray2', -4, -1.2, -0.5, 6, 1.2, 11.25),
+    ('discCap', 'light', -2.8, -1.8, 2.6, 3.6, 0.6, 5),
+    ('sleeve', 'wood2', -3.4, 9, 2.7, 4.8, 17, 4.6),
+    ('sleevePatch', 'gray', -3.5, 9, 5.2, 5, 3, 2.3),
+    ('bandA', 'light', -3.6, 13, 2.5, 5.2, 0.4, 5),
+    ('bandB', 'light', -3.6, 21, 2.5, 5.2, 0.4, 5),
+    ('head', 'gray', -4.2, 26, 1.2, 6.4, 6, 8.6),
+    ('headTop', 'gray', -3.8, 25, 0.4, 5.6, 4, 1),
+    ('jawUp', 'gray', -3.8, 32, 1.2, 5.6, 1.6, 2.8),
+    ('jawLow', 'gray', -3.8, 32, 7, 5.6, 1.6, 2.8),
+    ('jawSideL', 'gray2', -4.2, 32, 4, 0.8, 1.2, 3),
+    ('jawSideR', 'gray2', 1.4, 32, 4, 0.8, 1.2, 3),
+    ('bore', 'dark', -2.8, 32, 4, 3.6, 0.6, 3),
+    ('hub', 'light', -2.2, 32.4, 4.3, 2.4, 0.8, 2.4),
+    ('spike', 'light', -2, 33, 4.5, 2, 7, 2),
+    ('spikeTip', 'light', -1.5, 40, 5, 1, 2, 1),
+    ('finLow', 'gray', -2.5, 27, 9.8, 3, 4, 1.4),
+    ('finTip', 'gray2', -2, 28, 11.2, 2, 2, 1),
+    ('hookPost', 'gray', -2, 27.2, -5, 2, 2.2, 6.4),
+    ('hookBend', 'gray', -2, 24.4, -5.6, 2, 3, 1.3),
+    ('hookEnd', 'light', -2.2, 23, -5.9, 2.4, 1.6, 1.7),
+    ('joint', 'gray2', -2.6, 23, 0.4, 3.2, 3, 2.4),
+    ('stock', 'wood2', -1.2, -14, -0.9, 2.4, 14, 1.8, (14.5, 0, 0), (-1, 25, 1.5)),
+    ('stockButt', 'wood2', -1.3, -14, -1.9, 2.6, 3, 3.2, (14.5, 0, 0), (-1, 25, 1.5)),
+    ('grip', 'wood2', -1, -0.6, 0, 2, 1.2, 2.6, (-25, 0, 0), (-1, 18.5, -0.6)),
 ]
 for side, x in (('L', -3.2), ('R', 0.4)):
-    _pile += [('frameSlope' + side, 'gray2', x, 0, -0.4, 0.8, 5.3, 0.8, (-31, 0, 0), (0, 22, 3)),
-              ('frameTop' + side, 'gray2', x, 26.3, -0.2, 0.8, 5.5, 0.8),
-              ('framePost' + side, 'gray2', x, 31.2, 0, 0.8, 0.8, 3)]
+    _pile += [('framePost' + side, 'gray2', x, 0, 0, 0.8, 0.8, 3),
+              ('frameTop' + side, 'gray2', x, 0.5, -0.2, 0.8, 5.5, 0.8),
+              ('frameSlope' + side, 'gray2', x, 0, -0.4, 0.8, 5.3, 0.8, (31, 0, 0), (0, 5.8, 0.2))]
 for k, z in enumerate((-0.5, 1.5, 3.5, 5.5, 7.5, 9.5)):
-    _pile += [('toothL%d' % k, 'gray2', -4.4, 33.2, z, 0.9, 0.8, 0.9), ('toothR%d' % k, 'gray2', 1.5, 33.2, z, 0.9, 0.8, 0.9)]
-_pile += [('toothT%d' % k, 'gray2', x, 33.2, -1.3, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
-_pile += [('toothB%d' % k, 'gray2', x, 33.2, 10.6, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
+    _pile += [('toothL%d' % k, 'gray2', -4.4, -2, z, 0.9, 0.8, 0.9), ('toothR%d' % k, 'gray2', 1.5, -2, z, 0.9, 0.8, 0.9)]
+_pile += [('toothT%d' % k, 'gray2', x, -2, -1.3, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
+_pile += [('toothB%d' % k, 'gray2', x, -2, 10.6, 0.9, 0.8, 0.9) for k, x in enumerate((-3.5, -1.5, 0.5))]
 FORMS['pile'] = _pile
-# ── 큰 칼 (옆모습: 손잡이 (붉은 홈) · 밑동이 아래로 넓어짐 · 칼날 마디 넷이 칼끝 쪽으로 좁아짐 · 등에서 칼끝 쪽으로 누운 긴 톱니 여덟 (가운데가 가장 김) ·
-#    날 아래 붉은 줄 · 길고 가는 칼끝) ──
+# ── 큰 칼 (설정 그림: 마디진 뱀칼 — 손잡이 쪽 끝은 뾰족한 머리, 손잡이는 긴 창 둘이 뚫린 틀에 붉은 막대가 지나감, 손잡이 끝에서 크게 솟는 첫 날 ·
+#    살짝 휜 칼몸 등 위로 칼끝 쪽으로 누운 세모 톱날이 이어지고 (뒤로 갈수록 큼), 길고 가는 칼끝) ──
 _blade = [
-    ('grip', 'dark', -2, -6, 1.5, 2, 6, 3),
-    ('gripRed', 'red', -2.1, -5.5, 2.4, 2.2, 5, 1.2),
-    ('pommel', 'gray2', -2.2, -7, 1.2, 2.4, 1, 3.6),
-    ('root', 'gray', -1.6, 0, 1, 1.2, 3, 6.5),
-    ('seg1', 'gray', -1.5, 3, 1.5, 1, 9, 5),
-    ('seg2', 'gray3', -1.5, 12, 1.8, 1, 8, 4.4),
-    ('seg3', 'gray', -1.5, 20, 2.2, 1, 7, 3.6),
-    ('seg4', 'gray3', -1.5, 27, 2.6, 1, 6, 2.8),
-    ('tipA', 'gray', -1.5, 33, 3, 1, 5, 2),
-    ('tipB', 'gray3', -1.5, 38, 3.5, 1, 4, 1),
-    ('tipC', 'gray', -1.5, 42, 3.8, 1, 2, 0.4),
-    ('groove', 'red', -1.7, 0.5, 5.4, 1.4, 16, 0.6),
+    ('head', 'gray', -1.6, -1.5, 2, 1.2, 1.5, 4.6),
+    ('headTip', 'gray3', -1.5, -2.7, 3.3, 1, 1.2, 2),
+    ('frame', 'gray', -1.6, 0, 2, 1.2, 14, 4.6),
+    ('rodA', 'red', -1.9, 0.8, 4.4, 1.8, 6, 0.8),
+    ('rodB', 'red', -1.9, 7.4, 4.4, 1.8, 6, 0.8),
+    ('rodPin', 'gray2', -2, 6.8, 4.2, 2, 0.6, 1.2),
+    ('flareBase', 'gray', -1.6, 3, 0.2, 1.2, 6, 2),
+    ('seg1', 'gray', -1.5, 14, 1.8, 1, 8, 4.2),
+    ('seg2', 'gray3', -1.5, 22, 1.4, 1, 8, 3.8),
+    ('seg3', 'gray', -1.5, 30, 1.2, 1, 6, 3.2),
+    ('tipA', 'gray3', -1.5, 36, 1.3, 1, 5, 2.2),
+    ('tipB', 'gray', -1.5, 41, 1.6, 1, 4, 1.3),
+    ('tipC', 'gray3', -1.5, 45, 1.9, 1, 2, 0.6),
 ]
-for k, (y, L, zt) in enumerate(((4, 6, 1.5), (8, 9, 1.5), (12, 12, 1.8), (16, 13, 1.8), (20, 12, 2.2), (24, 10, 2.2), (28, 8, 2.6), (31, 6, 2.6))):
-    _blade += [_rod('tooth%d' % k, 'gray', (-1, y, zt + 0.4), (-34, 0, 0), L, 0.8, 1.3, back=False),
-               _rod('toothTip%d' % k, 'gray3', (-1, y, zt + 0.4), (-34, 0, 0), 2.5, 0.6, 0.6, back=False, start=L)]
+_blade += [_rod('flare%d' % k, 'gray' if k < 2 else 'gray3', (-1, 3.4, 1.4), (-48, 0, 0), L, 1.2, t, back=False) for k, (L, t) in enumerate(((6, 3.4), (10.5, 2.0), (14.5, 0.9)))]
+for k, (y, z, L, a) in enumerate(((15.5, 1.8, 8, -30), (19.5, 1.8, 9, -28), (23.5, 1.4, 10, -26), (27.5, 1.4, 11, -24), (31.5, 1.2, 13, -20), (35, 1.3, 19, -11))):
+    for j, (f, t) in enumerate(((0.35, 2.6), (0.7, 1.5), (1.0, 0.6))):
+        _blade.append(_rod('tooth%d_%d' % (k, j), 'gray' if j < 2 else 'gray3', (-1, y, z + 0.3), (a, 0, 0), L * f, 1.0 if j < 2 else 0.8, t, back=False))
 FORMS['blade'] = _blade
 # ── 본디 모습 (검은 갑각 쐐기 몸통 (판이 겹침 · 붉은 문장) · 누런 깃 · 마디진 은빛 송곳 · 위로 솟은 붉은 기둥 둘 (회색 마개) · 옆 둥근 톱니바퀴 ·
 #    등에서 뒤로 솟는 큰 날개 (굽은 뼈대 + 깃털 가시 열둘) · 아래로 처진 작은 날개) ──
@@ -225,9 +235,11 @@ def texture(P):
                         if name == 'house' and side and j == 9 and 2 <= i < w - 2: c = lo
                         if name == 'cap' and f == 'north' and (i, j) == (w // 2, h // 2): c = D
                     if form == 'pile':
-                        if name == 'rearBlock' and side and (i == j or i + j == w - 1 or i == j - 2): c = lo   # X 홈
-                        if name == 'rearBlock' and side and i == w - 2 and 2 <= j <= 3: c = D   # 작은 창
-                        if name in ('frontBody', 'sleeve') and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
+                        if name == 'head' and side and (abs((j % 4) - 2) == abs(i - w // 2) - 1 and 2 <= j <= 5): c = lo   # 옆 W 홈
+                        if name == 'head' and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
+                        if name == 'bore' and f == 'south' : c = D
+                        if name in ('rearBody', 'sleeve') and side and (i, j) in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)): c = (70, 72, 78)
+                        if name == 'discCap' and f == 'north' and (i, j) == (w // 2, h // 2): c = D
                         if name.startswith('skirt') and side and i == w // 2 and j % 4 == 1: c = D
                         if name == 'hookEnd' and side and (i, j) == (w // 2, h // 2): c = D
                     if form == 'base':
@@ -237,10 +249,11 @@ def texture(P):
                         if name.startswith('drill') and j % 2 == 1: c = (110, 116, 126)   # 송곳 마디 줄
                         if name == 'core' and (i + j) % 5 == 0: c = lo   # 갑각 무늬
                     if form == 'blade':
-                        if name.startswith('seg') or name == 'root':
+                        if name.startswith('seg') or name.startswith('tip'):
                             if side and i == w - 1: c = (226, 230, 236)   # 날 (아래)
-                            if side and j == 1 and i % 3 == 1: c = (232, 236, 240)   # 등 따라 흰 점
-                        if name == 'grip' and side and j % 2 == 0: c = lo
+                            if side and i == 1 and j % 4 == 2: c = (236, 240, 244)   # 톱날 밑 흰 점
+                        if name == 'frame' and side and 2 <= i <= w - 2 and (1 <= j <= 6 or 8 <= j <= 12): c = (24, 22, 24)   # 긴 창 둘
+                        if name == 'frame' and side and i == w - 2 and j in (2, 7, 12): c = (90, 92, 98)
                     if mat in ('gray', 'gray2', 'dark') and c == base and rnd.random() < 0.05: c = lo
                     put(fu + i, fv + j, c)
     return im
