@@ -259,6 +259,13 @@ public final class KeyArts {
     }
 
     // ── 각성 (제7성전) ──
+    /** 제7성전의 모습 (받은 설정 그림 넷): rifle 총 · pile 말뚝 기계 · blade 큰 칼 · base 본디 모습. back 틱 뒤 총으로 돌아옴 (그새 다른 기술이 바꿨으면 그대로) */
+    private static final java.util.Map<UUID, Long> FORM_AT = new java.util.concurrent.ConcurrentHashMap<>();
+    static void form(ServerPlayerEntity p, String f, int back) {
+        Motion.play(p, "#scripture:" + f);
+        long at = Combat.now(); FORM_AT.put(p.getUuid(), at);
+        if (back > 0) Tasks.later(back, () -> { Long now = FORM_AT.get(p.getUuid()); if (now != null && now == at && Awaken.active(p)) Motion.play(p, "#scripture:rifle"); });
+    }
     /** 성전 포신 끝 (오른손 앞) */
     private static Vec3d muzzle(ServerPlayerEntity p, Vec3d dir) {
         Vec3d r = new Vec3d(-look(p).z, 0, look(p).x).multiply(-0.35);
@@ -275,6 +282,7 @@ public final class KeyArts {
     static boolean fire(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_fire");
+        form(p, "rifle", 0);
         Motion.play(p, "prh_fire");
         Tasks.later(8, () -> {
             Vec3d d = p.getRotationVec(1f);
@@ -296,6 +304,7 @@ public final class KeyArts {
     static boolean smash(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_smash");
+        form(p, "pile", 40);
         Motion.play(p, "prh_smash");
         java.util.function.Consumer<Vec3d> hit = at -> {
             Vec3d g = ground(p, at);
@@ -314,6 +323,7 @@ public final class KeyArts {
     static boolean pile(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_pile");
+        form(p, "pile", 40);
         Motion.play(p, "prh_pile");
         Vec3d f = look(p);
         Vec3d dir = m == 2 ? new Vec3d(f.x * 0.7, -0.7, f.z * 0.7) : f;
@@ -337,6 +347,7 @@ public final class KeyArts {
     static boolean glide(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_glide");
+        form(p, "rifle", 0);
         Motion.play(p, "prh_glide");
         int steps = m == 1 ? 5 : 9;
         Vec3d f = look(p), from = p.getPos();
@@ -360,6 +371,7 @@ public final class KeyArts {
     static boolean spin(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_spin");
+        form(p, "blade", 44);
         Motion.play(p, "prh_spin");
         int[] at = m == 1 ? new int[]{8} : new int[]{8, 16};
         for (int t0 : at) {
@@ -376,6 +388,7 @@ public final class KeyArts {
     static boolean airFire(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_air");
+        form(p, "rifle", 0);
         int delay = m == 2 ? 2 : 10;
         if (m != 2) Combat.move(p, new Vec3d(0, 1.1, 0));
         Tasks.later(delay - 2, () -> Motion.play(p, "prh_airfire"));
@@ -396,6 +409,7 @@ public final class KeyArts {
     static boolean safety(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         PriestSounds.voice(p, "hp_buff");
+        form(p, "base", 46);
         Motion.play(p, "prh_buff");
         Tasks.later(10, () -> {
             bbc.item.Bonus.buff(p, bbc.item.Bonus.Key.DMG, 0.25, 200);
@@ -433,7 +447,7 @@ public final class KeyArts {
             WorldFx.flash(w, hand, 2.8);
             WorldFx.ring(w, hand, new Vec3d(0, 1, 0), 0.3, 2.2, 0.14, 12, CYAN);
             Motion.play(p, "#hkeys:off");
-            Motion.play(p, "#scripture:hold");
+            form(p, "base", AWAKE_CUT - 38);
             PriestSounds.se(p, PriestSounds.KEY, 1.3f, 0.4f);
         });
         Tasks.later(64, () -> {   // 내리꽂음
@@ -465,6 +479,7 @@ public final class KeyArts {
         scene(vs, "keys_ult");
         sub(vs, "hku1", 16, 52); sub(vs, "hku2", 70, 60); sub(vs, "hku3", 132, 52);
         Motion.play(p, "prh_ult");
+        form(p, "base", ULT_CUT);
         Vec3d start = p.getPos(); float yaw = p.getYaw();
         Vec3d[] me = {start};
         for (int i = 0; i < ULT_CUT; i += 2) {

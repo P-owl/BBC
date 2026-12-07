@@ -14,18 +14,32 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 오른손에 든 '제7성전' (흑건 사수 각성). 주먹이 앞 기계 뭉치를 쥠 — 늘어뜨리면 말뚝이 땅 쪽 · 판이 어깨 뒤로 머리 위까지 (받은 그림처럼), 팔을 내밀면 말뚝이 앞.
- * 서버 신호: "#scripture:hold" (각성 중 1초마다, 2.5초 소식 없으면 내려놓음) · "#scripture:off"
+ * 오른손에 든 '제7성전' (흑건 사수 각성) — 기술마다 모습이 바뀜 (총 · 말뚝 · 칼 · 본디 모습, ScriptureModel). 팔을 내밀면 앞을 겨눔.
+ * 서버 신호: "#scripture:hold" (각성 중 1초마다, 2.5초 소식 없으면 내려놓음) · "#scripture:<모습>" · "#scripture:off"
  */
 public class ScriptureRender extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private static final Map<Integer, Long> HOLD = new ConcurrentHashMap<>();
 
+    private static final Map<Integer, String> FORM = new ConcurrentHashMap<>();
+
+    /** "#scripture:hold" (모습 그대로) · "#scripture:off" · "#scripture:<모습>" (rifle · pile · blade · base — 바꾸고 듦) */
     public static boolean handle(int id, String motion) {
         if (!motion.startsWith("#scripture:")) return false;
-        if (motion.endsWith("off")) HOLD.remove(id); else HOLD.put(id, System.currentTimeMillis());
+        String a = motion.substring("#scripture:".length());
+        if (a.equals("off")) { HOLD.remove(id); FORM.remove(id); return true; }
+        if (ScriptureModel.form(a) >= 0) FORM.put(id, a);
+        HOLD.put(id, System.currentTimeMillis());
         return true;
     }
-    public static void clear() { HOLD.clear(); }
+    public static void clear() { HOLD.clear(); FORM.clear(); }
+
+    /** 팔뚝이 아래를 향하나 (모델 공간 y+ = 아래) */
+    private static boolean hangs(ModelPart arm, float[] bend) {
+        Quaternionf q = new Quaternionf().rotationZYX(arm.roll, arm.yaw, arm.pitch);
+        if (bend != null && bend[1] != 0f) { float ax = -bend[0]; q.mul(new Quaternionf().rotateAxis(bend[1], (float) Math.cos(ax), 0, (float) Math.sin(ax))); }
+        org.joml.Vector3f d = q.transform(new org.joml.Vector3f(0, 1, 0));
+        return d.y > 0.55f;
+    }
     public static boolean holds(int id) { Long h = HOLD.get(id); return h != null && System.currentTimeMillis() - h < 2500; }
 
     public ScriptureRender(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> ctx) { super(ctx); }
@@ -47,9 +61,11 @@ public class ScriptureRender extends FeatureRenderer<AbstractClientPlayerEntity,
             ms.multiply(new Quaternionf().rotateAxis(bend[1], (float) Math.cos(ax), 0, (float) Math.sin(ax)));
             ms.translate(0, -4f / 16f, 0);
         }
-        // 주먹 (팔 끝) 에 원점: 주먹이 앞 기계 뭉치를 쥐고, 말뚝은 주먹 너머 · 나무 통과 넓적한 판은 팔 뒤를 따라 어깨 너머로
-        ms.translate((slim ? -0.5f : -1f) / 16f, 10f / 16f, 0);
-        ScriptureModel.render(ms, ScriptureModel.buffer(vcp), BlackKeyRender.lit(light));
+        // 주먹 (팔 끝) 에 원점 (팔 바깥으로 조금) · 모습마다 다른 무기. 총 · 말뚝 · 본디 모습은 팔을 늘어뜨리면 거꾸로 쥐어 세움 (받은 그림처럼)
+        int form = Math.max(0, ScriptureModel.form(FORM.getOrDefault(id, "rifle")));
+        ms.translate((slim ? -0.5f : -1f) / 16f + ScriptureModel.OX / 16f, 10f / 16f, 0);
+        if (ScriptureModel.FLIP[form] && hangs(arm, bend)) ms.multiply(new Quaternionf().rotationZ((float) Math.PI));
+        ScriptureModel.render(ms, ScriptureModel.buffer(vcp), BlackKeyRender.lit(light), form);
         ms.pop();
     }
 }
