@@ -41,6 +41,7 @@ public final class ShotRig {
 
     public static boolean on() { return set != null; }
     /** 무기 '쥐고 있음' 신호가 끊겼다고 볼 시간 (ms) — 촬영 땐 게임 시간을 늦추니 그만큼 길게 */
+    public static long msPerTick() { return set == null ? 50 : 1000L / RATE; }
     public static long holdMs() { return set == null ? 2500 : 2500L * 20 / RATE; }
 
     public static void init() {

@@ -34,7 +34,7 @@ public class BlackKeyRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         if (a.equals("off")) { HOLD.remove(id); TIMED.remove(id); return true; }
         try {
             String[] s = a.split(",");
-            TIMED.put(id, new long[]{System.currentTimeMillis() + Long.parseLong(s[0]) * 50L, Long.parseLong(s[1]), Long.parseLong(s[2]), Long.parseLong(s[3])});
+            TIMED.put(id, new long[]{System.currentTimeMillis() + Long.parseLong(s[0]) * ShotRig.msPerTick(), Long.parseLong(s[1]), Long.parseLong(s[2]), Long.parseLong(s[3])});
         } catch (RuntimeException ignored) { }
         return true;
     }

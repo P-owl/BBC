@@ -235,7 +235,7 @@ public final class Awaken {
             if (f.awakenUntil == 0) return;
             LivingEntity e = f.e;
             if (now < f.awakenUntil) {
-                if (now % 3 == 0) {
+                if (now % 3 == 0 && now >= f.skillBusyUntil) {   // 컷신 · 각성기 동안엔 금빛 가루를 쉼 (화면을 가림)
                     ServerWorld w = (ServerWorld) e.getWorld();
                     w.spawnParticles(new DustParticleEffect(new Vector3f(1f, 0.82f, 0.25f), 1.1f), e.getX(), e.getY() + 0.9, e.getZ(), 4, 0.35, 0.6, 0.35, 0);
                     if (now % 9 == 0) w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 1.2, e.getZ(), 2, 0.3, 0.5, 0.3, 0.1);

@@ -144,10 +144,10 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "rightArm": {
-     "pitch": -20.9,
-     "yaw": 9.6,
-     "roll": 32.6,
-     "bend": -82.9
+     "pitch": -28.0,
+     "yaw": 50.0,
+     "roll": 2.8,
+     "bend": -136.3
     }
    },
    {
@@ -218,10 +218,10 @@
     "easing": "EASEOUTEXPO",
     "turn": 0,
     "rightArm": {
-     "pitch": -20.9,
-     "yaw": 9.6,
-     "roll": 32.6,
-     "bend": -82.9
+     "pitch": -28.0,
+     "yaw": 50.0,
+     "roll": 2.8,
+     "bend": -136.3
     }
    },
    {
@@ -292,10 +292,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "rightArm": {
-     "pitch": -20.9,
-     "yaw": 9.6,
-     "roll": 32.6,
-     "bend": -82.9
+     "pitch": -28.0,
+     "yaw": 50.0,
+     "roll": 2.8,
+     "bend": -136.3
     }
    },
    {

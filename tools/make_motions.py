@@ -3119,7 +3119,7 @@ anim("prh_spin", 24, seq([(0, LIN, PRH_STANCE), (4, IO, PRH_SWEEP_R), (8, EX, PR
 PRH_AIRDOWN = AIR(body=(-46, 0, 0), rl=(10, 8, 30), ll=(-12, 8, 60), look=(50, 0), rightArm=HR((0.1, -0.35, -0.93), (0.12, 1.0, -0.78)), leftArm=HL((-0.6, 0.3, 0.75), (-0.8, 1.6, 0.55)))
 anim("prh_airfire", 18, seq([(0, LIN, AIR(body=(0, 0, 0))), (4, IO, PRH_AIRDOWN), (7, LIN, PRH_AIRDOWN), (8, EX, dict(PRH_AIRDOWN, body=(-20, 0, 0))), (18, LIN, PRH_AIRDOWN)]))
 # 받은 각성 스프라이트: 오른 무릎을 높이 들고 성전을 머리 위로 곧게 세움
-PRH_LIFT = dict(G(body=(4, -20, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 20), rightArm=HR((0.55, -0.75, -0.35), (0.45, 1.25, -0.3)), leftArm=HL((-0.55, -0.7, -0.4), (-0.3, 0.95, -0.25))),
+PRH_LIFT = dict(G(body=(4, -20, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 20), rightArm=HR((0.4, -0.86, -0.3), (0.47, 1.52, -0.14)), leftArm=HL((-0.55, -0.7, -0.4), (-0.3, 0.95, -0.25))),
           rightLeg=(-85, 0, 8, 100))
 anim("prh_buff", 26, seq([(0, LIN, PRH_STANCE), (6, IO, PRH_LIFT), (10, EX, dict(PRH_LIFT, body=(10, 0, 0))), (18, LIN, PRH_LIFT), (26, IO, PRH_STANCE)]))
 # 각성 (120틱): 오른손을 들어 푸른 빛을 모음 → 빛 속에서 성전을 쥠 → 휘둘러 땅에 내리꽂음 → 성전을 든 자세
