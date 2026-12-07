@@ -16,20 +16,28 @@ import java.util.Map;
 
 /**
  * '제7성전' (흑건 사수 각성 무기) — tools/gen_scripture.py 가 만듦 (고치지 말고 다시 만들 것).
- * 단위 1 = 1 픽셀. 원점 = 주먹 (손잡이), +y = 팔 아래 (주먹 앞으로 뻗는 쪽, 끝에 말뚝).
+ * 단위 1 = 1 픽셀. 원점 = 주먹, +y = 포구 쪽 (주먹 너머), -z = 팔 쪽, +z = 아래 (말뚝 · D자 손잡이).
  */
 public final class ScriptureModel {
     private ScriptureModel() {}
     public static final Identifier TEX = Identifier.of("bbc", "textures/entity/scripture.png");
     /** {u, v, x0, y0, z0, sx, sy, sz} */
     private static final float[][] BOX = {
-            {0, 0, -2f, -4f, -3f, 4f, 26f, 6f},
-            {24, 0, -3f, 22f, -4f, 6f, 3f, 8f},
-            {24, 12, -2.5f, -7f, -3.5f, 5f, 3f, 7f},
-            {56, 0, -1f, 25f, -1f, 2f, 10f, 2f},
-            {66, 0, -0.5f, 35f, -0.5f, 1f, 3f, 1f},
-            {72, 0, -3f, 2f, -1.5f, 1f, 14f, 3f},
-            {82, 0, 2f, 2f, -1.5f, 1f, 14f, 3f}
+            {0, 0, -2.5f, -6f, 3f, 5f, 16f, 6f},
+            {22, 0, -2f, -5f, 2f, 4f, 14f, 1f},
+            {32, 0, -3.5f, -5f, 3f, 1f, 14f, 4f},
+            {42, 0, 2.5f, -5f, 3f, 1f, 14f, 4f},
+            {52, 0, -3f, -9f, 2.5f, 6f, 3f, 7f},
+            {78, 0, -3f, 10f, 2.5f, 6f, 2f, 7f},
+            {104, 0, -1.5f, 12f, 4.5f, 3f, 5f, 3f},
+            {0, 22, -2f, 17f, 4f, 4f, 1f, 4f},
+            {16, 22, -1f, 8f, 9f, 2f, 9f, 2f},
+            {24, 22, -0.5f, 17f, 9.5f, 1f, 2f, 1f},
+            {28, 22, -1f, 0f, 9f, 2f, 1.5f, 3f},
+            {38, 22, -1f, 5f, 9f, 2f, 1.5f, 3f},
+            {48, 22, -1f, 0f, 12f, 2f, 6.5f, 1f},
+            {54, 22, -2f, -5.0f, 9f, 4f, 1f, 1.5f},
+            {66, 22, -2f, -2.5f, 9f, 4f, 1f, 1.5f}
     };
     static final ModelPart PART = build();
 

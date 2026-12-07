@@ -1,7 +1,6 @@
-"""'제7성전' (흑건 사수 각성 무기) 3D 모델 + 텍스처 — 새로 짠 모양: 팔뚝을 따라 붙는 길고 각진 포신 상자, 앞쪽 깃 + 은빛 말뚝 (파일 벙커),
-양옆 지느러미 날, 뒤 꼬리. 색: 짙은 남철 · 흰 띠 · 은 십자 새김 · 푸른 빛줄 (참고 그림의 원리만 — 크고 무거운 중화기를 한 팔로 든 실루엣).
-
-단위 1 = 1 픽셀 (1/16 칸), 텍스처 128x64 (1 텍셀 = 1 픽셀). 모델 좌표: y + 가 팔 아래 (= 주먹 앞으로 뻗는 쪽), 원점 = 주먹 (손잡이).
+"""'제7성전' (흑건 사수 각성 무기) 3D 모델 + 텍스처 — 받은 각성 스프라이트 · 설정 그림의 원리만 따라 새로 짠 모양:
+팔뚝 아래에 붙여 드는 크고 각진 중화기 (강철 몸통 + 나무 덧판, 앞 깃 · 포구, 아래로 말뚝 · D자 손잡이, 뒤 개머리 블록).
+단위 1 = 1 픽셀 (1/16 칸), 텍스처 128x64. 모델 좌표: 원점 = 주먹, +y = 포구 쪽, -z = 팔 쪽, +z = 아래.
 만드는 것: client/ScriptureModel.java · textures/entity/scripture.png · 미리보기 (인자로 경로를 주면)
 """
 import os, sys, random
@@ -12,24 +11,49 @@ JAVA = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'java', 'bbc', 'c
 PNG = os.path.join(HERE, '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'scripture.png')
 TW, TH = 128, 64
 
-# (이름, u, v, x0, y0, z0, sx, sy, sz)
-BOXES = [
-    ('body', 0, 0, -2, -4, -3, 4, 26, 6),
-    ('collar', 24, 0, -3, 22, -4, 6, 3, 8),
-    ('tail', 24, 12, -2.5, -7, -3.5, 5, 3, 7),
-    ('pile', 56, 0, -1, 25, -1, 2, 10, 2),
-    ('tip', 66, 0, -0.5, 35, -0.5, 1, 3, 1),
-    ('finL', 72, 0, -3, 2, -1.5, 1, 14, 3),
-    ('finR', 82, 0, 2, 2, -1.5, 1, 14, 3),
-]
+# 참고: 받은 각성 스프라이트 · 무기 설정 그림에서 원리만 — 몸통만 한 크고 각진 중화기를 팔뚝 아래에 붙여 듦,
+#   짙은 강철 몸통 위아래로 나무 덧판, 앞 깃 · 굵은 포구 · 아래로 말뚝, 아래에 D자 손잡이 · 뒤 개머리 블록, 옆면 흰 십자 새김. 모양 · 비율은 새로.
+# 모델 좌표 (원점 = 주먹): +y = 포구 쪽 (팔 아래 = 주먹 너머), -z = 팔 쪽 (팔을 앞으로 내밀면 위), +z = 아래 (말뚝 · 손잡이)
+# (이름, 재질, x0, y0, z0, sx, sy, sz) — UV 는 자동으로 깜
+PARTS = [
+    ('core', 'steel', -2.5, -6, 3, 5, 16, 6),
+    ('deck', 'wood', -2, -5, 2, 4, 14, 1),
+    ('sideL', 'wood', -3.5, -5, 3, 1, 14, 4),
+    ('sideR', 'wood', 2.5, -5, 3, 1, 14, 4),
+    ('stock', 'dark', -3, -9, 2.5, 6, 3, 7),
+    ('collar', 'hi', -3, 10, 2.5, 6, 2, 7),
+    ('nozzle', 'steel', -1.5, 12, 4.5, 3, 5, 3),
+    ('ring', 'dark', -2, 17, 4, 4, 1, 4),
+    ('pile', 'silver', -1, 8, 9, 2, 9, 2),
+    ('pileTip', 'silver', -0.5, 17, 9.5, 1, 2, 1),
+    ('postA', 'dark', -1, 0, 9, 2, 1.5, 3),
+    ('postB', 'dark', -1, 5, 9, 2, 1.5, 3),
+    ('grip', 'wood', -1, 0, 12, 2, 6.5, 1),
+] + [('tooth%d' % k, 'dark', -2, -5 + 2.5 * k, 9, 4, 1, 1.5) for k in range(2)]
+
+import math
+def _pack():
+    out, x, y, row = [], 0, 0, 0
+    for p in PARTS:
+        sx, sy, sz = (math.ceil(v) for v in p[5:8])
+        w, h = 2 * (sx + sz), sz + sy
+        if x + w > TW: x, y, row = 0, y + row, 0
+        out.append((p[0], p[1], x, y) + tuple(p[2:]))
+        x += w; row = max(row, h)
+    assert y + row <= TH, 'texture too small'
+    return out
+TW, TH = 128, 64
+BOXES = None
 
 def faces(u, v, sx, sy, sz):
     return {'up': (u + sz, v, sx, sz), 'down': (u + sz + sx, v, sx, sz),
             'west': (u, v + sz, sz, sy), 'north': (u + sz, v + sz, sx, sy),
             'east': (u + sz + sx, v + sz, sz, sy), 'south': (u + 2 * sz + sx, v + sz, sx, sy)}
 
-STEEL = (44, 50, 64); STEEL_HI = (78, 88, 108); STEEL_LO = (26, 30, 40)
-WHITE = (226, 230, 238); SILVER = (196, 204, 216); SILVER_HI = (240, 244, 250); GLOW = (92, 176, 255)
+COL = {'steel': ((58, 60, 66), (86, 90, 98), (40, 42, 48)), 'hi': ((96, 100, 108), (130, 134, 142), (70, 74, 80)),
+       'dark': ((34, 35, 40), (58, 60, 66), (24, 25, 28)), 'wood': ((96, 50, 34), (124, 70, 48), (70, 36, 24)),
+       'silver': ((176, 182, 192), (226, 230, 236), (140, 146, 156))}
+WHITE = (222, 224, 228)
 
 def texture():
     im = Image.new('RGBA', (TW, TH), (0, 0, 0, 0))
@@ -37,33 +61,60 @@ def texture():
     rnd = random.Random(7)
     def put(x, y, c):
         if 0 <= x < TW and 0 <= y < TH: px[int(x), int(y)] = tuple(c) + (255,)
-    for name, u, v, x0, y0, z0, sx, sy, sz in BOXES:
-        sx, sy, sz = int(round(sx)), int(round(sy)), int(round(sz))
+    for name, mat, u, v, x0, y0, z0, sx, sy, sz in BOXES:
+        sx, sy, sz = (math.ceil(q) for q in (sx, sy, sz))
+        base, hi, lo = COL[mat]
         for f, (fu, fv, w, h) in faces(u, v, sx, sy, sz).items():
             for j in range(h):
                 for i in range(w):
                     edge = i == 0 or j == 0 or i == w - 1 or j == h - 1
-                    if name in ('pile', 'tip'):
-                        c = SILVER_HI if (i == 0 or edge and f in ('north', 'up')) else SILVER
-                    elif name.startswith('fin'):
-                        c = SILVER if edge else STEEL_HI
-                    else:
-                        c = STEEL_HI if edge else STEEL
-                        if name == 'collar' and j in (1, h - 2): c = WHITE
-                        if name == 'tail' and j == h - 2: c = GLOW
-                        if name == 'body' and f in ('west', 'east', 'north', 'south'):
-                            if j in (3, 4) or j in (h - 4, h - 5): c = WHITE              # 흰 띠 둘
-                            if f in ('west', 'east') and i == w // 2 and 6 <= j < h - 6: c = GLOW   # 옆면 푸른 빛줄
-                            if f in ('north', 'south'):                                 # 앞뒤 면: 은 십자 새김
-                                cx, cy = w // 2, 11
-                                if (i == cx or i == cx - 1 + (w % 2)) and cy - 3 <= j <= cy + 5: c = SILVER
-                                if cy - 1 <= j <= cy and 0 < i < w - 1: c = SILVER
-                        if c == STEEL and rnd.random() < 0.08: c = STEEL_LO
+                    c = hi if edge and mat != 'wood' else base
+                    if mat == 'wood':   # 나뭇결 (길이 방향 줄)
+                        c = lo if (i * 7 + (j // 5) * 3) % 5 == 0 else base
+                        if edge: c = lo
+                    if name == 'core' and f in ('west', 'east'):
+                        cx, cy = w // 2, 4   # 흰 십자 새김 (옆면)
+                        if i == cx and 2 <= j <= 7: c = WHITE
+                        if j == 4 and cx - 1 <= i <= cx + 1: c = WHITE
+                        if j in (h - 3,) : c = lo
+                    if name == 'collar' and j == h // 2: c = lo
+                    if mat in ('steel', 'dark', 'hi') and c == base and rnd.random() < 0.07: c = lo
                     put(fu + i, fv + j, c)
     return im
 
+def preview(path):
+    """간단한 정사영 미리보기 (옆 · 비스듬히 · 위) — 모양 확인용"""
+    W = Image.new('RGB', (900, 320), (190, 196, 204)); d = ImageDraw.Draw(W)
+    tex = texture().load()
+    views = [(0, 0), (math.radians(35), math.radians(25)), (math.radians(90), 0)]
+    for vi, (yaw, pit) in enumerate(views):
+        def proj(p):
+            x, y, z = p
+            x, z = x * math.cos(yaw) - z * math.sin(yaw), x * math.sin(yaw) + z * math.cos(yaw)
+            y2, z2 = y * math.cos(pit) - z * math.sin(pit), y * math.sin(pit) + z * math.cos(pit)
+            return (150 + vi * 300 + y2 * 8, 160 + x * 8 + 0 * z2), z2
+        polys = []
+        for name, mat, u, v, x0, y0, z0, sx, sy, sz in BOXES:
+            X = (x0, x0 + sx); Y = (y0, y0 + sy); Z = (z0, z0 + sz)
+            base = COL[mat][0]
+            for axis in range(3):
+                for side in range(2):
+                    pts = []
+                    for a, b in ((0, 0), (0, 1), (1, 1), (1, 0)):
+                        q = [None] * 3; q[axis] = (X, Y, Z)[axis][side]
+                        o = [k for k in range(3) if k != axis]
+                        q[o[0]] = (X, Y, Z)[o[0]][a]; q[o[1]] = (X, Y, Z)[o[1]][b]
+                        pts.append(q)
+                    pr = [proj(q) for q in pts]
+                    depth = sum(z for _, z in pr) / 4
+                    shade = (0.75, 1.0, 0.88)[axis]
+                    polys.append((depth, [p for p, _ in pr], tuple(int(c * shade) for c in base)))
+        for _, pts, c in sorted(polys, key=lambda t: -t[0]):
+            d.polygon(pts, fill=c, outline=(20, 20, 24))
+    W.save(path)
+
 def java():
-    rows = ',\n'.join('            {%d, %d, %sf, %sf, %sf, %sf, %sf, %sf}' % (u, v, x0, y0, z0, sx, sy, sz) for _, u, v, x0, y0, z0, sx, sy, sz in BOXES)
+    rows = ',\n'.join('            {%d, %d, %sf, %sf, %sf, %sf, %sf, %sf}' % (u, v, x0, y0, z0, sx, sy, sz) for _, _m, u, v, x0, y0, z0, sx, sy, sz in BOXES)
     return f'''package bbc.client;
 
 import net.minecraft.client.model.ModelPart;
@@ -82,7 +133,7 @@ import java.util.Map;
 
 /**
  * '제7성전' (흑건 사수 각성 무기) — tools/gen_scripture.py 가 만듦 (고치지 말고 다시 만들 것).
- * 단위 1 = 1 픽셀. 원점 = 주먹 (손잡이), +y = 팔 아래 (주먹 앞으로 뻗는 쪽, 끝에 말뚝).
+ * 단위 1 = 1 픽셀. 원점 = 주먹, +y = 포구 쪽 (주먹 너머), -z = 팔 쪽, +z = 아래 (말뚝 · D자 손잡이).
  */
 public final class ScriptureModel {{
     private ScriptureModel() {{}}
@@ -111,10 +162,11 @@ public final class ScriptureModel {{
 '''
 
 if __name__ == '__main__':
+    BOXES = _pack()
     im = texture()
     os.makedirs(os.path.dirname(PNG), exist_ok=True)
     im.save(PNG)
     open(JAVA, 'w').write(java())
     if len(sys.argv) > 1:
-        im.resize((TW * 6, TH * 6), Image.NEAREST).save(sys.argv[1])
+        im.resize((TW * 6, TH * 6), Image.NEAREST).save(sys.argv[1] + '_tex.png'); preview(sys.argv[1] + '_3d.png')
     print('ok', PNG)
