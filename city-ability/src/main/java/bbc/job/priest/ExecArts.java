@@ -129,6 +129,7 @@ public final class ExecArts {
                 WorldFx.slash(w, p.getPos().add(0, 1, 0).add(look(p).multiply(1.2)), look(p), 2.0, 70, kk == 1, WHITE); }); }
             return true;
         }
+        PriestSounds.voiceMaybe(p, "hx_go", 0.35f);
         Motion.play(p, "pex_combo");
         keys(p, 10, 0);
         Tasks.later(5, () -> { front(p, 3, 60, 3, X_CUT, null); swish(p, 1.1f); WorldFx.slash(w, p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.2)), look(p), 2.2, 70, false, WHITE); });
@@ -139,6 +140,7 @@ public final class ExecArts {
     /** 1:49: 날아든 큰 잔해를 흑건으로 내리그어 가루로 */
     static boolean cleave(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        PriestSounds.voice(p, "hx_hard");
         Motion.play(p, "pex_cleave");
         keys(p, 16, 0);
         Tasks.later(9, () -> {
@@ -173,6 +175,7 @@ public final class ExecArts {
     /** 1:59~2:01: 흑건 쥔 주먹으로 몸째 돌진 — 벽에 박아 넣음 */
     static boolean ram(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
+        PriestSounds.voice(p, "hx_ram");
         Motion.play(p, "pex_ram");
         keys(p, 14, 2);
         Vec3d f = look(p);
@@ -227,6 +230,7 @@ public final class ExecArts {
     /** 2:09~2:13: 양손 흑건을 X 자로 — 위에서 짓누르는 걸 받아냄 */
     static boolean cross(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        PriestSounds.voice(p, "hx_cross");
         Motion.play(p, "pex_cross");
         keys(p, 22, 2);
         Combat.counterWindow(p, 20, true, 4.5, atk -> {
@@ -285,6 +289,7 @@ public final class ExecArts {
     /** 5:52~5:56: 두 팔을 펼쳐 뛰어오르며 무릎을 당김 → 정강이에서 톱날(체인소)이 나옴 → 건물 벽을 타고 내달림 (불꽃) */
     static boolean saw(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        PriestSounds.voice(p, "hx_go");
         Motion.play(p, "pex_saw");
         Motion.play(p, "#prosth:saw");
         if (p.isOnGround()) Combat.move(p, new Vec3d(0, 0.42, 0));
@@ -323,6 +328,7 @@ public final class ExecArts {
     /** 6:49~7:00: 금속 의수 주먹 → 땅이 갈라짐 */
     static boolean ironFist(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
+        PriestSounds.voice(p, "hx_iron");
         Motion.play(p, "pex_iron");
         Tasks.later(9, () -> {
             Vec3d g = ground(p, p.getPos().add(look(p).multiply(1.6)));
@@ -341,7 +347,7 @@ public final class ExecArts {
     //   0~118 옆얼굴 가까이 (말함) · 120~178 상대 상반신 · 180~318 낮게 뒤에서 (크게 선 한자 너머 작게 선 상대) · 320~418 멀리 선 상대 정면 ·
     //   420~498 늘어뜨린 의수 주먹 · 500~638 고개를 숙이고 기운이 솟음 · 640~658 얼굴 · 660~738 의수 주먹을 폄 · 740~838 왼 주먹을 얼굴 옆에 쥠 ·
     //   840~892 땅을 밟음 · 893~942 낮게 웅크림 · 943~1022 일어서며 손을 얼굴 옆으로 (바람 줄기) · 1023~1060 흑건을 휘둘러 멀리 선 상대를 봄
-    static final int VERDICT = 1060;
+    static final int VERDICT = 1102;   // 영상 6:14.8~7:09.9 (첫 대사가 6:14.8 에 시작 — 6:16 에서 자르면 말이 잘려서 발치 장면부터)
     static LivingEntity verdictTarget(ServerPlayerEntity p) { LivingEntity t = PriestJob.aimed(p, 16); return t != null ? t : closest(p, 12); }
     static boolean verdict(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -356,23 +362,27 @@ public final class ExecArts {
         float yaw = p.getYaw(), tyaw = yaw + 180;
         cut(vs, "pex_verdict", p, tg);
         scene(vs, "exec_verdict");
+        // 자막 (장면 소리 그대로 — 문장은 음성팩 언어 파일에만): 제스터 j · 한자 h
+        int[][] SUB = {{0, 98}, {98, 82}, {178, 82}, {260, 140}, {400, 42}, {442, 124}, {568, 112}, {682, 118}, {802, 104}, {916, 82}, {998, 104}};
+        String[] SK = {"xv_j1", "xv_h1", "xv_h2", "xv_h3", "xv_j2", "xv_h4", "xv_h5", "xv_h6", "xv_h7", "xv_h8", "xv_h9"};
+        for (int i = 0; i < SUB.length; i++) sub(vs, SK[i], SUB[i][0], SUB[i][1]);
         Motion.play(p, "pex_verdict");
         for (int i = 0; i < VERDICT; i += 2) Tasks.later(i, () -> {
             if (p.isAlive()) { p.networkHandler.requestTeleport(start.x, start.y, start.z, yaw, 0); p.setVelocity(0, 0, 0); }
             if (tg.isAlive()) { hold(tg, tAt); tg.setYaw(tyaw); tg.setHeadYaw(tyaw); tg.setBodyYaw(tyaw); }
         });
-        for (int k = 0; k < 14; k++) Tasks.later(500 + k * 10, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 0.9, 0.7, 2, 0, 12, 0x30383C, 0.05));   // 6:41~6:47 고개를 숙이자 기운이 솟음
-        Tasks.later(664, () -> clank(p, 0.7f));
-        Tasks.later(700, () -> clank(p, 1.2f));   // 6:51 의수를 폄
-        Tasks.later(846, () -> {   // 6:59 땅을 밟음
+        for (int k = 0; k < 14; k++) Tasks.later(524 + k * 10, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 0.9, 0.7, 2, 0, 12, 0x30383C, 0.05));   // 6:41~6:47 고개를 숙이자 기운이 솟음
+        Tasks.later(688, () -> clank(p, 0.7f));
+        Tasks.later(724, () -> clank(p, 1.2f));   // 6:51 의수를 폄
+        Tasks.later(870, () -> {   // 6:59 땅을 밟음
             Vec3d g = ground(p, start);
             fx(w, g, "crater:" + v(g) + ",0,1,0,2.2,200," + seed(w));
             rocks(p, g, 10, 0.6, 0);
             bbc.combat.Fx.shakeAround(w, g, 14, 0.7f);
             PriestSounds.se(p, PriestSounds.ROCK, 1.4f, 0.7f);
         });
-        for (int k = 0; k < 14; k++) Tasks.later(900 + k * 9, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 1.7, 1.0, 2, 0, 14, 0xC8D4DC, 0.05));   // 7:02~7:07 감도는 바람 줄기
-        Tasks.later(1030, () -> swish(p, 0.9f));
+        for (int k = 0; k < 14; k++) Tasks.later(924 + k * 9, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 1.7, 1.0, 2, 0, 14, 0xC8D4DC, 0.05));   // 7:02~7:07 감도는 바람 줄기
+        Tasks.later(1054, () -> swish(p, 0.9f));
         Tasks.later(VERDICT, () -> {
             if (!p.isAlive()) return;
             Combat.duel(p, tg, 1800, 2f, 0.4f);
@@ -395,6 +405,7 @@ public final class ExecArts {
         Motion.play(p, "#prosth:off");
         cut(vs, "pex_awaken", p, null);
         Motion.play(p, "pex_awaken");
+        Tasks.later(20, () -> PriestSounds.voice(p, "hx_awaken"));   // 영상 5:26 대사 — 의수가 드러날 때
         Vec3d start = p.getPos(); float yaw = p.getYaw();
         for (int i = 0; i < AWAKE_CUT; i += 2) Tasks.later(i, () -> { if (p.isAlive()) { p.networkHandler.requestTeleport(start.x, start.y, start.z, yaw, 0); p.setVelocity(0, 0, 0); } });
         Tasks.later(18, () -> {   // 6:49 주먹을 쥠 — 의수가 드러남
@@ -434,6 +445,7 @@ public final class ExecArts {
         Combat.afterSkill(p, ULT_CUT);
         cut(vs, "pex_ult", p, tg);
         Motion.play(p, "pex_ult");
+        PriestSounds.voice(p, "hx_flee");   // 영상 7:21 대사
         Motion.play(p, "#prosth:hold");
         keys(p, 22, 2);
         Vec3d[] me = {start};

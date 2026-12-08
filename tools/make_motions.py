@@ -3440,7 +3440,7 @@ def _srun(a):
              rightArm=HW("R", _S1, (0.2, -0.5, 0.84), (0.1, -0.2, 0.97)), leftArm=HW("L", _S1, (-0.2, -0.5, 0.84), (-0.1, -0.2, 0.97)))
 anim("pex_saw", 22, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_S_TUCK), (5, LIN, PEX_S_TUCK)] + [(6 + k * 2, LIN, _srun(1 if k % 2 else -1)) for k in range(7)] + [(22, IO, PEX_STANCE)]))
 
-# 처단 선고 (1060틱, 영상 6:16~7:09) — 같은 구간의 각성 자세를 이어서 씀
+# 처단 선고 (1102틱, 영상 6:14.8~7:09.9) — 같은 구간의 각성 자세를 이어서 씀
 _VB = (0, 0, 0)
 PEX_D_TALK = G(body=_VB, rl=STAND_RL, ll=STAND_LL, look=(2, 0), rightArm=HW("R", _VB, (0.12, -0.99, 0.05), (0.15, -0.97, -0.1)), leftArm=HW("L", _VB, (-0.12, -0.99, 0.05), (-0.1, -0.97, 0.15), 0.36))
 PEX_D_BOW = dict(PEX_W_STAND, body=(10, 0, 0), head=(36, 0, 0))   # 6:41~6:47 고개를 깊이 숙임
@@ -3449,10 +3449,10 @@ _LF = (2, -14, 0)
 PEX_D_LFIST = G(body=_LF, rl=STAND_RL, ll=STAND_LL, look=(4, 12), rightArm=HW("R", _LF, (0.12, -0.99, 0.05), (0.15, -0.97, -0.1)), leftArm=HW("L", _LF, (-0.35, -0.4, -0.85), (0.1, 0.97, -0.2), 0.32))   # 6:53~6:57 왼 주먹을 얼굴 옆에 쥠
 _SW = (-8, -30, 0)
 PEX_D_SWING = G(body=_SW, rl=FIGHT_RL, ll=FIGHT_LL, look=(4, 30), sink=0.1, rightArm=HW("R", _SW, (0.9, -0.3, -0.3), (0.85, -0.4, -0.35)), leftArm=HW("L", _SW, (-0.3, -0.8, 0.5), (-0.2, -0.9, 0.4), 0.36))   # 7:07~7:08 흑건을 옆으로 휘두름
-anim("pex_verdict", 1060, seq([(0, LIN, PEX_STANCE), (12, IO, PEX_D_TALK), (418, LIN, PEX_D_TALK), (430, IO, PEX_W_STAND), (498, LIN, PEX_W_STAND),
-     (512, IO, PEX_D_BOW), (636, LIN, PEX_D_BOW), (644, EX, PEX_D_GLARE), (658, LIN, PEX_D_GLARE), (668, IO, PEX_W_FIST), (692, LIN, PEX_W_FIST), (704, IO, PEX_W_OPEN), (738, LIN, PEX_W_OPEN),
-     (750, IO, PEX_D_LFIST), (832, LIN, PEX_D_LFIST), (842, IO, dict(PEX_W_STOMP, rightLeg=(-20, 0, 14, 60))), (846, EX, PEX_W_STOMP), (856, LIN, PEX_W_STOMP),
-     (900, IO, PEX_W_CROUCH), (940, LIN, dict(PEX_W_CROUCH, body=(-26, 0, 0))), (960, IO, PEX_W_RISE), (1022, LIN, PEX_W_RISE), (1030, EX, PEX_D_SWING), (1060, LIN, PEX_D_SWING)]))
+anim("pex_verdict", 1102, seq([(0, LIN, PEX_STANCE), (12, IO, PEX_D_TALK), (442, LIN, PEX_D_TALK), (454, IO, PEX_W_STAND), (522, LIN, PEX_W_STAND),
+     (536, IO, PEX_D_BOW), (660, LIN, PEX_D_BOW), (668, EX, PEX_D_GLARE), (682, LIN, PEX_D_GLARE), (692, IO, PEX_W_FIST), (716, LIN, PEX_W_FIST), (728, IO, PEX_W_OPEN), (762, LIN, PEX_W_OPEN),
+     (774, IO, PEX_D_LFIST), (856, LIN, PEX_D_LFIST), (866, IO, dict(PEX_W_STOMP, rightLeg=(-20, 0, 14, 60))), (870, EX, PEX_W_STOMP), (880, LIN, PEX_W_STOMP),
+     (924, IO, PEX_W_CROUCH), (964, LIN, dict(PEX_W_CROUCH, body=(-26, 0, 0))), (984, IO, PEX_W_RISE), (1046, LIN, PEX_W_RISE), (1054, EX, PEX_D_SWING), (1084, LIN, PEX_D_SWING), (1102, LIN, PEX_D_SWING)]))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
