@@ -42,7 +42,7 @@ loom {
             client()
             name = "Shots"
             vmArg "-Dbbc.shots=${project.findProperty('shotSet') ?: 'keys'}"
-            programArgs "--width", "960", "--height", "540"
+            programArgs "--width", "720", "--height", "405"
             runDir "run-shots"
         }
     }

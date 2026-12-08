@@ -1,4 +1,5 @@
-# 시험 촬영: 실제 마인크래프트 (소프트웨어 렌더링) 로 모션 · 무기 · 컷신을 찍어 스크린샷 묶음으로 올림. 손으로만 돌림 (Actions → shots → Run workflow)
+# 시험 촬영: 실제 마인크래프트 (소프트웨어 렌더링) 로 직업마다 대기 · 평타 · 기술 · 각성 · 각성기를 여러 방향에서 찍어 릴리스 shots-latest 에 묶음으로 올림.
+# 손으로만 돌림 (Actions → shots → Run workflow). 묶음은 쉼표로 여럿 (나란히 돌아감)
 name: shots
 
 permissions:
@@ -7,14 +8,27 @@ permissions:
 on:
   workflow_dispatch:
     inputs:
-      set:
-        description: "촬영 묶음 (keys = 흑건 사수 기본 + 각성 + 각성기, awake = 각성 쪽만)"
-        default: keys
+      sets:
+        description: "묶음 (trainee,alch,vam,heat,wind,light,ultimate,body,fallen,mud,keys,seal)"
+        default: "trainee,alch,vam,heat,wind,light,ultimate,body,fallen,mud,keys,seal"
 
 jobs:
-  shots:
+  matrix:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    outputs:
+      sets: ${{ steps.m.outputs.sets }}
+    steps:
+      - id: m
+        run: echo "sets=$(echo '${{ inputs.sets }}' | tr -d ' ' | jq -R -c 'split(",")')" >> $GITHUB_OUTPUT
+  shots:
+    needs: matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        set: ${{ fromJson(needs.matrix.outputs.sets) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -52,8 +66,9 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: "450"
         run: |
           chmod +x gradlew
-          timeout 30m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots -PshotSet=${{ inputs.set }} --no-daemon 2>&1 | tee shots.log | grep -E "bbc.shots|Exception|Error|FATAL|crash" | head -200 || true
-          ls run-shots/screenshots | head -5; ls run-shots/screenshots | wc -l
+          timeout 60m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots -PshotSet=${{ matrix.set }} --no-daemon > shots.log 2>&1 || true
+          grep -E "bbc.shots" shots.log | grep -v "상태 phase" | head -100 || true
+          ls run-shots/screenshots | wc -l || true
       - name: 올리기 (릴리스 shots-latest 의 shots-<묶음>.zip)
         if: always()
         working-directory: city-ability
@@ -62,6 +77,6 @@ jobs:
         run: |
           mkdir -p out && cp -r run-shots/screenshots out/ 2>/dev/null || true
           cp shots.log out/ 2>/dev/null || true; cp run-shots/logs/latest.log out/ 2>/dev/null || true; cp -r run-shots/crash-reports out/ 2>/dev/null || true
-          (cd out && zip -qr ../shots-${{ inputs.set }}.zip .)
-          gh release view shots-latest >/dev/null 2>&1 || gh release create shots-latest --title "시험 촬영 (최신)" --notes "Actions 'shots' 가 찍은 스크린샷 묶음" --prerelease
-          gh release upload shots-latest shots-${{ inputs.set }}.zip --clobber
+          (cd out && zip -qr ../shots-${{ matrix.set }}.zip .)
+          gh release view shots-latest >/dev/null 2>&1 || gh release create shots-latest --title "시험 촬영 (최신)" --notes "Actions 'shots' 가 찍은 스크린샷 묶음" --prerelease || true
+          gh release upload shots-latest shots-${{ matrix.set }}.zip --clobber

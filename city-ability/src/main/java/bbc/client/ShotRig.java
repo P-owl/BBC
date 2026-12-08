@@ -1,6 +1,5 @@
 package bbc.client;
 
-import bbc.job.priest.KeyShots;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -17,11 +16,10 @@ import net.minecraft.util.math.Vec3d;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * 시험 촬영 장치 — 실제 게임으로 모션 · 무기 · 이펙트 · 컷신을 찍음. JVM 옵션 -Dbbc.shots=<묶음> 일 때만 켜짐 (평소엔 아무것도 안 함).
- * 흐름: 타이틀 → 평지 창작 월드를 만들어 들어감 → 서버 쪽에서 흑건 사수로 만들고 (KeyShots) → 목록대로 기술을 쓰며 정해 둔 카메라 · 틱에 스크린샷 → 게임 끔.
+ * 흐름: 타이틀 → 평지 창작 월드를 만들어 들어감 → 서버 쪽에서 묶음대로 직업을 만들고 (bbc.job.Shots) → 목록대로 기술을 쓰며 정해 둔 카메라 · 틱에 스크린샷 → 게임 끔.
  * 결과: <게임 폴더>/screenshots/<묶음>_NN_이름_각도_tTT.png (GitHub Actions 'shots' 가 묶어서 올림)
  * 시간은 /tick rate 로 늦춰 소프트웨어 렌더링에서도 틱마다 그림이 나오게 함.
  */
@@ -37,7 +35,7 @@ public final class ShotRig {
     private static int stepTick;
     private static final int RATE = 5;   // 서버 틱 속도 (20 = 보통)
 
-    record Step(String label, Consumer<ServerPlayerEntity> act, double[] cam, int[] shots, int len) {}
+    record Step(String label, java.util.function.Predicate<ServerPlayerEntity> act, double[] cam, int[] shots, int len) {}
 
     public static boolean on() { return set != null; }
     /** 무기 '쥐고 있음' 신호가 끊겼다고 볼 시간 (ms) — 촬영 땐 게임 시간을 늦추니 그만큼 길게 */
@@ -64,28 +62,13 @@ public final class ShotRig {
         return new double[]{pos.x, pos.y, pos.z, yaw, pitch};
     }
 
-    // ── 촬영 목록 ──
-    private static final double[] FRONT = {35, 0.3, 3.3, 1.0}, SIDE = {90, 0.2, 3.4, 1.0}, BACK = {200, 0.6, 3.6, 1.0};
+    // ── 촬영 목록 (bbc.job.Shots) ──
     private static void plan(MinecraftServer s, ServerPlayerEntity p0) {
         steps.clear();
-        int[] skillTicks = {3, 6, 9, 12, 16, 22};
-        steps.add(new Step("setup", KeyShots::setup, null, new int[]{}, 10));
-        if (set.contains("base") || set.equals("keys")) {
-            for (int i = 0; i < 7; i++) {
-                final int k = i;
-                for (double[] cm : new double[][]{FRONT, SIDE})
-                    steps.add(new Step(String.format("b%d_%s", k, cm == FRONT ? "front" : "side"), p -> KeyShots.skill(p, k), cm, skillTicks, 34));
-            }
-        }
-        steps.add(new Step("awaken", KeyShots::awaken, null, range(4, 124, 8), 130));
-        for (int i = 0; i < 7; i++) {
-            final int k = i;
-            for (double[] cm : new double[][]{FRONT, SIDE, BACK})
-                steps.add(new Step(String.format("a%d_%s", k, cm == FRONT ? "front" : cm == SIDE ? "side" : "back"), p -> KeyShots.skill(p, k), cm, skillTicks, 34));
-        }
-        steps.add(new Step("ult", KeyShots::ult, null, range(4, 250, 10), 262));
+        for (bbc.job.Shots.Step st : bbc.job.Shots.plan(set)) steps.add(new Step(st.label(), st.act(), st.cam() < 0 ? null : bbc.job.Shots.CAMS[st.cam()], st.shots(), st.len()));
+        log("단계 " + steps.size());
     }
-    private static int[] range(int a, int b, int step) { int n = (b - a) / step + 1; int[] o = new int[n]; for (int i = 0; i < n; i++) o[i] = a + i * step; return o; }
+    private static final java.util.concurrent.atomic.AtomicInteger DONE = new java.util.concurrent.atomic.AtomicInteger();   // 0 = 기다림, 1 = 함, 2 = 건너뜀
 
     // ── 진행 ──
     private static void tick(MinecraftClient c) {
@@ -137,6 +120,7 @@ public final class ShotRig {
                     MinecraftServer s = c.getServer();
                     s.execute(() -> {
                         ServerPlayerEntity p = s.getPlayerManager().getPlayer(c.player.getUuid());
+                        p.setHealth(p.getMaxHealth()); bbc.combat.Combat.clearStun(p); p.extinguish();
                         p.networkHandler.requestTeleport(0.5, p.getServerWorld().getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, 0, 0), 0.5, 0, 0);
                         p.setVelocity(0, 0, 0); p.velocityModified = true;
                         // 맞을 상대: 앞 4칸 (움직이지 않는 좀비, 기술마다 새로)
@@ -149,11 +133,22 @@ public final class ShotRig {
                     Step st = steps.get(si);
                     if (stepTick == -4) {
                         MinecraftServer s = c.getServer();
-                        s.execute(() -> st.act().accept(s.getPlayerManager().getPlayer(c.player.getUuid())));
-                        stepTick = 0; return;
+                        DONE.set(0);
+                        s.execute(() -> {
+                            ServerPlayerEntity p = s.getPlayerManager().getPlayer(c.player.getUuid());
+                            boolean ok;
+                            try { ok = st.act().test(p); } catch (RuntimeException ex) { log("동작 오류 " + st.label() + ": " + ex); ok = false; }
+                            DONE.set(ok ? 1 : 2);
+                        });
+                        stepTick = -3; return;
+                    }
+                    if (stepTick == -3) {
+                        if (DONE.get() == 0) return;
+                        if (DONE.get() == 2) { si++; phase = 4; cam = null; return; }
+                        stepTick = 0;
                     }
                     stepTick++;
-                    for (int t : st.shots()) if (t == stepTick) shot(c, String.format("%02d_%s_t%03d", si, st.label(), t));
+                    for (int t : st.shots()) if (t == stepTick) shot(c, String.format("%03d_%s_t%03d", si, st.label(), t));
                     if (stepTick >= st.len()) { si++; phase = 4; wait = 4; cam = null; }
                 }
                 case 9 -> { log("게임 끔"); c.scheduleStop(); phase = 10; }
