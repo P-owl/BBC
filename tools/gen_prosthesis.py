@@ -5,7 +5,7 @@ import random, math, os
 K = 4
 im = Image.new('RGBA', (64 * K, 32 * K), (0, 0, 0, 0)); px = im.load()
 random.seed(11)
-IV, HI, SH, GAP, DK, COIL = (184, 174, 148), (212, 204, 180), (146, 138, 116), (18, 20, 22), (38, 42, 44), (64, 70, 72)
+IV, HI, SH, GAP, DK, COIL = (178, 166, 136), (204, 194, 164), (140, 130, 104), (18, 20, 22), (38, 42, 44), (64, 70, 72)   # 상아빛 (5:35 밝은 데서 본 색)
 def c(col, n=4): return tuple(max(0, min(255, v + random.randint(-n, n))) for v in col) + (255,)
 def rect(x0, y0, w, h, fn):
     for y in range(int(round(y0 * K)), int(round((y0 + h) * K))):
@@ -19,6 +19,8 @@ def faces(u, v, sx, sy, sz, top, bottom, side):
     for i, w in enumerate((sz, sx, sz, sx)):
         rect(x, v + sz, w, sy, (lambda i, w: lambda fx, fy: side(fx, fy, i, w))(i, w)); x += w
 dark = lambda fx, fy: c(GAP if (fx * 7 + fy * 5) % 1 > 0.25 else DK)
+# 끝면(팔꿈치 · 손목 쪽): 손목이 가늘어 드러나니 검정 대신 그늘진 판 + 테두리 (첫 촬영에서 아래서 보면 검은 격자처럼 보였음)
+cap = lambda fx, fy: c(GAP, 2) if fx < 0.08 or fx > 0.92 or fy < 0.08 or fy > 0.92 else c(SH)
 # 팔뚝: 면마다 판 두 장 (가운데로 살짝 휜 검은 틈) · 가장자리 그늘 · 위쪽 밝음
 def fore(fx, fy, i, w):
     mid = 0.5 + 0.12 * math.sin(fy * math.pi * 1.2 + i)
@@ -28,13 +30,13 @@ def fore(fx, fy, i, w):
     base = HI if fy < 0.3 and abs(fx - mid) > 0.12 else IV
     if abs(fx - mid) < 0.1: base = SH
     return c(base)
-faces(0, 0, 4.5, 4.1, 4.5, dark, dark, fore)
+faces(0, 0, 4.5, 4.1, 4.5, cap, cap, fore)
 # 손등·손바닥: 윗판 + 아래쪽 마디 틈
 def palm(fx, fy, i, w):
     if fy > 0.8: return c(GAP, 2)
     if fx < 0.06 or fx > 0.94: return c(SH)
     return c(HI if fy < 0.35 else IV)
-faces(20, 0, 4.2, 1.5, 4.2, lambda fx, fy: c(IV if 0.1 < fx < 0.9 and 0.1 < fy < 0.9 else SH), dark, palm)
+faces(20, 0, 4.2, 1.5, 4.2, cap, lambda fx, fy: c(IV if 0.1 < fx < 0.9 and 0.1 < fy < 0.9 else SH), palm)
 # 손가락: 앞뒤면은 네 가닥 (사이 검은 틈) + 가운데 마디 틈 · 옆면은 한 가닥 · 끝(아랫면)은 네 끝
 def fing(fx, fy, i, w):
     n = 4 if i in (1, 3) else 1
@@ -42,7 +44,7 @@ def fing(fx, fy, i, w):
     if k < 0.12 or k > 0.9: return c(GAP, 2)
     if abs(fy - 0.5) < 0.09: return c(GAP, 2)
     return c(HI if fy < 0.5 and 0.3 < k < 0.7 else IV if fy < 0.5 else SH if k < 0.25 or k > 0.75 else IV)
-faces(20, 6, 4.0, 1.7, 2.9, dark, lambda fx, fy: c(GAP if (fx * 4) % 1 < 0.15 else IV), fing)
+faces(20, 6, 4.0, 1.7, 2.9, cap, lambda fx, fy: c(GAP if (fx * 4) % 1 < 0.15 else IV), fing)
 # 엄지
 faces(38, 0, 0.9, 1.9, 1.3, dark, lambda fx, fy: c(IV), lambda fx, fy, i, w: c(GAP, 2) if abs(fy - 0.5) < 0.1 else c(IV if fy < 0.5 else SH))
 # 소매 이음 · 손목: 검정에 나선 스프링 줄
