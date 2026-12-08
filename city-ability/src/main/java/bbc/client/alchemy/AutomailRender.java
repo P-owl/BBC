@@ -129,6 +129,23 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     /** 오른팔 아래팔 바깥쪽에서 뻗어 주먹 너머로 길게 */
     static final ModelPart ARM_BLADE = bladePart(-3.6f, 5.6f, 0f, 0.12f, 0f, 13.5f, true);
     /** 왼다리 정강이 바깥쪽에서 아래·앞쪽으로 */
+    // ── 의체 집행자 의수 (받은 영상 5:20~5:35 · 6:37~7:03 · 7:28~7:29): 소매 밖으로 나온 아래팔과 손만 — 상아빛 뼈 같은 판 두 장이 팔뚝을 감싸고
+    //    판 사이와 마디는 검은 틈, 손가락은 마디마디 나뉜 길쭉한 판, 팔뚝 속은 검은 나선 스프링 · 팔꿈치 접속부는 주황빛 소켓 (팔뚝을 쏘면 드러남, 7:29).
+    //    큰 상자 몇 개 + 텍스처 (판 · 틈 · 마디는 그림으로). 텍스처 prosthesis.png: L 팔뚝 판 · D 검은 틈/속 · P 손가락 마디 · B 소켓
+    static final ModelPart PROS_LO = part(
+            box(D, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),            // 소매 끝에 물린 검은 이음
+            box(L, -3.25f, 4.2f, -2.25f, 4.5f, 4.1f, 4.5f),          // 팔뚝 (뼈 같은 판 두 장 — 텍스처)
+            box(D, -2.6f, 8.2f, -1.6f, 3.2f, 0.6f, 3.2f),            // 손목 (가는 검은 마디)
+            box(P, -3.1f, 8.8f, -2.1f, 4.2f, 1.5f, 4.2f),            // 손등·손바닥
+            box(P, -3.0f, 10.3f, -2.05f, 4.0f, 1.7f, 2.9f),          // 손가락 넷 (마디는 텍스처)
+            box(P, 0.55f, 8.9f, -1.9f, 0.9f, 1.9f, 1.3f));           // 엄지 (몸 쪽)
+    static final ModelPart PROS_SOCKET = part(
+            box(D, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),
+            box(B, -2.7f, 4.3f, -1.7f, 3.4f, 0.5f, 3.4f));           // 팔뚝이 떠난 자리: 주황빛 소켓
+    /** 5:20.5: 팔뚝 아래쪽(손바닥 쪽)에서 손목부터 팔꿈치 너머로 길게 뻗는 칼날 */
+    static final ModelPart PROS_BLADE = bladeUp();
+    private static ModelPart bladeUp() { ModelPart b = bladePart(-1.0f, 9.6f, -2.5f, 0f, (float) Math.PI, 12f, true); return b; }
+
     static final ModelPart SAW_R = bladePart(-2.3f, 5.6f, 0f, 0.05f, 0f, 6.6f, true), SAW_L = bladePart(2.3f, 5.6f, 0f, -0.05f, 0f, 6.6f, false);
     static final ModelPart LEG_BLADE = bladePart(2.4f, 5.8f, -0.4f, -0.12f, -0.35f, 10f, false);
 
@@ -165,11 +182,8 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
             PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
             float[] armBend = bbc.client.BbcClient.bend(player, "rightArm");
             int mode = (int) ps[1];
-            if (mode != 3) {
-                draw(METAL_ARM, m.rightArm, STEEL, matrices, vcp, light);
-                if (mode != 2) drawLower(METAL_ARM_LO, m.rightArm, armBend, 4f, STEEL, matrices, vcp, light);
-            }
-            if (mode == 1 || mode == 3) drawLower(ARM_BLADE, m.rightArm, armBend, 4f, BLADE, matrices, vcp, light);
+            if (mode != 3) drawLower(mode == 2 ? PROS_SOCKET : PROS_LO, m.rightArm, armBend, 4f, STEEL, matrices, vcp, light);   // 위팔은 소매 그대로
+            if (mode == 1 || mode == 3) drawLower(PROS_BLADE, m.rightArm, armBend, 4f, BLADE, matrices, vcp, light);
         }
         Long sw = SAW.get(player.getId());
         if (sw != null) {
