@@ -139,7 +139,7 @@ public final class PriestFx2 {
             if (t < 0) return;
             float life = ttl - delay, g = Math.min(1, t / 2f), k = fade(t, 0.5f, life, 4);
             Vec3d h = a.add(b.subtract(a).multiply(g));
-            boolean cut = t > life - 7 && t < life - 3;   // 끊어지는 순간 굵게 번쩍
+            boolean cut = life >= 12 && t > life - 7 && t < life - 3;   // 끊어지는 순간 굵게 번쩍 (짧은 선은 안 함 — 처음부터 굵은 분홍 판으로 보였음, 게임 촬영)
             float wv = cut ? 2.6f : 1f;
             ribbon(vc, m, a, h, 0.24f * wv, CRIM[0], CRIM[1], CRIM[2], 0.55f * k);
             ribbon(vc, m, a, h, 0.07f * wv, PINK[0], PINK[1], PINK[2], 0.8f * k);

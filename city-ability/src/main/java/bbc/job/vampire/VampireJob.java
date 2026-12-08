@@ -658,6 +658,20 @@ public final class VampireJob implements JobType {
         }
     }
 
+    /** pin 과 같되 오른쪽으로 side 만큼 (오른손에 쥔 상대) */
+    private static void pinAt(ServerPlayerEntity p, LivingEntity t, int from, int ticks, double d, double side, double up) {
+        for (int i = from; i < from + ticks; i++) {
+            Tasks.later(i, () -> {
+                if (!alive(p) || !t.isAlive() || t.squaredDistanceTo(p) > 36) return;
+                Vec3d f = Combat.horizontal(p.getRotationVec(1f)), r = new Vec3d(-f.z, 0, f.x);
+                Vec3d at = p.getPos().add(f.multiply(d)).add(r.multiply(side)).add(0, up, 0);
+                t.requestTeleport(at.x, at.y, at.z);
+                t.setVelocity(0, 0, 0);
+                t.velocityModified = true;
+            });
+        }
+    }
+
     /** 나를 제자리에 묶음 (잡기 중 미끄러지지 않게) */
     private static void root(ServerPlayerEntity p, int from, int ticks) {
         for (int i = from; i < from + ticks; i++) Tasks.later(i, () -> { if (alive(p) && p.isOnGround()) Combat.move(p, new Vec3d(0, p.getVelocity().y, 0)); });
@@ -1415,7 +1429,7 @@ public final class VampireJob implements JobType {
                 final double up = i * 0.3;
                 Tasks.later(i, () -> { if (alive(p) && t.isAlive()) { Vec3d at = front(p, 0.8, up); t.requestTeleport(at.x, at.y, at.z); t.setVelocity(0, 0, 0); t.velocityModified = true; } });
             }
-            pin(p, t, 4, 28, 0.75, 0.95);   // 7틱부터 머리 위로 들어 올린 채
+            pinAt(p, t, 4, 28, 0.62, 0.32, 0.75);   // 머리 위로 들어 올린 채 — 목이 오른손 (머리 위 앞) 에 오게 (게임 촬영: 몸 옆 가슴 높이에 떠 보였음)
             root(p, 1, 34);
             for (int s2 = 0; s2 < 8; s2++) {
                 final int ss = s2;
