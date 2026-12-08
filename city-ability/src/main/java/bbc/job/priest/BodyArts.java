@@ -1142,8 +1142,9 @@ public final class BodyArts {
             Tasks.later(3 + k * 4, () -> {
                 Combat.move(p, look(p).multiply(0.3));
                 Vec3d c = p.getEyePos().subtract(0, 0.35, 0).add(look(p).multiply(1.2));
-                Vec3d side = new Vec3d(-look(p).z, 0, look(p).x).multiply(kk % 2 == 0 ? 0.5 : -0.5);
-                fx(w, c, "rline:" + v(c.add(side).add(0, 0.4, 0)) + "," + v(c.subtract(side).subtract(0, 0.4, 0)) + ",6,0");
+                Vec3d side = new Vec3d(-look(p).z, 0, look(p).x).multiply(kk % 2 == 0 ? 1.0 : -1.0);   // 손바닥 앞에 길고 가는 붉은 베기 선 (게임 촬영: 짧고 굵어 분홍 막대로 보였음)
+                Vec3d cc = c.add(look(p).multiply(0.5));
+                fx(w, cc, "rline:" + v(cc.add(side).add(0, 0.7, 0)) + "," + v(cc.subtract(side).subtract(0, 0.7, 0)) + ",6,0,0.45");
                 for (LivingEntity t : Combat.targets(p, 2.7, 70, 3)) { Combat.hit(p, t, FB_JAB); palmFx(w, t, 0.6, true); }
                 PriestSounds.se(p, PriestSounds.PALM, 0.8f, 1.0f + kk * 0.05f);
             });

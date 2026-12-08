@@ -21,7 +21,7 @@ public final class Shots {
     private Shots() {}
 
     /** 카메라: 플레이어 정면 기준 각 (도) — 앞 비스듬히 · 오른쪽 · 뒤 · 왼쪽 */
-    public static final double[][] CAMS = {{30, 0.3, 3.4, 1.0}, {95, 0.25, 3.4, 1.0}, {195, 0.55, 3.6, 1.0}, {265, 0.25, 3.4, 1.0}};
+    public static final double[][] CAMS = {{58, 0.3, 3.4, 1.0}, {95, 0.25, 3.4, 1.0}, {195, 0.55, 3.6, 1.0}, {265, 0.25, 3.4, 1.0}};
     public static final String[] CAM_NAMES = {"front", "right", "back", "left"};
 
     /** 한 단계: act 가 false 를 돌려주면 (그 기술이 없음 등) 찍지 않고 넘어감. cam = CAMS 번호 (-1 = 게임 카메라 · 컷신) */

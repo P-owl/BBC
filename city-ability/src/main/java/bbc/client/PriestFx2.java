@@ -32,7 +32,7 @@ public final class PriestFx2 {
     static Fx make(String k, String[] a) {
         return switch (k) {
             case "whip" -> new Whip(i(a, 0), d(a, 1), d(a, 2), d(a, 3), i(a, 4), i(a, 5), d(a, 6), d(a, 7));
-            case "rline" -> new RLine(v(a, 0), v(a, 3), i(a, 6), i(a, 7));
+            case "rline" -> new RLine(v(a, 0), v(a, 3), i(a, 6), i(a, 7), a.length > 8 ? (float) d(a, 8) : 1f);
             case "rbeam" -> new RBeam(v(a, 0), v(a, 3), d(a, 6), d(a, 7), i(a, 8));
             case "blood" -> new Blood(v(a, 0), d(a, 3), i(a, 4), i(a, 5), i(a, 6));
             case "fring" -> new FRing(v(a, 0), d(a, 3), i(a, 4));
@@ -132,15 +132,15 @@ public final class PriestFx2 {
 
     // ───────── 엇갈리는 붉은 선 ─────────
     static final class RLine extends Fx {
-        final Vec3d a, b; final int delay;
-        RLine(Vec3d a, Vec3d b, int life, int delay) { super(Math.max(4, life) + Math.max(0, delay)); this.a = a; this.b = b; this.delay = Math.max(0, delay); }
+        final Vec3d a, b; final int delay; final float wd;
+        RLine(Vec3d a, Vec3d b, int life, int delay, float wd) { super(Math.max(4, life) + Math.max(0, delay)); this.a = a; this.b = b; this.delay = Math.max(0, delay); this.wd = wd; }
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
             float t = age + delta - delay;
             if (t < 0) return;
             float life = ttl - delay, g = Math.min(1, t / 2f), k = fade(t, 0.5f, life, 4);
             Vec3d h = a.add(b.subtract(a).multiply(g));
             boolean cut = life >= 12 && t > life - 7 && t < life - 3;   // 끊어지는 순간 굵게 번쩍 (짧은 선은 안 함 — 처음부터 굵은 분홍 판으로 보였음, 게임 촬영)
-            float wv = cut ? 2.6f : 1f;
+            float wv = (cut ? 2.6f : 1f) * wd;
             ribbon(vc, m, a, h, 0.24f * wv, CRIM[0], CRIM[1], CRIM[2], 0.55f * k);
             ribbon(vc, m, a, h, 0.07f * wv, PINK[0], PINK[1], PINK[2], 0.8f * k);
             ribbon(vc, m, a, h, 0.025f * wv, 1f, 1f, 1f, 0.95f * k);
