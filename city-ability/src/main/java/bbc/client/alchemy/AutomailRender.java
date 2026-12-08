@@ -132,16 +132,17 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     // ── 의체 집행자 의수 (받은 영상 5:20~5:35 · 6:37~7:03 · 7:28~7:29): 소매 밖으로 나온 아래팔과 손만 — 상아빛 뼈 같은 판 두 장이 팔뚝을 감싸고
     //    판 사이와 마디는 검은 틈, 손가락은 마디마디 나뉜 길쭉한 판, 팔뚝 속은 검은 나선 스프링 · 팔꿈치 접속부는 주황빛 소켓 (팔뚝을 쏘면 드러남, 7:29).
     //    큰 상자 몇 개 + 텍스처 (판 · 틈 · 마디는 그림으로). 텍스처 prosthesis.png: L 팔뚝 판 · D 검은 틈/속 · P 손가락 마디 · B 소켓
+    // 텍스처는 4배 해상도(256x128)로 상자마다 자리를 따로 둠 — 손가락 사이 틈 · 판 사이 틈까지 그림 (tools/gen_prosthesis.py)
     static final ModelPart PROS_LO = part(
-            box(D, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),            // 소매 끝에 물린 검은 이음
-            box(L, -3.25f, 4.2f, -2.25f, 4.5f, 4.1f, 4.5f),          // 팔뚝 (뼈 같은 판 두 장 — 텍스처)
-            box(D, -2.6f, 8.2f, -1.6f, 3.2f, 0.6f, 3.2f),            // 손목 (가는 검은 마디)
-            box(P, -3.1f, 8.8f, -2.1f, 4.2f, 1.5f, 4.2f),            // 손등·손바닥
-            box(P, -3.0f, 10.3f, -2.05f, 4.0f, 1.7f, 2.9f),          // 손가락 넷 (마디는 텍스처)
-            box(P, 0.55f, 8.9f, -1.9f, 0.9f, 1.9f, 1.3f));           // 엄지 (몸 쪽)
+            box(new int[]{0, 10}, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),            // 소매 끝에 물린 검은 이음
+            box(new int[]{0, 0}, -3.25f, 4.2f, -2.25f, 4.5f, 4.1f, 4.5f),          // 팔뚝 (뼈 같은 판 두 장)
+            box(new int[]{20, 12}, -2.6f, 8.2f, -1.6f, 3.2f, 0.6f, 3.2f),          // 손목 (가는 검은 마디)
+            box(new int[]{20, 0}, -3.1f, 8.8f, -2.1f, 4.2f, 1.5f, 4.2f),           // 손등·손바닥
+            box(new int[]{20, 6}, -3.0f, 10.3f, -2.05f, 4.0f, 1.7f, 2.9f),         // 손가락 넷
+            box(new int[]{38, 0}, 0.55f, 8.9f, -1.9f, 0.9f, 1.9f, 1.3f));          // 엄지 (몸 쪽)
     static final ModelPart PROS_SOCKET = part(
-            box(D, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),
-            box(B, -2.7f, 4.3f, -1.7f, 3.4f, 0.5f, 3.4f));           // 팔뚝이 떠난 자리: 주황빛 소켓
+            box(new int[]{0, 10}, -3.4f, 3.7f, -2.4f, 4.8f, 0.6f, 4.8f),
+            box(new int[]{36, 12}, -2.7f, 4.3f, -1.7f, 3.4f, 0.5f, 3.4f));         // 팔뚝이 떠난 자리: 주황빛 소켓
     /** 5:20.5: 팔뚝 아래쪽(손바닥 쪽)에서 손목부터 팔꿈치 너머로 길게 뻗는 칼날 */
     static final ModelPart PROS_BLADE = bladeUp();
     private static ModelPart bladeUp() { ModelPart b = bladePart(-1.0f, 9.6f, -2.5f, 0f, (float) Math.PI, 12f, true); return b; }
