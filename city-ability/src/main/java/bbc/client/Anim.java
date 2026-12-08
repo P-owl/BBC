@@ -75,7 +75,7 @@ final class Anim {
                 want = ARMS_ONLY.getOrDefault(want, want);
                 legs = pl.getY() - pl.prevY > 0.02 ? "air_up" : "air_fall";
             }
-            else if (running) want = weapon ? "run_w" : RUN_VARIANT.getOrDefault(STANCE_BASE.get(id), "run");
+            else if (running) { String sb = STANCE_BASE.get(id); want = weapon ? "run_w" : sb == null ? "run" : RUN_VARIANT.getOrDefault(sb, "run"); }   // 자세가 없는 직업이 달릴 때 (Map.of 는 null 키에 터짐)
             else if (moving && WALKS.contains(want)) want = want + "_walk";
             boolean walking = !air && !running && moving && want.endsWith("_walk");
             SpeedModifier sm = SPEED.get(pl);
