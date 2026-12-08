@@ -263,6 +263,9 @@ public final class KeyArts {
      *  form = 기술 시작 (back 틱 뒤 총으로), stage = 기술 도중 바꿈 (그새 다른 기술이 시작됐으면 무시). 모습이 바뀔 때마다 손에서 푸른 빛 · 쇠 소리 (변형) */
     private static final java.util.Map<UUID, Long> FORM_AT = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<UUID, String> FORM_NOW = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 각성 연출 앞부분 (빛을 붙잡기 전): 제7성전을 아직 안 쥠 — 전엔 각성하자마자 총이 손에 보였음 (게임 촬영) */
+    private static final java.util.Map<UUID, Long> HIDE = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean hidden(ServerPlayerEntity p) { Long t = HIDE.get(p.getUuid()); return t != null && Combat.now() < t; }
     static long form(ServerPlayerEntity p, String f, int back) {
         setForm(p, f);
         long at = Combat.now(); FORM_AT.put(p.getUuid(), at);
@@ -457,6 +460,8 @@ public final class KeyArts {
         Combat.afterSkill(p, AWAKE_CUT);
         PriestSounds.quiet(p);
         List<ServerPlayerEntity> vs = List.of(p);
+        HIDE.put(p.getUuid(), Combat.now() + 38);
+        Motion.play(p, "#scripture:off");
         cut(vs, "prh_awaken", p, null);
         Motion.play(p, "prh_awaken");
         Tasks.later(4, () -> PriestSounds.voice(p, "hp_awaken"));

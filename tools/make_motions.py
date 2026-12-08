@@ -3229,15 +3229,38 @@ PRH_SUMMON_OUT = G(body=(0, -28, 0), rl=STAND_RL, ll=STAND_LL, look=(0, 28), rig
 PRH_SHOULDER = G(body=(0, -12, 0), rl=STAND_RL, ll=STAND_LL, look=(0, 12), rightArm=HR((0.3, -0.95, 0.1), (0.36, 1.48, -0.06)), leftArm=HL((-0.45, -0.8, -0.3), (-0.3, 1.05, -0.32)))
 anim("prh_awaken", 120, seq([(0, LIN, PR_STANCE), (14, IO, PRH_REACH), (34, LIN, dict(PRH_REACH, body=(8, 0, 0))), (40, EX, dict(PRH_REACH, rightArm=HR((0.6, 0.6, -0.5), (0.85, 1.85, -0.6)))),
      (56, IO, PRH_OVER), (64, EX, PRH_SLAM), (78, LIN, PRH_SLAM), (86, IO, PRH_SUMMON_OUT), (96, LIN, PRH_SUMMON_OUT), (104, IO, PRH_SHOULDER), (112, LIN, PRH_SHOULDER), (120, IO, PRH_STANCE)]))
-# 각성기 (252틱, 참고 각성 영상 65.8~78.4초): 돌며 솟음 → 팔을 하늘로 · 성전을 겨눔 → 높이 뛰어 하늘로 쏨 → 공중에서 손을 내뻗음 → 내려섬
-PRH_SPINUP = AIR(body=(4, 0, 0), look=(-10, 0), rightArm=HR((0.9, 0.3, 0.2), (1.05, 1.6, 0.2)), leftArm=HL((-0.9, 0.3, 0.2), (-1.05, 1.6, 0.2)))
-PRH_SKYAIM = dict(G(body=(14, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-40, 0), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.3, -0.2)), leftArm=HL((-0.85, 0.2, -0.45), (-1.0, 1.5, -0.55))),
-          rightLeg=(-80, 0, 6, 95))   # 받은 스프라이트: 한 무릎을 들고 성전을 하늘로 곧게 · 왼팔은 옆으로
-PRH_REACHOUT = AIR(body=(-10, -10, 0), look=(10, 6), rightArm=PRH_GUN_R, leftArm=HL((0.05, 0.05, -1), (0.0, 1.45, -0.85)))
-anim("prh_ult", 252, seq([(0, LIN, PRH_STANCE), (8, IO, PRH_SPINUP), (20, LIN, dict(PRH_SPINUP, body=(4, 0, 0))), (30, IO, PRH_SKYAIM), (54, LIN, PRH_SKYAIM),
-     (60, IO, AIR(body=(14, 0, 0), look=(-30, 0), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.3, -0.2)), leftArm=L_UP_HIGH)), (70, EX, AIR(body=(20, 0, 0), look=(-36, 0), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.3, -0.2)), leftArm=L_UP_HIGH)),
-     (148, LIN, AIR(body=(14, 0, 0), look=(-30, 0), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.3, -0.2)), leftArm=L_UP_HIGH)), (156, IO, PRH_REACHOUT), (190, LIN, PRH_REACHOUT),
-     (210, IO, PRH_STANCE), (252, LIN, PRH_STANCE)]))
+# 각성기 '하늘의 탄두' (252틱, 받은 각성 영상 65.8~78.4초를 다시 맞춤 — 서버 쪽 틱: 56~70 뛰어오름 · 66 하늘로 쏨 · 80~108 별 · 110 하얗게 · 188 빛기둥 · 190~206 내려섬 · 232 마지막 폭발)
+#   0~26 (영상 66.0~67.0초): 성전을 한쪽 팔로 뻗어 들고 몸째 두 바퀴 돌며 베어 회오리를 만듦 — 전엔 두 팔을 T 자로 벌린 채 떠 있었음
+#   26~54 (67.5초): 한 팔을 하늘로 곧게 뻗고 눈을 감듯 고개를 듦 · 성전(총)은 다른 손에 늘어뜨림 — 전엔 총을 하늘로 세우고 무릎을 든 채 섰음
+#   56~70 (68.0초): 뛰어오르며 총을 하늘로 곧게 겨눠 쏨 (반동)
+#   70~150 (69.0~69.5초): 앞으로 뒤집혀 머리를 땅으로 — 거꾸로 매달린 채 두 손으로 총을 땅(상대)으로 겨눔 · 탄두가 쏟아짐 — 전엔 90틱 동안 같은 자세로 하늘만 겨눴음
+#   150~190 (73.5~74.5초): 한 바퀴 마저 돌아 바로 서며 상대 쪽으로 손바닥을 내뻗음
+#   206~232 (78.5초): 한 무릎을 꿇고 내려앉음 → 일어나 자세
+_SPB = (-10, 0, 0)
+PRHU_SPIN = G(body=_SPB, rl=(16, 18, 30), ll=(-18, 18, 34), look=(8, 0), sink=0.2,
+          rightArm=HW("R", _SPB, (0.97, 0.15, 0.1), (0.95, 0.25, -0.15)), leftArm=HL((0.3, -0.5, -0.8), (0.15, 1.25, -0.4)))
+def _spin(y): return dict(PRHU_SPIN, body=(-10, y, 0), head=(-2, y, 0))
+_WB = (-14, -60, 0)
+PRHU_WIND = G(body=_WB, rl=(18, 18, 34), ll=(-22, 18, 40), look=(10, 46), sink=0.24, rightArm=HW("R", _WB, (0.85, 0.0, 0.52), (0.7, 0.1, 0.7)), leftArm=HL((0.3, -0.5, -0.8), (0.15, 1.25, -0.4)))
+_RB = (4, -10, 0)
+PRHU_RAISE = G(body=_RB, rl=STAND_RL, ll=STAND_LL, look=(-22, 10), rightArm=PRH_GUN_R, leftArm=HL((-0.12, 1.0, -0.05), (-0.14, 2.3, -0.1)))
+_SB = (6, 0, 0)
+PRHU_SKY = AIR(body=_SB, rl=(-12, 4, 24), ll=(-2, 4, 34), look=(-34, 0), rightArm=HW("R", _SB, (0.1, 0.98, -0.15), (0.0, 1.0, 0.05)), leftArm=HL((-0.4, -0.85, 0.2), (-0.45, 0.75, 0.1)))
+PRHU_SKYREC = dict(PRHU_SKY, body=(14, 0, 0), head=(-14, 0, 0))
+_DB = (-160, 0, 0)
+PRHU_DOWN = AIR(body=_DB, rl=(4, 4, 16), ll=(14, 4, 40), look=(160, 0), rightArm=HW("R", _DB, (0.1, -0.95, -0.25), (0.0, -1.0, -0.08)), leftArm=HW("L", _DB, (0.3, -0.9, -0.3), (0.3, -0.9, -0.3), 0.34))
+_RO = (-8, -10, 0)
+PRHU_REACH = AIR(body=_RO, rl=(-30, 10, 40), ll=(-6, 8, 30), look=(8, 8), rightArm=PRH_GUN_R, leftArm=HW("L", _RO, (0.05, 0.05, -1), (0.0, 0.05, -1.0)))
+_KB = (-12, 10, 0)
+PRHU_KNEEL = G(body=_KB, rl=KNEEL_RL, ll=KNEEL_LL, look=(10, -10), sink=0.0, rightArm=PRH_GUN_R, leftArm=HL((-0.3, -0.7, -0.6), (-0.2, 0.85, -0.45)))
+anim("prh_ult", 252, seq([(0, LIN, PRH_STANCE), (6, IO, PRHU_WIND),
+     (9, LIN, _spin(30)), (12, LIN, _spin(150)), (15, LIN, _spin(270)), (16, CONST, _spin(-50)), (19, LIN, _spin(70)), (22, LIN, _spin(190)), (25, LIN, _spin(330)), (26, CONST, _spin(-30)),
+     (30, IO, PRHU_RAISE), (54, LIN, dict(PRHU_RAISE, body=(5, -10, 0))),
+     (60, IO, PRHU_SKY), (65, LIN, PRHU_SKY), (66, EX, PRHU_SKYREC), (70, IO, PRHU_SKY),
+     (82, IO, PRHU_DOWN), (148, LIN, dict(PRHU_DOWN, body=(-165, 0, 0), head=(0, 0, 0))),
+     (158, IO, dict(PRHU_REACH, body=(-368, -10, 0))), (159, CONST, PRHU_REACH), (190, LIN, dict(PRHU_REACH, body=(-6, -10, 0))),
+     (204, IO, AIR(body=(-6, 0, 0), rl=(-40, 10, 70), ll=(-20, 10, 60), rightArm=PRH_GUN_R, leftArm=HL((-0.6, 0.2, -0.75), (-0.75, 1.5, -0.6)))),
+     (207, EX, PRHU_KNEEL), (232, LIN, dict(PRHU_KNEEL, body=(-14, 10, 0))), (244, IO, PRH_STANCE), (252, LIN, PRH_STANCE)]))
 
 # ── 세례영창: 스타일마다 다른 자세 ──
 # 흑건 사수: 양손의 흑건을 가슴 앞에서 X 자로 엇갈려 듦 → 끝에 두 팔을 활짝 펼쳐 사방으로 뿌림
