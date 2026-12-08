@@ -38,10 +38,11 @@ public final class Shots {
         for (int c = 0; c < CAMS.length; c++) out.add(new Step("stance_" + CAM_NAMES[c], p -> true, c, new int[]{6}, 8));
         for (int c = 0; c < CAMS.length; c++) out.add(new Step("m1_" + CAM_NAMES[c], Shots::m1Chain, c, M1_T, 48));
         skills(out, "s", 12);
-        out.add(new Step("awaken", Shots::awaken, -1, range(4, 200, 8), 210));
+        int aw = set.equals("mud") ? 1500 : set.equals("fallen") ? 400 : 210;   // 각성 컷신 길이만큼 기다림 (주먹뿐 1484틱 · 타락 382틱) — 짧으면 다음 단계가 컷신 이펙트에 묻힘
+        out.add(new Step("awaken", Shots::awaken, 0, range(4, aw - 10, aw > 400 ? 30 : 8), aw));
         for (int c = 0; c < CAMS.length; c++) out.add(new Step("am1_" + CAM_NAMES[c], Shots::m1Chain, c, M1_T, 48));
         skills(out, "a", 12);
-        out.add(new Step("ult", p -> { Awaken.press(p); return true; }, -1, range(4, 300, 8), 310));
+        out.add(new Step("ult", p -> { Awaken.press(p); return true; }, 0, range(4, 300, 8), 310));
         return out;
     }
 

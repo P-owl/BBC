@@ -126,7 +126,11 @@ public final class ShotRig {
                         p.setVelocity(0, 0, 0); p.velocityModified = true;
                         // 맞을 상대: 앞 4칸 (움직이지 않는 좀비, 기술마다 새로)
                         run(s, "kill @e[type=!player]");
-                        run(s, "summon minecraft:husk 0.5 ~ 6.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
+                        int gy = (int) Math.floor(p.getY());   // 앞 단계가 세운 블록 (연금술 벽 · 기둥 등) 을 치움
+                        run(s, "fill -16 " + gy + " -16 16 " + (gy + 20) + " 16 air");
+                        run(s, "fill -16 " + (gy - 3) + " -16 16 " + (gy - 2) + " 16 dirt");
+                        run(s, "fill -16 " + (gy - 1) + " -16 16 " + (gy - 1) + " 16 grass_block");
+                        run(s, "summon minecraft:husk 0.5 ~ 3.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
                     });
                     cam = st.cam(); phase = 5; stepTick = -4; wait = 6;
                 }
@@ -150,7 +154,7 @@ public final class ShotRig {
                     }
                     stepTick++;
                     for (int t : st.shots()) if (t == stepTick) shot(c, String.format("%03d_%s_t%03d", si, st.label(), t));
-                    if (stepTick >= st.len()) { si++; phase = 4; wait = 4; cam = null; }
+                    if (stepTick >= st.len() && (!Cutscene.active() || stepTick > st.len() + 2000)) { si++; phase = 4; wait = 4; cam = null; }   // 기술이 컷신을 틀었으면 끝날 때까지 (다음 단계가 컷신에 묻히지 않게)
                 }
                 case 9 -> { log("게임 끔"); c.scheduleStop(); phase = 10; }
                 default -> {}

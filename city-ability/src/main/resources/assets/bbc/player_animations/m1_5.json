@@ -7,8 +7,8 @@
   "isLoop": false,
   "returnTick": 0,
   "beginTick": 0,
-  "endTick": 17,
-  "stopTick": 18,
+  "endTick": 23,
+  "stopTick": 24,
   "degrees": true,
   "easeBeforeKeyframe": true,
   "nsfw": false,
@@ -228,10 +228,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "rightLeg": {
-     "pitch": 0,
+     "pitch": 10,
      "yaw": 0,
      "roll": 0,
-     "bend": 0
+     "bend": 14
     }
    },
    {
@@ -239,10 +239,10 @@
     "easing": "LINEAR",
     "turn": 0,
     "leftLeg": {
-     "pitch": 0,
+     "pitch": -14,
      "yaw": 0,
      "roll": 0,
-     "bend": 0
+     "bend": 16
     }
    },
    {
@@ -316,6 +316,28 @@
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "rightLeg": {
+     "pitch": 10,
+     "yaw": 0,
+     "roll": 0,
+     "bend": 14
+    }
+   },
+   {
+    "tick": 17,
+    "easing": "EASEINOUTSINE",
+    "turn": 0,
+    "leftLeg": {
+     "pitch": -14,
+     "yaw": 0,
+     "roll": 0,
+     "bend": 16
+    }
+   },
+   {
+    "tick": 23,
+    "easing": "EASEINOUTSINE",
+    "turn": 0,
+    "rightLeg": {
      "pitch": 0,
      "yaw": 0,
      "roll": 0,
@@ -323,7 +345,7 @@
     }
    },
    {
-    "tick": 17,
+    "tick": 23,
     "easing": "EASEINOUTSINE",
     "turn": 0,
     "leftLeg": {
