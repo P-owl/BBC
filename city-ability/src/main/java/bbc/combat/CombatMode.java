@@ -31,6 +31,21 @@ public final class CombatMode {
 
     public static boolean active(ServerPlayerEntity p) { return ACTIVE.contains(p.getUuid()); }
 
+    // ── 기술 칸을 누르고 있는지 (꾹 누르는 직업 기술용) ──
+    private static final java.util.Map<UUID, Integer> HELD = new java.util.HashMap<>();
+    private static final java.util.Map<UUID, Integer> LAST = new java.util.HashMap<>();
+    private static final java.util.Map<UUID, Long> FAKE = new java.util.HashMap<>();
+    /** 그 칸을 아직 누르고 있나 (촬영용 가짜 누름 포함) */
+    public static boolean held(ServerPlayerEntity p, int slot) {
+        Long fk = FAKE.get(p.getUuid());
+        if (fk != null && Combat.now() < fk) return true;
+        return slot >= 0 && (HELD.getOrDefault(p.getUuid(), 0) & (1 << slot)) != 0;
+    }
+    /** 마지막으로 누른 기술 칸 (없으면 -1) */
+    public static int lastSlot(ServerPlayerEntity p) { return LAST.getOrDefault(p.getUuid(), -1); }
+    /** 촬영: ticks 동안 누르고 있는 것처럼 */
+    public static void fakeHold(ServerPlayerEntity p, int ticks) { FAKE.put(p.getUuid(), Combat.now() + ticks); }
+
     public static void toggle(ServerPlayerEntity p) { set(p, !active(p)); }
 
     public static void set(ServerPlayerEntity p, boolean on) {
@@ -62,6 +77,12 @@ public final class CombatMode {
 
     /** 클라이언트 키 입력 처리 (서버 스레드에서 호출) */
     public static void onKey(ServerPlayerEntity p, int action) {
+        if (action >= KeyPayload.SKILL_UP_BASE && action < KeyPayload.SKILL_UP_BASE + JobSkills.SLOTS)
+            HELD.merge(p.getUuid(), ~(1 << (action - KeyPayload.SKILL_UP_BASE)), (a, b) -> a & b);
+        else if (action >= KeyPayload.SKILL_BASE && action < KeyPayload.SKILL_BASE + JobSkills.SLOTS) {
+            HELD.merge(p.getUuid(), 1 << (action - KeyPayload.SKILL_BASE), (a, b) -> a | b);
+            LAST.put(p.getUuid(), action - KeyPayload.SKILL_BASE);
+        }
         if (action == KeyPayload.TOGGLE) { toggle(p); return; }
         if (action == KeyPayload.GROWTH) { bbc.grow.GrowthNet.open(p); return; }
         if (action == KeyPayload.PICK) { bbc.job.PickMenu.open(p); return; }

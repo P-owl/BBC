@@ -2,12 +2,14 @@ package bbc.job.priest;
 
 import bbc.combat.Awaken;
 import bbc.combat.Combat;
+import bbc.combat.CombatMode;
 import bbc.combat.Hit;
 import bbc.combat.Motion;
 import bbc.combat.WorldFx;
 import bbc.core.PlayerData;
 import bbc.core.Tasks;
 import bbc.job.JobSkills;
+import bbc.job.Stamina;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -15,10 +17,13 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -57,7 +62,7 @@ public final class ExecArts {
     static final JobSkills.Skill[] X_AWAKE = {
             X_LIST[0], X_LIST[2], X_LIST[3],
             new JobSkills.Skill("발판 도약", "도약", 3, 22, 8, "높이 뛰어올라 공중에서 흑건을 아래로 흩뿌림 (영상 3:44~3:47)"),
-            new JobSkills.Skill("톱날 질주", "톱날", 3, 20, 7, "정강이에서 톱날을 꺼내 9칸 내달림 — 앞이 벽이면 벽을 타고 오름 · 닿은 적을 갈아냄 (영상 5:52~5:56)"),
+            new JobSkills.Skill("톱날 질주", "톱날", 3, 20, 7, "정강이 톱날을 바닥에 박고 타고 미끄러짐 (12칸) — 꾹 누르면 스태미나가 바닥날 때까지 계속 · 벽은 타고 오름 · 닿은 적을 갈아냄 · 도중에 다른 기술로 끊어 쓸 수 있음"),
             new JobSkills.Skill("총탄 피하기", "피하기", 3, 16, 5, "바라보는 쪽 옆으로 몸을 날려 피함 — 잠깐 무적 (영상 6:03~6:06 · 위키)"),
             new JobSkills.Skill("의수 주먹", "의수", 3, 24, 9, "금속 의수로 내리꽂는 주먹 — 땅이 갈라지며 2.5칸 (영상 6:49~7:00)"),
             new JobSkills.Skill("처단 선고", "선고", 3, 40, 90, "바라보는 상대 하나와 마주 서는 장면 (영상 6:16~7:09) — 그 상대에게만 90초 동안 주는 피해 ×2 · 받는 피해 ×0.4 · 이동 +20%"),
@@ -88,6 +93,7 @@ public final class ExecArts {
     }
 
     static boolean use(ServerPlayerEntity p, PlayerData.Entry e, int i) {
+        if (sliding(p)) { if (Awaken.active(p) && i == 4) return false; cutSlide(p); }
         int m = !p.isOnGround() ? 2 : Combat.inM1Chain(p) ? 1 : 0;
         if (Awaken.active(p)) return switch (i) {
             case 0 -> combo(p, m);
@@ -286,36 +292,79 @@ public final class ExecArts {
         });
         return true;
     }
-    /** 5:52~5:56: 두 팔을 펼쳐 뛰어오르며 무릎을 당김 → 정강이에서 톱날(체인소)이 나옴 → 건물 벽을 타고 내달림 (불꽃) */
+    /** 5:52~5:56: 뛰어올라 무릎을 당김 → 정강이 톱날을 바닥(벽)에 박고 그걸 타고 미끄러져 나감 (불꽃은 뒤로 끌리는 발) — 꾹 누르는 동안 스태미나가 바닥날 때까지 */
+    static final int SAW_GO = 6, SAW_MIN = 16, SAW_MAX = 240;
+    static final double SAW_SPEED = 0.82, SAW_DRAIN = 1.6;
+    private static final Map<UUID, Slide> SLIDES = new HashMap<>();
+    private static final class Slide { int slot, t, climbed; boolean done; final Map<UUID, int[]> hits = new HashMap<>(); }
+    static boolean sliding(ServerPlayerEntity p) { return SLIDES.containsKey(p.getUuid()); }
+
     static boolean saw(ServerPlayerEntity p) {
-        ServerWorld w = p.getServerWorld();
+        if (sliding(p)) return false;
         PriestSounds.voice(p, "hx_go");
         Motion.play(p, "pex_saw");
         Motion.play(p, "#prosth:saw");
-        if (p.isOnGround()) Combat.move(p, new Vec3d(0, 0.42, 0));
-        Vec3d f = look(p);
-        Set<UUID> got = new HashSet<>();
-        int[] climbed = {0};
-        for (int k = 5; k < 18; k++) {
-            final int kk = k;
-            Tasks.later(k, () -> {
-                Vec3d front = p.getPos().add(f.multiply(0.8)).add(0, 0.6, 0);
-                boolean wall = !w.getBlockState(net.minecraft.util.math.BlockPos.ofFloored(front)).getCollisionShape(w, net.minecraft.util.math.BlockPos.ofFloored(front)).isEmpty();
-                if (wall && climbed[0] < 12) { climbed[0]++; Combat.move(p, new Vec3d(f.x * 0.05, 0.62, f.z * 0.05)); WorldFx.sparks(w, front, 0.3, 8, 5, FIRE); }   // 벽을 타고 오름
-                else Combat.move(p, new Vec3d(f.x * 0.75, p.isOnGround() ? 0 : -0.08, f.z * 0.75));
-                Vec3d feet = p.getPos().add(0, 0.3, 0);
-                WorldFx.sparks(w, feet, 0.25, 5, 4, FIRE);
-                if (kk % 3 == 0) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_GRINDSTONE_USE, SoundCategory.PLAYERS, 0.8f, 1.4f);
-                for (LivingEntity t : near(p, p.getPos().add(f.multiply(0.6)).add(0, 0.7, 0), 1.6)) if (got.add(t.getUuid())) {
-                    xHit(p, t, X_SAW);
-                    for (int r = 1; r <= 2; r++) Tasks.later(r * 3, () -> { if (t.isAlive() && t.squaredDistanceTo(p) < 6) xHit(p, t, X_SAW_TICK); });   // 갈아냄
-                    WorldFx.sparks(w, chest(t), 0.4, 14, 6, FIRE);
-                }
-            });
-        }
-        Tasks.later(22, () -> Motion.play(p, Awaken.active(p) ? "#prosth:hold" : "#prosth:off"));
+        if (p.isOnGround()) Combat.move(p, look(p).multiply(0.3).add(0, 0.32, 0));   // 짧게 뛰어오름
+        Slide s = new Slide();
+        s.slot = CombatMode.lastSlot(p);
+        SLIDES.put(p.getUuid(), s);
+        Tasks.later(1, () -> slideTick(p, s));
         return true;
     }
+
+    private static void slideTick(ServerPlayerEntity p, Slide s) {
+        if (s.done) return;
+        s.t++;
+        Combat.afterSkill(p, 2);   // 미끄러지는 동안 평타 막음
+        if (!p.isAlive() || p.isRemoved() || !CombatMode.active(p) || !Combat.canAct(p)) { slideEnd(p, s, false); return; }
+        if (s.t >= SAW_GO) {
+            if (s.t >= SAW_MAX) { slideEnd(p, s, true); return; }
+            if (s.t >= SAW_MIN) {
+                if (!CombatMode.held(p, s.slot)) { slideEnd(p, s, true); return; }
+                if (!Stamina.spend(p, SAW_DRAIN)) { JobSkills.bar(p, "스태미나가 바닥났다", Formatting.RED); slideEnd(p, s, true); return; }
+            }
+            if (s.t == SAW_GO) Motion.play(p, "pex_saw_go");
+            if (s.t % 10 == 0) Motion.play(p, "#prosth:saw");
+            ServerWorld w = p.getServerWorld();
+            Vec3d f = look(p), side = new Vec3d(-f.z, 0, f.x);
+            BlockPos fb = BlockPos.ofFloored(p.getPos().add(f.multiply(0.8)).add(0, 0.6, 0));
+            boolean wall = !w.getBlockState(fb).getCollisionShape(w, fb).isEmpty();
+            Vec3d spark;
+            if (wall && s.climbed < 40) {   // 앞이 벽: 톱날을 벽에 박고 타고 오름
+                s.climbed++;
+                Combat.move(p, new Vec3d(f.x * 0.05, 0.6, f.z * 0.05));
+                spark = Vec3d.ofCenter(fb).add(f.multiply(-0.45));
+            } else {
+                Combat.move(p, new Vec3d(f.x * SAW_SPEED, p.isOnGround() ? -0.05 : -0.2, f.z * SAW_SPEED));
+                spark = p.getPos().add(f.multiply(-0.75)).add(side.multiply(0.18)).add(0, 0.08, 0);   // 뒤로 뻗어 바닥에 박은 오른발
+            }
+            WorldFx.sparks(w, spark, 0.18, 6, 5, FIRE);
+            if (s.t % 2 == 0) w.spawnParticles(new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, w.getBlockState(p.getBlockPos().down())), spark.x, spark.y, spark.z, 3, 0.1, 0.05, 0.1, 0.1);
+            if (s.t % 3 == 0) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_GRINDSTONE_USE, SoundCategory.PLAYERS, 0.8f, 1.3f + p.getRandom().nextFloat() * 0.2f);
+            for (LivingEntity t : near(p, p.getPos().add(f.multiply(0.6)).add(0, 0.7, 0), 1.7)) {
+                int[] h = s.hits.computeIfAbsent(t.getUuid(), k -> new int[]{0, -99});
+                if (h[0] >= 6 || s.t - h[1] < 3) continue;   // 같은 상대는 3틱마다, 최대 6번 (가둬 두지 못하게)
+                xHit(p, t, h[0] == 0 ? X_SAW : X_SAW_TICK);
+                h[0]++; h[1] = s.t;
+                WorldFx.sparks(w, chest(t), 0.4, 12, 6, FIRE);
+            }
+        }
+        Tasks.later(1, () -> slideTick(p, s));
+    }
+
+    private static void slideEnd(ServerPlayerEntity p, Slide s, boolean anim) {
+        if (s.done) return;
+        s.done = true;
+        SLIDES.remove(p.getUuid());
+        if (anim) Motion.play(p, "pex_saw_end");
+        Tasks.later(8, () -> { if (!sliding(p)) Motion.play(p, Awaken.active(p) ? "#prosth:hold" : "#prosth:off"); });
+    }
+    /** 다른 기술을 쓰면 미끄러지기를 끊고 그 기술로 (영상: 미끄러져 와서 바로 주먹) */
+    static void cutSlide(ServerPlayerEntity p) {
+        Slide s = SLIDES.get(p.getUuid());
+        if (s != null) slideEnd(p, s, false);
+    }
+
     /** 6:03~6:06: 쏟아지는 총탄을 몸을 날려 피함 (위키: 경찰 총기 세례를 피함) */
     static boolean dodge(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -355,6 +404,7 @@ public final class ExecArts {
         if (tg == null) { JobSkills.bar(p, "처단 선고 — 마주 설 상대가 없습니다 (바라보는 적 16칸 · 가까운 적 12칸)", Formatting.GRAY); return false; }
         List<ServerPlayerEntity> vs = viewers(p, tg);
         Combat.invuln(p, VERDICT + 4); Combat.invuln(tg, VERDICT + 4);
+        Awaken.extend(p, VERDICT);   // 장면 동안은 각성 게이지가 줄지 않음
         Combat.afterSkill(p, VERDICT);
         PriestSounds.quiet(p);
         Vec3d start = p.getPos(), f = look(p);

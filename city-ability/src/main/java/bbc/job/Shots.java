@@ -104,6 +104,7 @@ public final class Shots {
         if (i >= sk.length || sk[i] == null) return false;
         System.out.println("[bbc.shots] 기술 " + i + " = " + sk[i].name());
         if (set.intercept(p, e, i)) return true;
+        bbc.combat.CombatMode.fakeHold(p, 20);   // 꾹 누르는 기술은 1초 누른 셈
         try { set.use(p, e, i); } catch (RuntimeException ex) { System.out.println("[bbc.shots] 기술 " + i + " 오류: " + ex); }
         return true;
     }

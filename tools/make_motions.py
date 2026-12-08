@@ -3288,11 +3288,14 @@ anim("prb_kyrie", 40, seq([(0, LIN, PRB_PIN_PRAY), (8, IO, dict(PRB_PIN_PRAY, bo
 
 
 # ══════════ 대행자 · 의체 집행자 (받은 3화 전투 영상 — 근거 시간은 각 모션 주석, 구간표 work/hansa/scenes.md) ══════════
-# 자세 (1:51~1:52 · 4:13): 몸을 반쯤 틀고 곧게 섬, 오른손 흑건 셋을 가슴 앞에 비스듬히 세워 쥠(날 끝이 위 앞), 왼손은 아래로 편히
-_XB = (-2, 18, 0)
-PEX_STANCE = G(body=_XB, rl=(10, 10, 14), ll=(-12, 10, 16), look=(2, -14), sink=0.04,
-               rightArm=HW("R", _XB, (0.3, -0.75, -0.59), (0.05, 0.85, -0.52)), leftArm=HW("L", _XB, (-0.15, -0.97, 0.15), (-0.05, -0.95, -0.3), 0.36))   # 손은 오른어깨 앞 (전엔 팔뚝이 얼굴을 가로질러 얼굴을 가린 듯 보였음 — 게임 촬영)
-anim("stance_pex", 60, seq([(0, LIN, PEX_STANCE), (30, IO, dict(body=(-3, 16, 0))), (60, IO, PEX_STANCE)]), loop=True, ret=0)
+# 대기 자세 (받은 그림): 한 다리에 체중을 싣고 비스듬히 섬, 왼손은 바지 주머니, 오른팔은 힘을 빼고 떨군 채 앞으로 조금 내밂 (손바닥이 앞 위로), 고개를 살짝 기울임
+_XB = (0, 16, -3)
+PEX_STANCE = G(body=_XB, rl=(4, 6, 6), ll=(-10, 16, 22), look=(4, -10), sink=0.02,
+               rightArm=HW("R", _XB, (0.22, -0.95, -0.2), (0.25, -0.62, -0.74), 0.4),
+               leftArm=HL((-0.42, -0.86, 0.3), (-0.3, 0.86, -0.06)))
+PEX_STANCE["head"] = (PEX_STANCE["head"][0], PEX_STANCE["head"][1], -7)
+_XB2 = (1, 14, -3.6)
+anim("stance_pex", 60, seq([(0, LIN, PEX_STANCE), (30, IO, dict(PEX_STANCE, body=_XB2, head=(PEX_STANCE["head"][0] + 1, PEX_STANCE["head"][1], -8))), (60, IO, PEX_STANCE)]), loop=True, ret=0)
 
 # 흑건 연격 (2:41~2:45): ① 오른손 흑건을 왼 아래로 대각선 베기 → ② 왼팔을 얼굴 앞에 세워 막음 → ③ 오른발 앞차기 (몸을 뒤로) → ④ 오른 주먹 곧게
 _C1 = (-14, -34, 0)
@@ -3434,11 +3437,17 @@ anim("pex_ult", 150, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_U_FLY), (12, LIN, PE
 # 톱날 질주 (5:52~5:56): 두 팔을 옆으로 펼치고 무릎을 당겨 뛰어오름 (5:52.5~5:53.25) → 정강이 톱날 · 몸을 앞으로 숙여 내달림 (벽을 타고, 5:54.75~5:55.5)
 _S0 = (-8, 0, 0)
 PEX_S_TUCK = AIR(body=_S0, rl=(-70, 16, 110), ll=(-50, 16, 120), look=(10, 0), rightArm=HW("R", _S0, (0.9, 0.3, 0.3), (0.8, 0.55, 0.2)), leftArm=HW("L", _S0, (-0.9, 0.3, 0.3), (-0.8, 0.55, 0.2)))
-_S1 = (-34, 0, 0)
-def _srun(a):
-    return G(body=_S1, rl=(30 * a, 8, 40 + 30 * max(0, -a)), ll=(-30 * a, 8, 40 + 30 * max(0, a)), look=(24, 0), sink=0.16, z=0.2,
-             rightArm=HW("R", _S1, (0.2, -0.5, 0.84), (0.1, -0.2, 0.97)), leftArm=HW("L", _S1, (-0.2, -0.5, 0.84), (-0.1, -0.2, 0.97)))
-anim("pex_saw", 22, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_S_TUCK), (5, LIN, PEX_S_TUCK)] + [(6 + k * 2, LIN, _srun(1 if k % 2 else -1)) for k in range(7)] + [(22, IO, PEX_STANCE)]))
+# 미끄러짐 (5:54.9~5:55.65): 앞무릎(왼)을 깊게 굽혀 낮게, 오른다리는 뒤로 길게 뻗어 정강이 톱날을 바닥에 박고 끔 (그 발에서 불꽃),
+# 몸은 앞으로 숙여 오른 주먹을 앞으로, 왼팔은 뒤 위로 펼쳐 균형 · 머리는 앞을 봄
+_S1 = (-34, 20, 0)
+PEX_S_SLIDE = G(body=_S1, rl=(62, 8, 6), ll=(-48, 10, 110), look=(28, -16), sink=0.45, z=0.15,
+                rightArm=HW("R", _S1, (0.1, -0.35, -0.93), (0.05, -0.05, -1.0), 0.36),
+                leftArm=HW("L", _S1, (-0.6, 0.35, 0.72), (-0.45, 0.55, 0.7), 0.4))
+def _sl(d):   # 톱날이 떨려 몸이 잘게 흔들림
+    return dict(PEX_S_SLIDE, body=(_S1[0] + d, _S1[1], d * 0.8), bodyPos=(PEX_S_SLIDE["bodyPos"][0], PEX_S_SLIDE["bodyPos"][1] + 0.015 * d, PEX_S_SLIDE["bodyPos"][2]))
+anim("pex_saw", 8, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_S_TUCK), (5, LIN, PEX_S_TUCK), (7, EX, PEX_S_SLIDE), (8, LIN, PEX_S_SLIDE)]))
+anim("pex_saw_go", 8, seq([(0, LIN, PEX_S_SLIDE), (2, IO, _sl(1.5)), (4, IO, PEX_S_SLIDE), (6, IO, _sl(-1.2)), (8, IO, PEX_S_SLIDE)]), loop=True, ret=0)
+anim("pex_saw_end", 10, seq([(0, LIN, PEX_S_SLIDE), (10, IO, PEX_STANCE)]))
 
 # 처단 선고 (1102틱, 영상 6:14.8~7:09.9) — 같은 구간의 각성 자세를 이어서 씀
 _VB = (0, 0, 0)
