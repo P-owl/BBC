@@ -30,8 +30,38 @@ public final class Shots {
     private static final int[] SKILL_T = {2, 4, 6, 8, 11, 14, 18, 24, 30};
     private static final int[] M1_T = {2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 33, 36, 40, 44};
 
+    /** 모션만 (기술 효과 없이) — 묶음 "mot_<무리>": 그 무리의 직업 · 자세로 만들고 모션 하나씩 네 방향에서 2틱마다 */
+    private static final java.util.Map<String, String[]> MOT = java.util.Map.of(
+            "mot_common", new String[]{"trainee", "m1_1", "m1_2", "m1_3", "m1_4", "m1_5", "barrage", "barrage_end", "dash_attack"},
+            "mot_body", new String[]{"body", "prb_1", "prb_2", "prb_3", "prb_4", "prb_5", "prb_a1", "prb_a2", "prb_a3", "prb_rise", "prb_flash", "prb_helix", "prb_back", "prb_rush", "prb_slam", "prb_dive", "prb_aspin"},
+            "mot_fist", new String[]{"mud", "prk_1", "prk_2", "prk_3", "prk_4", "prk_5", "prk_x", "prk_x2", "prk_pull", "prk_flurry", "prk_flurry_s", "prk_hammer", "prk_hay", "prk_counter", "prk_grab"},
+            "mot_fallen", new String[]{"fallen", "prfb_palm", "prfb_flurry", "prfb_flurry_s", "prfb_burst", "prfb_dash", "prfb_pass", "prfb_leap", "prfb_shot"},
+            "mot_vam", new String[]{"vam", "vm_1", "vm_2", "vm_3", "vm_4", "vm_5", "vm_a1", "vm_a2", "vm_a3", "vm_muda", "vm_kua", "vm_rise", "vm_slam", "vm_lunge", "vm_stab"},
+            "mot_heat", new String[]{"heat", "ph_1", "ph_2", "ph_3", "ph_4", "ph_5", "ph_a1", "ph_a2", "ph_a3", "ph_barrage", "ph_palm", "ph_rise", "ph_slam", "ph_rage"},
+            "mot_alch", new String[]{"alch", "al_1", "al_2", "al_3", "al_4", "al_5", "al_punch", "al_rise", "al_slam"});
+
+    private static int motLen(String name) {
+        try (var in = Shots.class.getClassLoader().getResourceAsStream("assets/bbc/player_animations/" + name + ".json")) {
+            if (in == null) return 30;
+            var m = java.util.regex.Pattern.compile("\"endTick\"\\s*:\\s*(\\d+)").matcher(new String(in.readAllBytes()));
+            return m.find() ? Integer.parseInt(m.group(1)) : 30;
+        } catch (Exception e) { return 30; }
+    }
+
     public static List<Step> plan(String set) {
         List<Step> out = new ArrayList<>();
+        String[] mot = MOT.get(set);
+        if (mot != null) {
+            Consumer<ServerPlayerEntity> su = setup(mot[0]);
+            out.add(new Step("setup", p -> { su.accept(p); CombatMode.set(p, true); return true; }, -1, new int[]{}, 10));
+            for (int k = 1; k < mot.length; k++) {
+                final String mo = mot[k]; int len = Math.min(60, motLen(mo));
+                int[] ts = range(1, len + 4, 2);
+                for (int c = 0; c < CAMS.length; c++)
+                    out.add(new Step(String.format("%s_%s", mo, CAM_NAMES[c]), p -> { bbc.combat.Motion.play(p, mo); System.out.println("[bbc.shots] 모션 " + mo); return true; }, c, ts, len + 8));
+            }
+            return out;
+        }
         Consumer<ServerPlayerEntity> setup = setup(set);
         if (setup == null) return out;
         out.add(new Step("setup", p -> { setup.accept(p); CombatMode.set(p, true); return true; }, -1, new int[]{}, 10));
