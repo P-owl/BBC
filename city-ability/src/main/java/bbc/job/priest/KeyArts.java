@@ -379,7 +379,7 @@ public final class KeyArts {
             });
         }
         Tasks.later(3 + steps, () -> {
-            WorldFx.path(w, List.of(from.add(0, 0.6, 0), p.getPos().add(0, 0.6, 0)), 0.5, 10, BLUE, true);
+            WorldFx.path(w, List.of(from.add(0, 0.6, 0), p.getPos().add(0, 0.6, 0)), 0.18, 8, CYAN, true);   // 가는 자국 (게임 촬영: 넓은 파란 판으로 보였음)
             Vec3d o = muzzle(p, f), end = o.add(f.multiply(9));
             WorldFx.beam(w, o, end, 0.3, 8, CYAN);
             for (LivingEntity t : line(p, o, f, 9, 0.7)) Combat.hit(p, t, P_SHOT.withDamage(4f));
