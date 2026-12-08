@@ -106,10 +106,11 @@ public final class ShotRig {
                     s.execute(() -> {
                         ServerPlayerEntity p = s.getPlayerManager().getPlayer(c.player.getUuid());
                         run(s, "gamerule doDaylightCycle false"); run(s, "gamerule doWeatherCycle false"); run(s, "gamerule doMobSpawning false");
-                        run(s, "time set 6000"); run(s, "weather clear"); run(s, "difficulty peaceful");
+                        run(s, "time set 18000"); run(s, "weather clear"); run(s, "difficulty easy");   // 밤 (뱀파이어 · 좀비가 햇빛에 타지 않게, 밝기는 야간 투시) · 평화로움이면 상대가 사라짐
                         run(s, "tick rate " + RATE);
                         run(s, "gamemode survival " + p.getGameProfile().getName());
                         run(s, "effect give @a minecraft:resistance infinite 10 true");
+                        run(s, "effect give @a minecraft:night_vision infinite 0 true");
                         plan(s, p);
                     });
                     phase = 4; wait = 20;
@@ -125,7 +126,7 @@ public final class ShotRig {
                         p.setVelocity(0, 0, 0); p.velocityModified = true;
                         // 맞을 상대: 앞 4칸 (움직이지 않는 좀비, 기술마다 새로)
                         run(s, "kill @e[type=!player]");
-                        run(s, "summon minecraft:zombie 0.5 ~ 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
+                        run(s, "summon minecraft:husk 0.5 ~ 6.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f],Health:1000f,attributes:[{id:\"minecraft:generic.max_health\",base:1000}]}".replace("~", String.valueOf(p.getY())));
                     });
                     cam = st.cam(); phase = 5; stepTick = -4; wait = 6;
                 }
