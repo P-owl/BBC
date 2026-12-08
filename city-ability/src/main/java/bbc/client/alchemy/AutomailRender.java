@@ -40,6 +40,25 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
 
     public static final Map<UUID, Body> BODIES = new HashMap<>();
 
+    // ── 의체 집행자 의수 (대행자): 서버 신호 "#prosth:hold|blade|launch|off" — hold 가 2.5초 끊기면 내려놓음 ──
+    private static final Map<Integer, long[]> PROSTH = new java.util.concurrent.ConcurrentHashMap<>();   // [마지막 신호 ms, 모드 0 금속 · 1 칼날 · 2 팔뚝 발사됨 · 3 장갑 낀 팔에 칼날만]
+    private static final Identifier STEEL = Identifier.of("bbc", "textures/entity/prosthesis.png");
+    public static boolean handleProsth(int id, String motion) {
+        if (!motion.startsWith("#prosth:")) return false;
+        String a = motion.substring(8);
+        long now = System.currentTimeMillis();
+        long[] cur = PROSTH.get(id);
+        switch (a) {
+            case "off" -> PROSTH.remove(id);
+            case "hold" -> { if (cur != null && cur[1] == 1 && now - cur[0] < 1200) cur[0] = now; else PROSTH.put(id, new long[]{now, 0}); }
+            case "blade" -> PROSTH.put(id, new long[]{now, cur != null && cur[1] != 3 ? 1 : 3});
+            case "launch" -> PROSTH.put(id, new long[]{now, 2});
+            default -> { }
+        }
+        return true;
+    }
+    public static void clearProsth() { PROSTH.clear(); }
+
     public static Body body(UUID id) { return BODIES.get(id); }
 
     private static final Identifier METAL = Identifier.of("bbc", "textures/entity/automail_metal.png");
@@ -134,8 +153,21 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     @Override
     public void render(MatrixStack matrices, VertexConsumerProvider vcp, int light, AbstractClientPlayerEntity player,
                        float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
+        if (player.isInvisible()) return;
+        long[] ps = PROSTH.get(player.getId());
+        if (ps != null && System.currentTimeMillis() - ps[0] > (ps[1] == 0 ? 2500 : 6000)) { PROSTH.remove(player.getId()); ps = null; }
+        if (ps != null) {   // 의체 집행자: 오른팔 위에 금속 의수 (큰 판 몇 개 + 텍스처) · 칼날 · 발사 중엔 팔뚝이 없음
+            PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
+            float[] armBend = bbc.client.BbcClient.bend(player, "rightArm");
+            int mode = (int) ps[1];
+            if (mode != 3) {
+                draw(METAL_ARM, m.rightArm, STEEL, matrices, vcp, light);
+                if (mode != 2) drawLower(METAL_ARM_LO, m.rightArm, armBend, 4f, STEEL, matrices, vcp, light);
+            }
+            if (mode == 1 || mode == 3) drawLower(ARM_BLADE, m.rightArm, armBend, 4f, BLADE, matrices, vcp, light);
+        }
         Body b = body(player.getUuid());
-        if (b == null || player.isInvisible()) return;
+        if (b == null) return;
         PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
         // 모션(playerAnimator)의 팔꿈치·무릎 굽힘: 진짜 팔다리는 bendy-lib 가 꺾는데 덧그린 강철 팔다리는 안 꺾여서 따로 맞춤
         float[] armBend = bbc.client.BbcClient.bend(player, "rightArm");

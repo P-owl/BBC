@@ -25,7 +25,7 @@ public class StyleMenu extends ButtonMenu {
         super(syncId, inv, player, 1);
         button(1, icon(Items.IRON_INGOT, PriestJob.Style.BODY.name, Formatting.GOLD, PriestJob.Style.BODY.desc, "기술: 성흔 연타 · 무릎 올려치기"));
         button(3, icon(Items.IRON_SWORD, PriestJob.Style.KEYS.name, Formatting.DARK_GRAY, PriestJob.Style.KEYS.desc, "기술: 흑건 난사 · 벽 튀기"));
-        button(5, icon(Items.RED_WOOL, PriestJob.Style.SEAL.name, Formatting.RED, PriestJob.Style.SEAL.desc, "기술: 붉은 성의 묶기 · 이단 탐지"));
+        button(5, icon(Items.IRON_INGOT, PriestJob.Style.SEAL.name, Formatting.GRAY, PriestJob.Style.SEAL.desc, "기술: 흑건 연격 · 돌진 강타 · 팔뚝 칼날 … (3단계부터) · 각성: 의수 해방"));
         button(7, icon(Items.BARRIER, PriestJob.Style.HERETIC.name, Formatting.DARK_PURPLE, PriestJob.Style.HERETIC.desc, "아직 열리지 않음"));
         refresh();
     }

@@ -38,7 +38,8 @@ public final class Shots {
             "mot_fallen", new String[]{"fallen", "prfb_palm", "prfb_flurry", "prfb_flurry_s", "prfb_burst", "prfb_dash", "prfb_pass", "prfb_leap", "prfb_shot"},
             "mot_vam", new String[]{"vam", "vm_1", "vm_2", "vm_3", "vm_4", "vm_5", "vm_a1", "vm_a2", "vm_a3", "vm_muda", "vm_kua", "vm_rise", "vm_slam", "vm_lunge", "vm_stab"},
             "mot_heat", new String[]{"heat", "ph_1", "ph_2", "ph_3", "ph_4", "ph_5", "ph_a1", "ph_a2", "ph_a3", "ph_barrage", "ph_palm", "ph_rise", "ph_slam", "ph_rage"},
-            "mot_alch", new String[]{"alch", "al_1", "al_2", "al_3", "al_4", "al_5", "al_punch", "al_rise", "al_slam"});
+            "mot_alch", new String[]{"alch", "al_1", "al_2", "al_3", "al_4", "al_5", "al_punch", "al_rise", "al_slam"},
+            "mot_pex", new String[]{"seal", "stance_pex", "pex_combo", "pex_punch", "pex_aircut", "pex_cleave", "pex_arc", "pex_ram", "pex_kick", "pex_throw", "pex_cross", "pex_cross_cut", "pex_blade", "pex_leap", "pex_fire", "pex_dodge_r", "pex_iron"});
 
     private static int motLen(String name) {
         try (var in = Shots.class.getClassLoader().getResourceAsStream("assets/bbc/player_animations/" + name + ".json")) {

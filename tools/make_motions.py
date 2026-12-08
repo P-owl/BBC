@@ -3287,6 +3287,149 @@ PRB_KYRIE = G(body=(16, 0, 0), rl=STAND_RL, ll=STAND_LL, look=(-30, 0), rightArm
 anim("prb_kyrie", 40, seq([(0, LIN, PRB_PIN_PRAY), (8, IO, dict(PRB_PIN_PRAY, body=(-10, 0, 0))), (12, EX, PRB_KYRIE), (32, LIN, dict(PRB_KYRIE, body=(18, 0, 0))), (40, IO, PRB_STANCE)]))
 
 
+# ══════════ 대행자 · 의체 집행자 (받은 3화 전투 영상 — 근거 시간은 각 모션 주석, 구간표 work/hansa/scenes.md) ══════════
+# 자세 (1:51~1:52 · 4:13): 몸을 반쯤 틀고 곧게 섬, 오른손 흑건 셋을 가슴 앞에 비스듬히 세워 쥠(날 끝이 위 앞), 왼손은 아래로 편히
+_XB = (-2, 18, 0)
+PEX_STANCE = G(body=_XB, rl=(10, 10, 14), ll=(-12, 10, 16), look=(2, -14), sink=0.04,
+               rightArm=HW("R", _XB, (0.2, -0.55, -0.81), (-0.25, 0.75, -0.6)), leftArm=HW("L", _XB, (-0.15, -0.97, 0.15), (-0.05, -0.95, -0.3), 0.36))
+anim("stance_pex", 60, seq([(0, LIN, PEX_STANCE), (30, IO, dict(body=(-3, 16, 0))), (60, IO, PEX_STANCE)]), loop=True, ret=0)
+
+# 흑건 연격 (2:41~2:45): ① 오른손 흑건을 왼 아래로 대각선 베기 → ② 왼팔을 얼굴 앞에 세워 막음 → ③ 오른발 앞차기 (몸을 뒤로) → ④ 오른 주먹 곧게
+_C1 = (-14, -34, 0)
+PEX_C_WIND = G(body=(-4, 30, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -24), sink=0.1,
+               rightArm=HW("R", (-4, 30, 0), (0.75, 0.55, 0.35), (0.3, 0.9, 0.3)), leftArm=HW("L", (-4, 30, 0), (-0.2, -0.6, -0.77), (0.2, 0.8, -0.55), 0.3))
+PEX_C_CUT = G(body=_C1, rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 26), sink=0.16, z=0.2,
+              rightArm=HW("R", _C1, (-0.35, -0.35, -0.87), (-0.6, -0.55, -0.58)), leftArm=HW("L", _C1, (-0.4, -0.85, 0.3), (-0.1, -0.9, 0.4), 0.34))
+_C2 = (-6, 10, 0)
+PEX_C_BLOCK = G(body=_C2, rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -8), sink=0.12,
+                rightArm=HW("R", _C2, (0.35, -0.6, -0.72), (-0.3, 0.8, -0.5)), leftArm=HW("L", _C2, (-0.3, -0.1, -0.95), (0.35, 0.92, -0.15), 0.32))
+_C3 = (16, 6, 0)
+PEX_C_KICK = dict(G(body=_C3, rl=STAND_RL, ll=(-10, 8, 10), look=(-14, -4), rightArm=HW("R", _C3, (0.5, -0.5, 0.7), (0.3, 0.6, 0.75)), leftArm=HW("L", _C3, (-0.6, -0.6, -0.5), (-0.2, 0.7, -0.68), 0.3)),
+                  rightLeg=(-96, 0, 6, 6))
+_C4 = (-14, 36, 0)
+PEX_C_PUNCH = aimed(G(body=_C4, rl=DEEP_RL, ll=DEEP_LL, look=(10, -30), sink=0.16, z=0.3,
+                      rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=HW("L", _C4, (-0.2, -0.6, -0.77), (0.2, 0.8, -0.55), 0.3)), "rightArm", 0.0)
+anim("pex_combo", 26, seq([(0, LIN, PEX_STANCE), (2, IO, PEX_C_WIND), (4, EX, PEX_C_CUT), (6, LIN, PEX_C_CUT), (8, IO, PEX_C_BLOCK), (10, LIN, PEX_C_BLOCK),
+                           (12, EX, PEX_C_KICK), (14, LIN, PEX_C_KICK), (16, EX, PEX_C_PUNCH), (20, LIN, PEX_C_PUNCH), (26, IO, PEX_STANCE)]))
+anim("pex_punch", 14, seq([(0, LIN, PEX_STANCE), (2, IO, dict(PEX_C_PUNCH, body=(-6, -10, 0))), (4, EX, PEX_C_PUNCH), (8, LIN, PEX_C_PUNCH), (14, IO, PEX_STANCE)]))
+_AC = (-10, 0, 0)
+PEX_AIR1 = AIR(body=(-10, -30, 0), look=(8, 24), rightArm=HW("R", (-10, -30, 0), (-0.4, -0.3, -0.87), (-0.65, -0.5, -0.57)), leftArm=HW("L", (-10, -30, 0), (-0.6, 0.3, 0.74), (-0.5, 0.6, 0.6), 0.34))
+PEX_AIR2 = AIR(body=(-10, 30, 0), look=(8, -24), rightArm=HW("R", (-10, 30, 0), (0.6, 0.3, 0.74), (0.5, 0.6, 0.6)), leftArm=HW("L", (-10, 30, 0), (0.4, -0.3, -0.87), (0.65, -0.5, -0.57), 0.34))
+anim("pex_aircut", 16, seq([(0, LIN, AIR(body=(0, 0, 0))), (3, EX, PEX_AIR1), (6, LIN, PEX_AIR1), (8, EX, PEX_AIR2), (12, LIN, PEX_AIR2), (16, IO, AIR(body=(0, 0, 0)))]))
+
+# 잔해 가르기 (1:49~1:50): 오른팔을 머리 위 뒤로 치켜들었다가 → 몸째 왼 아래로 크게 내리그음 (끝: 흑건 끝이 왼 아래, 1:50)
+_V1 = (6, 34, 0); _V2 = (-22, -30, 0)
+PEX_V_UP = G(body=_V1, rl=FIGHT_RL, ll=FIGHT_LL, look=(-8, -26), sink=0.06, rightArm=HW("R", _V1, (0.45, 0.85, 0.27), (0.1, 0.95, 0.3)), leftArm=HW("L", _V1, (-0.3, -0.4, -0.87), (0.1, 0.4, -0.9), 0.3))
+PEX_V_DOWN = G(body=_V2, rl=DEEP_RL, ll=DEEP_LL, look=(12, 22), sink=0.2, z=0.25, rightArm=HW("R", _V2, (-0.4, -0.5, -0.77), (-0.55, -0.7, -0.45)), leftArm=HW("L", _V2, (-0.5, -0.8, 0.3), (-0.3, -0.85, 0.4), 0.34))
+anim("pex_cleave", 22, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_V_UP), (6, EX, PEX_V_DOWN), (13, LIN, PEX_V_DOWN), (22, IO, PEX_STANCE)]))
+
+# 원호 베기 (1:56~1:58): 낮게 앉아 두 팔에 흑건을 펼쳐 들고 몸째 두 바퀴 — 푸른 흰 원호
+_A0 = (-12, 0, 0)
+PEX_A = G(body=_A0, rl=(26, 20, 44), ll=(-26, 20, 50), look=(8, 0), sink=0.26,
+          rightArm=HW("R", _A0, (0.97, -0.1, -0.2), (0.85, -0.1, -0.5)), leftArm=HW("L", _A0, (-0.97, -0.1, 0.2), (-0.85, -0.1, 0.5), 0.36))
+def _arcy(y): return dict(PEX_A, body=(-12, y, 0), head=(-4, y, 0))
+anim("pex_arc", 22, seq([(0, LIN, PEX_STANCE), (3, IO, _arcy(-40)), (5, LIN, _arcy(60)), (7, LIN, _arcy(180)), (9, LIN, _arcy(300)), (10, CONST, _arcy(-60)),
+                         (12, LIN, _arcy(60)), (14, LIN, _arcy(180)), (16, LIN, _arcy(300)), (17, CONST, _arcy(-60)), (22, IO, PEX_STANCE)]))
+
+# 돌진 강타 (1:59~2:01): 깊게 숙여 왼어깨부터 달려들다 → 흑건 쥔 오른 주먹을 몸째 내뻗음, 왼팔은 뒤로
+_R1 = (-30, -20, 0); _R2 = (-24, 34, 0)
+PEX_R_RUN = G(body=_R1, rl=DEEP_RL, ll=DEEP_LL, look=(22, 16), sink=0.2, z=0.3, rightArm=HW("R", _R1, (0.3, -0.5, 0.8), (0.3, 0.6, 0.74)), leftArm=HW("L", _R1, (-0.2, -0.5, -0.84), (0.1, 0.6, -0.8), 0.3))
+PEX_R_HIT = aimed(G(body=_R2, rl=DEEP_RL, ll=DEEP_LL, look=(16, -30), sink=0.2, z=0.4, rightArm=HR((0.05, 0.05, -1), (0.06, 1.36, -1.02)), leftArm=HW("L", _R2, (-0.4, -0.3, 0.87), (-0.3, -0.2, 0.93), 0.36)), "rightArm", 0.0)
+anim("pex_ram", 20, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_R_RUN), (9, LIN, PEX_R_RUN), (11, EX, PEX_R_HIT), (15, LIN, PEX_R_HIT), (20, IO, PEX_STANCE)]))
+
+# 차올리기 (2:02): 오른발을 머리 높이까지 곧게 차올림 — 몸은 뒤로 젖히고 흑건 쥔 팔은 뒤 아래로 펼침
+_K1 = (24, -10, 0)
+PEX_KICK = dict(G(body=_K1, rl=STAND_RL, ll=(-6, 8, 12), look=(-22, 8), rightArm=HW("R", _K1, (0.6, -0.6, 0.53), (0.4, -0.4, 0.82)), leftArm=HW("L", _K1, (-0.8, -0.4, 0.45), (-0.6, -0.3, 0.74), 0.36)),
+                rightLeg=(-122, 0, 4, 2))
+anim("pex_kick", 18, seq([(0, LIN, PEX_STANCE), (2, IO, dict(PEX_STANCE, body=(-6, 10, 0))), (4, EX, PEX_KICK), (8, LIN, PEX_KICK), (18, IO, PEX_STANCE)]))
+
+# 흑건 투척 (3:51~3:52 · 4:14): 왼팔을 앞으로 곧게 겨누고 오른팔을 머리 뒤로 젖혔다가 → 몸째 돌며 던짐 (창 던지듯)
+_T1 = (10, 50, 0); _T2 = (-16, -30, 0)
+PEX_T_BACK = G(body=_T1, rl=(14, 12, 18), ll=(-24, 12, 20), look=(-4, -44), rightArm=HW("R", _T1, (0.55, 0.5, 0.67), (0.1, 0.8, 0.6)), leftArm=HW("L", _T1, (0.1, 0.05, -1.0), (0.1, 0.1, -1.0), 0.4))
+PEX_T_REL = G(body=_T2, rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 26), sink=0.14, z=0.25, rightArm=HW("R", _T2, (0.1, 0.25, -0.96), (0.0, 0.1, -1.0)), leftArm=HW("L", _T2, (-0.5, -0.6, 0.6), (-0.3, -0.5, 0.8), 0.34))
+anim("pex_throw", 20, seq([(0, LIN, PEX_STANCE), (5, IO, PEX_T_BACK), (7, EX, PEX_T_REL), (12, LIN, PEX_T_REL), (20, IO, PEX_STANCE)]))
+
+# 십자 받아내기 (2:09~2:13): 무릎을 굽혀 버티고 두 팔을 얼굴 앞에 X 자로 엇갈려 듦 — 손가락 사이 흑건이 위로 부채꼴 (올려다봄)
+_X1 = (-4, 0, 0)
+PEX_CROSS = G(body=_X1, rl=WIDE_RL, ll=WIDE_LL, look=(-16, 0), sink=0.22,
+              rightArm=HW("R", _X1, (0.3, 0.2, -0.93), (-0.75, 0.55, -0.35)), leftArm=HW("L", _X1, (-0.3, 0.2, -0.93), (0.75, 0.55, -0.35)))
+_X2 = (-14, 0, 0)
+PEX_CROSS_CUT = G(body=_X2, rl=DEEP_RL, ll=DEEP_LL, look=(6, 0), sink=0.2, z=0.3,
+                  rightArm=HW("R", _X2, (0.75, -0.1, -0.65), (0.9, -0.2, -0.38)), leftArm=HW("L", _X2, (-0.75, -0.1, -0.65), (-0.9, -0.2, -0.38)))
+anim("pex_cross", 24, seq([(0, LIN, PEX_STANCE), (3, EX, PEX_CROSS), (20, LIN, dict(PEX_CROSS, body=(-6, 0, 0))), (24, IO, PEX_STANCE)]))
+anim("pex_cross_cut", 14, seq([(0, LIN, PEX_CROSS), (3, EX, PEX_CROSS_CUT), (8, LIN, PEX_CROSS_CUT), (14, IO, PEX_STANCE)]))
+
+# 팔뚝 칼날 (5:20~5:25): 붙잡힌 오른팔을 앞으로 곧게 뻗은 채 팔뚝 칼날이 펼쳐짐 → 몸째 비틀어 둘레를 벰
+_B1 = (-8, 30, 0); _B2 = (-12, -40, 0)
+PEX_B_OUT = G(body=_B1, rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -26), sink=0.12, rightArm=HW("R", _B1, (0.1, 0.0, -1.0), (0.05, 0.0, -1.0)), leftArm=HW("L", _B1, (-0.3, -0.6, -0.74), (0.2, 0.7, -0.68), 0.3))
+PEX_B_CUT = G(body=_B2, rl=WIDE_RL, ll=WIDE_LL, look=(8, 32), sink=0.2, rightArm=HW("R", _B2, (-0.5, -0.1, -0.86), (-0.9, -0.1, -0.42)), leftArm=HW("L", _B2, (-0.5, -0.7, 0.5), (-0.3, -0.7, 0.65), 0.34))
+anim("pex_blade", 18, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_B_OUT), (6, EX, PEX_B_CUT), (11, LIN, PEX_B_CUT), (18, IO, PEX_STANCE)]))
+
+# 발판 도약 (3:44~3:47): 다리를 접고 뛰어올라 → 공중에서 두 팔을 아래 옆으로 내뿌려 흑건을 흩뿌림
+PEX_L_TUCK = AIR(body=(-20, 0, 0), rl=(-80, 10, 110), ll=(-40, 10, 120), look=(16, 0), rightArm=HW("R", (-20, 0, 0), (0.4, -0.4, -0.82), (-0.2, 0.6, -0.77)), leftArm=HW("L", (-20, 0, 0), (-0.4, -0.4, -0.82), (0.2, 0.6, -0.77)))
+_LS = (-6, 0, 0)
+PEX_L_SPREAD = AIR(body=_LS, rl=(-30, 14, 30), ll=(10, 14, 50), look=(34, 0), rightArm=HW("R", _LS, (0.85, -0.45, -0.25), (0.7, -0.65, -0.3)), leftArm=HW("L", _LS, (-0.85, -0.45, -0.25), (-0.7, -0.65, -0.3)))
+anim("pex_leap", 24, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_L_TUCK), (9, LIN, PEX_L_TUCK), (11, EX, PEX_L_SPREAD), (19, LIN, PEX_L_SPREAD), (24, IO, AIR(body=(0, 0, 0)))]))
+
+# 불붙는 흑건 (4:37.5~4:41): 몸을 옆으로 틀고 서서 오른팔을 어깨 높이로 곧게 뻗어 부채꼴 흑건으로 겨눔 → 던짐
+_F1 = (0, 40, 0); _F2 = (-10, 20, 0)
+PEX_F_AIM = aimed(G(body=_F1, rl=(10, 12, 12), ll=(-14, 12, 14), look=(0, -36), rightArm=HR((0.05, 0.0, -1), (0.06, 1.37, -1.02)), leftArm=HW("L", _F1, (-0.1, -0.98, 0.1), (0.0, -0.98, 0.15), 0.36)), "rightArm", 0.0)
+PEX_F_THROW = aimed(G(body=_F2, rl=LUNGE_RL, ll=LUNGE_LL, look=(6, -14), sink=0.08, z=0.15, rightArm=HR((0.05, 0.05, -1), (0.06, 1.28, -1.02)), leftArm=HW("L", _F2, (-0.1, -0.98, 0.1), (0.0, -0.98, 0.15), 0.36)), "rightArm", 0.0)
+anim("pex_fire", 24, seq([(0, LIN, PEX_STANCE), (5, IO, PEX_F_AIM), (11, LIN, PEX_F_AIM), (13, EX, PEX_F_THROW), (18, LIN, PEX_F_THROW), (24, IO, PEX_STANCE)]))
+
+# 총탄 피하기 (6:04): 몸을 옆으로 크게 기울여 낮게 미끄러짐 — 한 다리를 길게 뻗음
+def _dodge(s):
+    b = (-10, 0, -24 * s)
+    return G(body=b, rl=(10, 14 + (34 if s > 0 else 0), 40), ll=(-10, 14 + (34 if s < 0 else 0), 40), look=(6, 0), sink=0.3,
+             rightArm=HW("R", b, (0.5 * s + 0.3, -0.7, -0.5), (0.2, 0.7, -0.68)), leftArm=HW("L", b, (0.5 * s - 0.3, -0.7, -0.5), (-0.2, 0.7, -0.68)))
+anim("pex_dodge_r", 12, seq([(0, LIN, PEX_STANCE), (2, EX, _dodge(1)), (7, LIN, _dodge(1)), (12, IO, PEX_STANCE)]))
+anim("pex_dodge_l", 12, seq([(0, LIN, PEX_STANCE), (2, EX, _dodge(-1)), (7, LIN, _dodge(-1)), (12, IO, PEX_STANCE)]))
+
+# 의수 주먹 (6:49~7:00): 의수 주먹을 쥐어 뒤로 당겼다가 → 깊게 내딛으며 앞 아래로 내리꽂음
+_I1 = (4, 40, 0); _I2 = (-30, 30, 0)
+PEX_I_BACK = G(body=_I1, rl=FIGHT_RL, ll=FIGHT_LL, look=(-2, -34), sink=0.1, rightArm=HW("R", _I1, (0.4, 0.2, 0.9), (0.2, 0.85, -0.48)), leftArm=HW("L", _I1, (-0.2, -0.3, -0.93), (0.1, 0.5, -0.86), 0.3))
+PEX_I_HIT = G(body=_I2, rl=DEEP_RL, ll=DEEP_LL, look=(22, -24), sink=0.34, z=0.35, rightArm=HW("R", _I2, (0.05, -0.45, -0.89), (0.0, -0.75, -0.66)), leftArm=HW("L", _I2, (-0.4, -0.5, 0.77), (-0.3, -0.4, 0.87), 0.34))
+anim("pex_iron", 24, seq([(0, LIN, PEX_STANCE), (5, IO, PEX_I_BACK), (9, EX, PEX_I_HIT), (16, LIN, PEX_I_HIT), (24, IO, PEX_STANCE)]))
+
+# 각성 '의수 해방' (120틱, 영상 6:37~7:08)
+#   0~18 (6:37~6:41): 곧게 서서 의수 쪽 오른손을 허리 옆에 늘어뜨리고 고개를 숙임
+#   18~46 (6:49~6:51): 오른 주먹을 앞으로 들어 쥐었다가 → 손을 펼침 (고개를 들며)
+#   56~66 (6:59): 오른발로 땅을 밟음
+#   66~96 (7:01~7:03): 넓게 낮게 웅크려 의수를 무릎 앞 땅 가까이
+#   96~120 (7:04~7:07): 일어서며 오른손을 얼굴 옆으로 들어 올림 → 자세
+_W0 = (8, 0, 0)
+PEX_W_STAND = G(body=_W0, rl=STAND_RL, ll=STAND_LL, look=(22, 0), rightArm=HW("R", _W0, (0.12, -0.99, 0.05), (0.15, -0.97, -0.1)), leftArm=HW("L", _W0, (-0.12, -0.99, 0.05), (-0.1, -0.97, 0.15), 0.36))
+_W1 = (2, 10, 0)
+PEX_W_FIST = G(body=_W1, rl=STAND_RL, ll=STAND_LL, look=(6, -6), rightArm=HW("R", _W1, (0.2, -0.75, -0.62), (0.0, 0.2, -0.98)), leftArm=HW("L", _W1, (-0.12, -0.99, 0.05), (-0.1, -0.97, 0.15), 0.36))
+PEX_W_OPEN = dict(PEX_W_FIST, rightArm=HW("R", _W1, (0.25, -0.7, -0.66), (0.1, 0.05, -0.99)), head=(-4, 4, 0))
+_W2 = (-6, 0, 0)
+PEX_W_STOMP = dict(G(body=_W2, rl=STAND_RL, ll=(-8, 10, 20), look=(12, 0), sink=0.06, rightArm=HW("R", _W2, (0.4, -0.85, -0.3), (0.3, -0.5, -0.8)), leftArm=HW("L", _W2, (-0.4, -0.85, 0.3), (-0.2, -0.6, 0.77), 0.36)), rightLeg=(-40, 0, 14, 70))
+_W3 = (-28, 0, 0)
+PEX_W_CROUCH = G(body=_W3, rl=(30, 26, 100), ll=(-40, 26, 110), look=(18, 0), sink=0.5, rightArm=HW("R", _W3, (0.25, -0.75, -0.6), (-0.1, -0.85, -0.5)), leftArm=HW("L", _W3, (-0.35, -0.8, -0.45), (0.1, -0.7, -0.7), 0.34))
+_W4 = (-6, 16, 0)
+PEX_W_RISE = G(body=_W4, rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -12), sink=0.12, rightArm=HW("R", _W4, (0.6, -0.3, -0.74), (-0.2, 0.95, -0.2)), leftArm=HW("L", _W4, (-0.2, -0.8, 0.5), (-0.1, -0.9, 0.4), 0.36))
+anim("pex_awaken", 120, seq([(0, LIN, PEX_STANCE), (10, IO, PEX_W_STAND), (18, LIN, PEX_W_STAND), (26, IO, PEX_W_FIST), (40, LIN, PEX_W_FIST), (46, IO, PEX_W_OPEN), (54, LIN, PEX_W_OPEN),
+     (60, IO, dict(PEX_W_STOMP, rightLeg=(-20, 0, 14, 60))), (64, EX, PEX_W_STOMP), (68, IO, PEX_W_CROUCH), (94, LIN, dict(PEX_W_CROUCH, body=(-26, 0, 0))),
+     (104, IO, PEX_W_RISE), (112, LIN, PEX_W_RISE), (120, IO, PEX_STANCE)]))
+
+# 각성기 '철완 사출' (150틱, 영상 7:21~7:37 — 서버 쪽: 0~12 뛰어오름 · 8 던짐 · 12~26 내려섬 · 40 팔뚝 발사 · 78 하늘 폭발 · 96 팔이 돌아옴)
+#   0~14 (7:21~7:22): 앞으로 몸을 날리며 오른팔로 흑건을 내던짐 · 왼 주먹은 뒤로 (거의 수평으로 날아감)
+#   14~26: 내려섬
+#   30~96 (7:28~7:30): 몸을 뒤로 젖혀 버티고 오른 의수를 하늘 쪽 상대로 곧게 겨눔 (팔뚝이 사슬로 날아감)
+#   100~150 (7:36~7:37): 의수를 머리 위로 곧게 치켜든 채 섬
+_U1 = (-60, 20, 0)
+PEX_U_FLY = AIR(body=_U1, rl=(10, 8, 30), ll=(30, 8, 40), look=(50, -14), rightArm=HW("R", _U1, (0.1, 0.1, -0.99), (0.05, 0.05, -1.0)), leftArm=HW("L", _U1, (-0.3, 0.2, 0.93), (-0.2, 0.3, 0.93), 0.3))
+_U2 = (-10, 10, 0)
+PEX_U_LAND = G(body=_U2, rl=(28, 20, 70), ll=(-40, 20, 80), look=(4, -8), sink=0.36, rightArm=HW("R", _U2, (0.5, -0.6, -0.6), (0.3, -0.7, -0.64)), leftArm=HW("L", _U2, (-0.5, -0.7, 0.5), (-0.3, -0.8, 0.5), 0.34))
+_U3 = (14, 10, 0)
+PEX_U_AIM = G(body=_U3, rl=(-6, 14, 10), ll=(-30, 14, 20), look=(-30, -8), rightArm=HW("R", _U3, (0.2, 0.72, -0.66), (0.15, 0.75, -0.64)), leftArm=HW("L", _U3, (-0.5, -0.7, 0.5), (-0.3, -0.85, 0.42), 0.36))
+_U4 = (4, 0, 0)
+PEX_U_RAISE = G(body=_U4, rl=STAND_RL, ll=STAND_LL, look=(-24, 0), rightArm=HW("R", _U4, (0.12, 0.99, 0.0), (0.05, 1.0, 0.0)), leftArm=HW("L", _U4, (-0.12, -0.99, 0.05), (-0.1, -0.97, 0.15), 0.36))
+anim("pex_ult", 150, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_U_FLY), (12, LIN, PEX_U_FLY), (20, IO, PEX_U_LAND), (28, LIN, PEX_U_LAND),
+     (36, IO, PEX_U_AIM), (40, EX, dict(PEX_U_AIM, body=(18, 10, 0), head=(-14, 2, 0))), (90, LIN, dict(PEX_U_AIM, body=(16, 10, 0))),
+     (100, IO, PEX_U_RAISE), (150, LIN, dict(PEX_U_RAISE, body=(3, 0, 0)))]))
+
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     for name, data in A.items():

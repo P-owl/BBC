@@ -59,7 +59,7 @@ public class PickMenu extends ButtonMenu {
             new Pick(5, Items.BOOK, "신부", Formatting.WHITE, "신부 2단계", "pr2", p -> priest(p, 2, "")),
             new Pick(6, Items.IRON_INGOT, "대행자 · 체술", Formatting.GOLD, "근접 콤보", "pr3body", p -> priest(p, 3, "body")),
             new Pick(7, Items.IRON_SWORD, "대행자 · 흑건 사수", Formatting.GOLD, "흑건 원거리", "pr3keys", p -> priest(p, 3, "keys")),
-            new Pick(8, Items.RED_WOOL, "대행자 · 봉인 수녀", Formatting.GOLD, "묶기 · 탐지", "pr3seal", p -> priest(p, 3, "seal")),
+            new Pick(8, Items.IRON_INGOT, "대행자 · 의체 집행자", Formatting.GOLD, "흑건 · 의수 근접", "pr3seal", p -> priest(p, 3, "seal")),
             new Pick(26, Items.CRIMSON_FUNGUS, "타락한 대행자", Formatting.DARK_RED, "체술 대행자의 숨은 진화 (검은 진흙)", "prfall", p -> { priest(p, 4, "body"); Jobs.entry(p).flag(bbc.job.priest.PriestJob.P + "fallen", true); }),
             new Pick(24, UltimateLife.AJA_STONE, "완전생물", Formatting.GOLD, "태양을 넘어선 자 (변신 장면부터)", "vm4", p -> { vampire(p, 3, "light"); UltimateLife.become(p, true); }),
     };

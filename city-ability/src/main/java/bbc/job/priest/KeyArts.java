@@ -65,6 +65,7 @@ public final class KeyArts {
     static String remap(ServerPlayerEntity p, String key) {
         if (key.startsWith("hk_") || key.startsWith("hp_") || key.startsWith("bchant") || key.startsWith("fist_")) return key;
         PlayerData.Entry e = Jobs.entry(p);
+        if (ExecArts.exec(e)) return null;   // 의체 집행자: 받은 목소리가 없음 (다른 인물 목소리를 쓰지 않음)
         if (!keys(e)) return key;
         boolean aw = Awaken.active(p);
         return switch (key) {

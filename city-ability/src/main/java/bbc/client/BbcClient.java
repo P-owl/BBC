@@ -86,6 +86,7 @@ public class BbcClient implements ClientModInitializer {
             if (LightBladeRender.handle(payload.entityId(), payload.motion())) return;
             if (BlackKeyRender.handle(payload.entityId(), payload.motion())) return;
             if (ScriptureRender.handle(payload.entityId(), payload.motion())) return;
+            if (bbc.client.alchemy.AutomailRender.handleProsth(payload.entityId(), payload.motion())) return;
             if (Pinned.handle(payload.entityId(), payload.motion())) return;
             if (UltimateRender.handle(payload.entityId(), payload.motion())) return;
             if (UltimateFx.handle(payload.entityId(), payload.motion())) return;
@@ -101,7 +102,7 @@ public class BbcClient implements ClientModInitializer {
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatStatePayload.ID,
                 (payload, ctx) -> ctx.client().execute(() -> combat = payload.on()));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); ScriptureRender.clear(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); ScriptureRender.clear(); bbc.client.alchemy.AutomailRender.clearProsth(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
 
         // 바닐라가 F·Q를 처리하기 전에 가로챔
         ClientTickEvents.START_CLIENT_TICK.register(client -> {

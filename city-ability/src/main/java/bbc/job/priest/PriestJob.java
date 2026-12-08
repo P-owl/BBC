@@ -59,7 +59,7 @@ public final class PriestJob implements JobType {
     public enum Style {
         BODY("body", "체술 대행자", "근접 콤보 최강 · 맨손 평타 +15%"),
         KEYS("keys", "흑건 사수", "흑건을 퍼붓는 원거리 · 벽 튀기 기동"),
-        SEAL("seal", "봉인 수녀", "붉은 성의로 묶고 이단을 찾아내는 지원형"),
+        SEAL("seal", "의체 집행자", "의수와 흑건으로 붙어 싸우는 근접형 (받은 전투 영상 기준)"),
         HERETIC("heretic", "이단 협력자", "교회와 계약한 사도 (사도 직업이 들어오면)");
         public final String id, name, desc;
         Style(String id, String name, String desc) { this.id = id; this.name = name; this.desc = desc; }
@@ -78,7 +78,7 @@ public final class PriestJob implements JobType {
     @Override public String stance() { return "stance_pr"; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
-    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? (BodyArts.mud(e) ? "최후의 일격 (버팀 뒤)" : "진각 붕권") : KeyArts.keys(e) ? "하늘의 탄두" : "최후의 세례"; }
+    @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? (BodyArts.mud(e) ? "최후의 일격 (버팀 뒤)" : "진각 붕권") : KeyArts.keys(e) ? "하늘의 탄두" : ExecArts.exec(e) ? "철완 사출" : "최후의 세례"; }
     @Override public String[] summary() {
         return new String[]{"성당교회의 사냥꾼 — 흡혈귀 · 사도 · 이단", "흑건 · 세례영창 · 성역 결계", "수사 → 신부 → 대행자 (스타일 4종) → 매장기관", "성당교회 서약서로 입문"};
     }
@@ -88,8 +88,8 @@ public final class PriestJob implements JobType {
     /** 체술 대행자 · 타락: 손바닥 평타 세트 (빠르고 짧음) */
     private static final bbc.combat.Weapon.M1Profile M1_BODY = new bbc.combat.Weapon.M1Profile(5, 3, 2, 1.1f, 0.2, "prb_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { return BodyArts.fist(p) ? BodyArts.M1_FIST : BodyArts.body(Jobs.entry(p)) ? M1_BODY : M1; }
-    @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.fist(p) ? "stance_prk" : BodyArts.body(e) ? "stance_prb" : KeyArts.keys(e) && Awaken.active(p) ? "stance_prh" : "stance_pr"; }
-    @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); if (BodyArts.fallen(e)) BodyArts.fallEnd(p); if (KeyArts.keys(e)) KeyArts.awakenEnd(p); }
+    @Override public String stance(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.fallen(e) ? "stance_prf" : BodyArts.fist(p) ? "stance_prk" : BodyArts.body(e) ? "stance_prb" : KeyArts.keys(e) && Awaken.active(p) ? "stance_prh" : ExecArts.exec(e) ? "stance_pex" : "stance_pr"; }
+    @Override public void onAwakenEnd(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistEnd(p); if (BodyArts.fallen(e)) BodyArts.fallEnd(p); if (KeyArts.keys(e)) KeyArts.awakenEnd(p); if (ExecArts.exec(e)) ExecArts.awakenEnd(p); }
     @Override public void onQuit(ServerPlayerEntity p, PlayerData.Entry e) { BodyArts.fistQuit(p); }
     @Override public String noUltimate(ServerPlayerEntity p) {
         if (!BodyArts.fist(p)) return null;
@@ -178,6 +178,10 @@ public final class PriestJob implements JobType {
                 if (!KeyArts.EQV_KEYS.equals(e.str(P + "eqv"))) { e.str(P + "eqv", KeyArts.EQV_KEYS); e.str(P + "equip", ""); Jobs.dirty(p); }
                 return KeyArts.list(p, e);
             }
+            if (ExecArts.exec(e)) {   // 의체 집행자: 카드 8장 (각성 중엔 4장이 바뀜)
+                if (!ExecArts.EQV.equals(e.str(P + "eqv"))) { e.str(P + "eqv", ExecArts.EQV); e.str(P + "equip", ""); Jobs.dirty(p); }
+                return ExecArts.list(p);
+            }
             String want = body ? BodyArts.eqv(e) : EQV_COMMON;   // 체술 ↔ 타락 ↔ 공통: 기술 풀이 바뀌면 장착을 처음 상태로
             if (!want.equals(e.str(P + "eqv"))) { e.str(P + "eqv", want); e.str(P + "equip", ""); Jobs.dirty(p); }
             return body ? BodyArts.list(p, e) : SKILLS;   // 기둥 속 사내처럼: 각성 중엔 카드 7장이 통째로 바뀜
@@ -190,6 +194,7 @@ public final class PriestJob implements JobType {
         @Override public String blocked(ServerPlayerEntity p, PlayerData.Entry e, int skill) {
             if (BodyArts.fallen(e)) return null;
             if (KeyArts.keys(e)) return skill == 7 && !Awaken.active(p) ? chantBlocked(e) : null;
+            if (ExecArts.exec(e)) return null;
             if (BodyArts.body(e)) {
                 if (skill == 7 && !BodyArts.fist(p) && !jingak(e)) return "진각 붕권 — 얻는 조건: 보스 처치 2 · 퇴마 1000 (지금 보스 " + (int) e.num(P + "boss") + " · 퇴마 " + (int) e.num(P + "exo") + ")";
                 return skill == 5 && !BodyArts.fist(p) && p.isOnGround() && !Combat.inM1Chain(p) ? chantBlocked(e) : null;
@@ -207,6 +212,7 @@ public final class PriestJob implements JobType {
             Vec3d look = Combat.horizontal(p.getRotationVec(1f));
             if (BodyArts.body(e) || BodyArts.fallen(e)) return BodyArts.use(p, e, skill);
             if (KeyArts.keys(e)) return KeyArts.use(p, e, skill);
+            if (ExecArts.exec(e)) return ExecArts.use(p, e, skill);
             if (skill >= 6) skill += 2;   // 공통 목록 6~9 → 예전 번호 8~11
             switch (skill) {
                 case 0 -> { Motion.play(p, "pr_throw"); hkeys(p, 5, 3, false, 0); Tasks.later(5, () -> throwKeys(p, 3, 0.16, 10)); }
@@ -442,7 +448,8 @@ public final class PriestJob implements JobType {
         if (Combat.now() % 10 != 0) return;
         if (Combat.now() % 20 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {   // 흑건 사수: 싸움 자세면 늘 양손에 흑건
             PlayerData.Entry e = Jobs.entry(p);
-            if (KeyArts.keys(e) && bbc.combat.Awaken.active(p)) { if (!KeyArts.hidden(p)) Motion.play(p, "#scripture:hold"); }   // 흑건 사수 각성: 제7성전
+            if (KeyArts.keys(e) && bbc.combat.Awaken.active(p)) { if (!KeyArts.hidden(p)) Motion.play(p, "#scripture:hold"); }
+            else if (ExecArts.exec(e) && bbc.combat.Awaken.active(p)) Motion.play(p, "#prosth:hold");   // 의체 집행자 각성: 금속 의수   // 흑건 사수 각성: 제7성전
             else if (is(e) && rank(e) >= 3 && Style.of(e) == Style.KEYS && bbc.combat.CombatMode.active(p) && !e.flag(P + "fallen")) Motion.play(p, "#hkeys:hold");
             if (is(e) && !e.flag(P + "faithInit")) {   // 신앙심이 생기기 전에 서약한 사람: 퇴마 실적만큼 채워 줌
                 e.flag(P + "faithInit", true);
@@ -468,7 +475,7 @@ public final class PriestJob implements JobType {
     }
 
     // ═════════ 각성 · 각성기 ═════════
-    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.fallen(e) || BodyArts.body(e) && BodyArts.mud(e) || KeyArts.keys(e); }   // '주먹뿐' 은 컷신 소리만
+    @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return BodyArts.fallen(e) || BodyArts.body(e) && BodyArts.mud(e) || KeyArts.keys(e) || ExecArts.exec(e); }   // '주먹뿐' 은 컷신 소리만
     @Override public double awakenGain(ServerPlayerEntity p) { PlayerData.Entry e = Jobs.entry(p); return BodyArts.body(e) && !BodyArts.fallen(e) && BodyArts.mud(e) ? 0.6 : 1; }   // 진흙 각성은 게이지가 60% 빠르기로
     @Override public String noAwaken(ServerPlayerEntity p) {   // '주먹뿐' 은 마주 설 상대가 있어야
         PlayerData.Entry e = Jobs.entry(p);
@@ -478,6 +485,7 @@ public final class PriestJob implements JobType {
     @Override public void onAwaken(ServerPlayerEntity p, PlayerData.Entry e) {
         if (BodyArts.body(e)) { BodyArts.awaken(p, e); return; }
         if (KeyArts.keys(e)) { KeyArts.awaken(p); return; }
+        if (ExecArts.exec(e)) { ExecArts.awaken(p); return; }
         PriestSounds.voice(p, "awaken");
         Motion.play(p, "pr_awaken");
         ServerWorld w = p.getServerWorld();
@@ -492,6 +500,7 @@ public final class PriestJob implements JobType {
         if (BodyArts.fist(p)) return BodyArts.fistFinal(p);
         if (BodyArts.body(e)) return BodyArts.bodyUlt(p);
         if (KeyArts.keys(e)) return KeyArts.ult(p);
+        if (ExecArts.exec(e)) return ExecArts.ult(p);
         ServerWorld w = p.getServerWorld();
         Motion.play(p, "pr_ult");
         Combat.invuln(p, 16);
