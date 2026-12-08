@@ -50,7 +50,7 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
         long[] cur = PROSTH.get(id);
         switch (a) {
             case "off" -> PROSTH.remove(id);
-            case "hold" -> { if (cur != null && cur[1] == 1 && now - cur[0] < 1200) cur[0] = now; else PROSTH.put(id, new long[]{now, 0}); }
+            case "hold" -> { if (cur == null || cur[1] == 0 || cur[1] == 3 || now - cur[0] > bbc.client.ShotRig.msPerTick() * 30) PROSTH.put(id, new long[]{now, 0}); }   // 칼날·발사 중엔 그대로
             case "blade" -> PROSTH.put(id, new long[]{now, cur != null && cur[1] != 3 ? 1 : 3});
             case "launch" -> PROSTH.put(id, new long[]{now, 2});
             default -> { }
@@ -155,7 +155,7 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
                        float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
         if (player.isInvisible()) return;
         long[] ps = PROSTH.get(player.getId());
-        if (ps != null && System.currentTimeMillis() - ps[0] > (ps[1] == 0 ? 2500 : 6000)) { PROSTH.remove(player.getId()); ps = null; }
+        if (ps != null && System.currentTimeMillis() - ps[0] > (ps[1] == 0 ? bbc.client.ShotRig.holdMs() : bbc.client.ShotRig.msPerTick() * 120)) { PROSTH.remove(player.getId()); ps = null; }
         if (ps != null) {   // 의체 집행자: 오른팔 위에 금속 의수 (큰 판 몇 개 + 텍스처) · 칼날 · 발사 중엔 팔뚝이 없음
             PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
             float[] armBend = bbc.client.BbcClient.bend(player, "rightArm");

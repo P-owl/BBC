@@ -35,6 +35,10 @@ public final class ExecArts {
     private ExecArts() {}
     private static final String P = PriestJob.P;
 
+    /** 각성 연출 앞부분 (주먹을 쥐기 전): 의수를 아직 안 드러냄 */
+    private static final java.util.Map<UUID, Long> HIDE = new java.util.concurrent.ConcurrentHashMap<>();
+    static boolean hidden(ServerPlayerEntity p) { Long t = HIDE.get(p.getUuid()); return t != null && Combat.now() < t; }
+
     public static boolean exec(PlayerData.Entry e) {
         return PriestJob.is(e) && PriestJob.rank(e) >= 3 && PriestJob.Style.of(e) == PriestJob.Style.SEAL && !e.flag(P + "fallen");
     }
@@ -125,24 +129,25 @@ public final class ExecArts {
         }
         Motion.play(p, "pex_combo");
         keys(p, 10, 0);
-        Tasks.later(3, () -> { front(p, 3, 60, 3, X_CUT, null); swish(p, 1.1f); WorldFx.slash(w, p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.2)), look(p), 2.2, 70, false, WHITE); });
-        Tasks.later(11, () -> { Combat.move(p, look(p).multiply(0.35)); front(p, 2.8, 45, 2, X_KICK, null); thud(p, 1.0f); });
-        Tasks.later(16, () -> { front(p, 3, 45, 2, X_PUNCH, null); thud(p, 0.8f); WorldFx.burst(w, p.getEyePos().add(look(p).multiply(1.6)), look(p), 0.8, WHITE, STEEL); });
+        Tasks.later(5, () -> { front(p, 3, 60, 3, X_CUT, null); swish(p, 1.1f); WorldFx.slash(w, p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.2)), look(p), 2.2, 70, false, WHITE); });
+        Tasks.later(13, () -> { Combat.move(p, look(p).multiply(0.35)); front(p, 2.8, 45, 2, X_KICK, null); thud(p, 1.0f); });
+        Tasks.later(18, () -> { front(p, 3, 45, 2, X_PUNCH, null); thud(p, 0.8f); WorldFx.burst(w, p.getEyePos().add(look(p).multiply(1.6)), look(p), 0.8, WHITE, STEEL); });
         return true;
     }
     /** 1:49: 날아든 큰 잔해를 흑건으로 내리그어 가루로 */
     static boolean cleave(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         Motion.play(p, "pex_cleave");
-        keys(p, 12, 0);
-        Tasks.later(5, () -> {
+        keys(p, 16, 0);
+        Tasks.later(9, () -> {
             Vec3d f = look(p), c = p.getPos().add(0, 1.1, 0).add(f.multiply(1.6));
             for (ProjectileEntity pr : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(4), x -> x.getOwner() != p && x.getPos().subtract(p.getPos()).dotProduct(f) > -0.5)) {
                 WorldFx.puff(w, pr.getPos(), 0.6, 10, 0x9A948C); pr.discard();
             }
             front(p, 3.5, 70, 5, X_CLEAVE, null);
-            WorldFx.slash(w, c, f, 3.0, 100, true, WHITE);
-            WorldFx.puff(w, c, 1.4, 22, 0x9A948C);   // 가루
+            WorldFx.slash(w, c, f, 2.8, 55, true, WHITE);   // 오른 위 → 왼 아래 비스듬히 (세로로 세우면 앞에서 판처럼 보였음 — 게임 촬영)
+            rocks(p, c.subtract(0, 1.1, 0), 6, 0.45, 0);    // 잔해가 부서져 흩어짐 (1:49.5)
+            WorldFx.puff(w, c, 0.6, 10, 0x9A948C);
             swish(p, 0.8f);
         });
         return true;
@@ -337,6 +342,8 @@ public final class ExecArts {
         Combat.invuln(p, AWAKE_CUT + 4);
         Combat.afterSkill(p, AWAKE_CUT);
         List<ServerPlayerEntity> vs = List.of(p);
+        HIDE.put(p.getUuid(), Combat.now() + 18);
+        Motion.play(p, "#prosth:off");
         cut(vs, "pex_awaken", p, null);
         Motion.play(p, "pex_awaken");
         Vec3d start = p.getPos(); float yaw = p.getYaw();

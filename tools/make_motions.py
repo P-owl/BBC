@@ -3291,7 +3291,7 @@ anim("prb_kyrie", 40, seq([(0, LIN, PRB_PIN_PRAY), (8, IO, dict(PRB_PIN_PRAY, bo
 # 자세 (1:51~1:52 · 4:13): 몸을 반쯤 틀고 곧게 섬, 오른손 흑건 셋을 가슴 앞에 비스듬히 세워 쥠(날 끝이 위 앞), 왼손은 아래로 편히
 _XB = (-2, 18, 0)
 PEX_STANCE = G(body=_XB, rl=(10, 10, 14), ll=(-12, 10, 16), look=(2, -14), sink=0.04,
-               rightArm=HW("R", _XB, (0.2, -0.55, -0.81), (-0.25, 0.75, -0.6)), leftArm=HW("L", _XB, (-0.15, -0.97, 0.15), (-0.05, -0.95, -0.3), 0.36))
+               rightArm=HW("R", _XB, (0.3, -0.75, -0.59), (0.05, 0.85, -0.52)), leftArm=HW("L", _XB, (-0.15, -0.97, 0.15), (-0.05, -0.95, -0.3), 0.36))   # 손은 오른어깨 앞 (전엔 팔뚝이 얼굴을 가로질러 얼굴을 가린 듯 보였음 — 게임 촬영)
 anim("stance_pex", 60, seq([(0, LIN, PEX_STANCE), (30, IO, dict(body=(-3, 16, 0))), (60, IO, PEX_STANCE)]), loop=True, ret=0)
 
 # 흑건 연격 (2:41~2:45): ① 오른손 흑건을 왼 아래로 대각선 베기 → ② 왼팔을 얼굴 앞에 세워 막음 → ③ 오른발 앞차기 (몸을 뒤로) → ④ 오른 주먹 곧게
@@ -3309,8 +3309,8 @@ PEX_C_KICK = dict(G(body=_C3, rl=STAND_RL, ll=(-10, 8, 10), look=(-14, -4), righ
 _C4 = (-14, 36, 0)
 PEX_C_PUNCH = aimed(G(body=_C4, rl=DEEP_RL, ll=DEEP_LL, look=(10, -30), sink=0.16, z=0.3,
                       rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=HW("L", _C4, (-0.2, -0.6, -0.77), (0.2, 0.8, -0.55), 0.3)), "rightArm", 0.0)
-anim("pex_combo", 26, seq([(0, LIN, PEX_STANCE), (2, IO, PEX_C_WIND), (4, EX, PEX_C_CUT), (6, LIN, PEX_C_CUT), (8, IO, PEX_C_BLOCK), (10, LIN, PEX_C_BLOCK),
-                           (12, EX, PEX_C_KICK), (14, LIN, PEX_C_KICK), (16, EX, PEX_C_PUNCH), (20, LIN, PEX_C_PUNCH), (26, IO, PEX_STANCE)]))
+anim("pex_combo", 28, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_C_WIND), (5, EX, PEX_C_CUT), (8, LIN, PEX_C_CUT), (10, IO, PEX_C_BLOCK), (12, LIN, PEX_C_BLOCK),
+                           (14, EX, PEX_C_KICK), (16, LIN, PEX_C_KICK), (18, EX, PEX_C_PUNCH), (22, LIN, PEX_C_PUNCH), (28, IO, PEX_STANCE)]))
 anim("pex_punch", 14, seq([(0, LIN, PEX_STANCE), (2, IO, dict(PEX_C_PUNCH, body=(-6, -10, 0))), (4, EX, PEX_C_PUNCH), (8, LIN, PEX_C_PUNCH), (14, IO, PEX_STANCE)]))
 _AC = (-10, 0, 0)
 PEX_AIR1 = AIR(body=(-10, -30, 0), look=(8, 24), rightArm=HW("R", (-10, -30, 0), (-0.4, -0.3, -0.87), (-0.65, -0.5, -0.57)), leftArm=HW("L", (-10, -30, 0), (-0.6, 0.3, 0.74), (-0.5, 0.6, 0.6), 0.34))
@@ -3321,7 +3321,7 @@ anim("pex_aircut", 16, seq([(0, LIN, AIR(body=(0, 0, 0))), (3, EX, PEX_AIR1), (6
 _V1 = (6, 34, 0); _V2 = (-22, -30, 0)
 PEX_V_UP = G(body=_V1, rl=FIGHT_RL, ll=FIGHT_LL, look=(-8, -26), sink=0.06, rightArm=HW("R", _V1, (0.45, 0.85, 0.27), (0.1, 0.95, 0.3)), leftArm=HW("L", _V1, (-0.3, -0.4, -0.87), (0.1, 0.4, -0.9), 0.3))
 PEX_V_DOWN = G(body=_V2, rl=DEEP_RL, ll=DEEP_LL, look=(12, 22), sink=0.2, z=0.25, rightArm=HW("R", _V2, (-0.4, -0.5, -0.77), (-0.55, -0.7, -0.45)), leftArm=HW("L", _V2, (-0.5, -0.8, 0.3), (-0.3, -0.85, 0.4), 0.34))
-anim("pex_cleave", 22, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_V_UP), (6, EX, PEX_V_DOWN), (13, LIN, PEX_V_DOWN), (22, IO, PEX_STANCE)]))
+anim("pex_cleave", 26, seq([(0, LIN, PEX_STANCE), (5, IO, PEX_V_UP), (8, LIN, PEX_V_UP), (10, EX, PEX_V_DOWN), (17, LIN, PEX_V_DOWN), (26, IO, PEX_STANCE)]))   # 치켜든 채 잠깐 멈춤 (전엔 2틱이라 게임에서 안 보였음)
 
 # 원호 베기 (1:56~1:58): 낮게 앉아 두 팔에 흑건을 펼쳐 들고 몸째 두 바퀴 — 푸른 흰 원호
 _A0 = (-12, 0, 0)

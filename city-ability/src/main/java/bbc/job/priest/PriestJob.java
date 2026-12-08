@@ -449,7 +449,7 @@ public final class PriestJob implements JobType {
         if (Combat.now() % 20 == 0) for (ServerPlayerEntity p : s.getPlayerManager().getPlayerList()) {   // 흑건 사수: 싸움 자세면 늘 양손에 흑건
             PlayerData.Entry e = Jobs.entry(p);
             if (KeyArts.keys(e) && bbc.combat.Awaken.active(p)) { if (!KeyArts.hidden(p)) Motion.play(p, "#scripture:hold"); }
-            else if (ExecArts.exec(e) && bbc.combat.Awaken.active(p)) Motion.play(p, "#prosth:hold");   // 의체 집행자 각성: 금속 의수   // 흑건 사수 각성: 제7성전
+            else if (ExecArts.exec(e) && bbc.combat.Awaken.active(p)) { if (!ExecArts.hidden(p)) Motion.play(p, "#prosth:hold"); }   // 의체 집행자 각성: 금속 의수   // 흑건 사수 각성: 제7성전
             else if (is(e) && rank(e) >= 3 && Style.of(e) == Style.KEYS && bbc.combat.CombatMode.active(p) && !e.flag(P + "fallen")) Motion.play(p, "#hkeys:hold");
             if (is(e) && !e.flag(P + "faithInit")) {   // 신앙심이 생기기 전에 서약한 사람: 퇴마 실적만큼 채워 줌
                 e.flag(P + "faithInit", true);
