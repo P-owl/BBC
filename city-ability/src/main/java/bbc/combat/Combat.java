@@ -587,7 +587,21 @@ public final class Combat {
         return Result.HIT;
     }
 
+    /** 한 상대에게만 거는 버프 (의체 집행자 '처단 선고' 등): holder 가 target 에게 주는 피해 ×out, target 에게 받는 피해 ×in */
+    private record Duel(java.util.UUID target, long until, float out, float in) {}
+    private static final java.util.Map<java.util.UUID, Duel> DUELS = new java.util.concurrent.ConcurrentHashMap<>();
+    public static void duel(LivingEntity holder, LivingEntity target, int ticks, float out, float in) { DUELS.put(holder.getUuid(), new Duel(target.getUuid(), now + ticks, out, in)); }
+    public static boolean dueling(LivingEntity holder, LivingEntity target) { Duel d = DUELS.get(holder.getUuid()); return d != null && now < d.until && d.target.equals(target.getUuid()); }
+    private static float duelScale(LivingEntity atk, LivingEntity t, float dmg) {
+        Duel d = DUELS.get(atk.getUuid());
+        if (d != null) { if (now >= d.until) DUELS.remove(atk.getUuid()); else if (d.target.equals(t.getUuid())) dmg *= d.out; }
+        Duel v = DUELS.get(t.getUuid());
+        if (v != null && now < v.until && v.target.equals(atk.getUuid())) dmg *= v.in;
+        return dmg;
+    }
+
     private static boolean deal(LivingEntity atk, LivingEntity t, float dmg) {
+        dmg = duelScale(atk, t, dmg);
         DamageSource src = atk instanceof PlayerEntity pl ? atk.getDamageSources().playerAttack(pl) : atk.getDamageSources().mobAttack(atk);
         t.timeUntilRegen = 0;
         OURS.set(true);

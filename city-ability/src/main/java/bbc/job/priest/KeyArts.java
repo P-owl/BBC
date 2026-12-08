@@ -63,7 +63,7 @@ public final class KeyArts {
 
     /** 시엘 목소리로 바꿈 (흑건 사수일 때) — 키레이 쪽 대사는 맞는 것으로, 없으면 null (말 안 함) */
     static String remap(ServerPlayerEntity p, String key) {
-        if (key.startsWith("hk_") || key.startsWith("hp_") || key.startsWith("bchant") || key.startsWith("fist_")) return key;
+        if (key.startsWith("hk_") || key.startsWith("hp_") || key.startsWith("hx_") || key.startsWith("bchant") || key.startsWith("fist_")) return key;
         PlayerData.Entry e = Jobs.entry(p);
         if (ExecArts.exec(e)) return null;   // 의체 집행자: 받은 목소리가 없음 (다른 인물 목소리를 쓰지 않음)
         if (!keys(e)) return key;

@@ -73,6 +73,10 @@ public final class Shots {
         out.add(new Step("awaken", Shots::awaken, 0, range(4, aw - 10, aw > 400 ? 30 : 8), aw));
         for (int c = 0; c < CAMS.length; c++) out.add(new Step("am1_" + CAM_NAMES[c], Shots::m1Chain, c, M1_T, 48));
         skills(out, "a", 12);
+        if (set.equals("seal")) {   // 의체 집행자 '처단 선고' (1060틱 장면): 카메라 넷 대신 한 번만, 20틱마다
+            out.removeIf(st -> st.label().startsWith("a07_"));
+            out.add(new Step("verdict", p -> skill(p, 7), 0, range(4, 1066, 20), 1080));
+        }
         out.add(new Step("ult", p -> { Awaken.press(p); return true; }, 0, range(4, 300, 8), 310));
         return out;
     }

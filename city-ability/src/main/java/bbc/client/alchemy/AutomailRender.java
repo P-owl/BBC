@@ -53,11 +53,15 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
             case "hold" -> { if (cur == null || cur[1] == 0 || cur[1] == 3 || now - cur[0] > bbc.client.ShotRig.msPerTick() * 30) PROSTH.put(id, new long[]{now, 0}); }   // 칼날·발사 중엔 그대로
             case "blade" -> PROSTH.put(id, new long[]{now, cur != null && cur[1] != 3 ? 1 : 3});
             case "launch" -> PROSTH.put(id, new long[]{now, 2});
+            case "saw" -> SAW.put(id, now);
             default -> { }
         }
         return true;
     }
-    public static void clearProsth() { PROSTH.clear(); }
+    public static void clearProsth() { PROSTH.clear(); SAW.clear(); }
+    /** 정강이 톱날 (5:53.5~5:54.5: 정강이 바깥쪽을 따라 톱니 체인) — 신호 뒤 1초 */
+    private static final Map<Integer, Long> SAW = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Identifier SAW_TEX = Identifier.of("bbc", "textures/entity/chainsaw.png");
 
     public static Body body(UUID id) { return BODIES.get(id); }
 
@@ -125,6 +129,7 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     /** 오른팔 아래팔 바깥쪽에서 뻗어 주먹 너머로 길게 */
     static final ModelPart ARM_BLADE = bladePart(-3.6f, 5.6f, 0f, 0.12f, 0f, 13.5f, true);
     /** 왼다리 정강이 바깥쪽에서 아래·앞쪽으로 */
+    static final ModelPart SAW_R = bladePart(-2.3f, 5.6f, 0f, 0.05f, 0f, 6.6f, true), SAW_L = bladePart(2.3f, 5.6f, 0f, -0.05f, 0f, 6.6f, false);
     static final ModelPart LEG_BLADE = bladePart(2.4f, 5.8f, -0.4f, -0.12f, -0.35f, 10f, false);
 
     /** 받침 + 칼몸(점점 가늘어짐) + 날 하이라이트 + 등줄 */
@@ -165,6 +170,15 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
                 if (mode != 2) drawLower(METAL_ARM_LO, m.rightArm, armBend, 4f, STEEL, matrices, vcp, light);
             }
             if (mode == 1 || mode == 3) drawLower(ARM_BLADE, m.rightArm, armBend, 4f, BLADE, matrices, vcp, light);
+        }
+        Long sw = SAW.get(player.getId());
+        if (sw != null) {
+            if (System.currentTimeMillis() - sw > bbc.client.ShotRig.msPerTick() * 20) SAW.remove(player.getId());
+            else {
+                PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
+                drawLower(SAW_R, m.rightLeg, bbc.client.BbcClient.bend(player, "rightLeg"), 6f, SAW_TEX, matrices, vcp, light);
+                drawLower(SAW_L, m.leftLeg, bbc.client.BbcClient.bend(player, "leftLeg"), 6f, SAW_TEX, matrices, vcp, light);
+            }
         }
         Body b = body(player.getUuid());
         if (b == null) return;
