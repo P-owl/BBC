@@ -19,7 +19,7 @@
     "turn": 0,
     "body": {
      "pitch": -8,
-     "yaw": 12,
+     "yaw": -12,
      "roll": 0
     }
    },
@@ -29,7 +29,7 @@
     "turn": 0,
     "head": {
      "pitch": 8,
-     "yaw": -10,
+     "yaw": 10,
      "roll": 0
     }
    },
@@ -61,7 +61,7 @@
     "turn": 0,
     "body": {
      "pitch": -8,
-     "yaw": 12,
+     "yaw": -12,
      "roll": 0
     }
    }

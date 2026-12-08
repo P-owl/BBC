@@ -143,9 +143,9 @@ anim("m1_3", 16, strike(4, 10,  # 왼손 훅: 팔꿈치를 90°로 접고 몸통
     prep=dict(leftArm=(-70, -50, -30, -60), body=(0, -40, 0), head=(0, -40, 0)),
     hit=dict(leftArm=(-90, 46, -8, -70), rightArm=(-34, -20, 10, -115), body=(-8, 22, 0), head=(-6, 22, 0)),
     legs=dict(leftLeg=(-20, 0, 0, 22), rightLeg=(14, 0, 0, 8)), tail=6))
-anim("m1_4", 16, strike(4, 10,  # 오른손 어퍼: 무릎을 깊게 굽혀 낮췄다가 온몸으로 솟구침
-    prep=dict(rightArm=(-5, -10, 6, -115), body=(-16, -24, 0), head=(-6, -24, 0)),
-    hit=dict(rightArm=(-150, -6, 0, -40), leftArm=(-30, 18, -10, -115), body=(8, 18, 0), head=(-18, 18, 0)),
+anim("m1_4", 16, strike(4, 10,  # 오른손 어퍼: 무릎을 굽혀 낮췄다가 다리를 펴며 엉덩이를 돌려 짧게 감아올림 — 팔꿈치는 아래, 주먹은 턱 높이, 몸은 곧게 · 턱 당김
+    prep=dict(rightArm=(-5, -10, 6, -115), body=(-12, -24, 0), head=(-2, -24, 0)),
+    hit=dict(rightArm=(-62, -4, 0, -100), leftArm=(-40, 18, -10, -118), body=(-2, 20, 0), head=(6, 18, 0)),
     prep_legs=dict(rightLeg=(12, 0, 0, 30), leftLeg=(-24, 0, 0, 32)),
     legs=dict(rightLeg=(6, 0, 0, 8), leftLeg=(-14, 0, 0, 6)), tail=6))
 anim("m1_5", 23, strike(5, 17,  # 넉백: 크게 젖혔다가 한 발 깊게 내딛는 오른손 정권 (선딜 5, 오래 멈춤)
@@ -155,7 +155,7 @@ anim("m1_5", 23, strike(5, 17,  # 넉백: 크게 젖혔다가 한 발 깊게 내
     legs=dict(rightLeg=(30, 0, 0, 10), leftLeg=(-44, 0, 0, 40)), hold=6, tail=6))
 anim("launch", 12, strike(4, 12,  # 올려치기 (뜨기·업 플링·래더): 무릎을 깊게 굽혔다가 온몸을 펴며 팔을 하늘로
     prep=dict(rightArm=(5, -10, 8, -110), leftArm=(-60, 20, -10, -90), body=(-18, -22, 0), head=(-4, -22, 0)),
-    hit=dict(rightArm=(-175, -4, 0, -6), leftArm=(-10, 16, -24, -60), body=(12, 14, 0), head=(-26, 14, 0)),
+    hit=dict(rightArm=(-175, -4, 0, -6), leftArm=(-10, 16, -24, -60), body=(4, 14, 0), head=(-14, 14, 0)),
     prep_legs=dict(rightLeg=(14, 0, 0, 34), leftLeg=(-24, 0, 0, 34)),
     legs=dict(rightLeg=(10, 0, 0, 4), leftLeg=(-20, 0, 0, 10)), hold=4))
 
@@ -605,13 +605,13 @@ anim("al_5", 17, al(6, 17, [
     (2, OQ, dict(**CLAP, **COIL)),
     (3, LIN, CLAP),
     (5, IO, PLANT1),
-    (6, EX, dict(rightArm=(-172, -14, 12, -10), leftArm=(-30, 20, -40, -40), body=(12, 18, 0), head=(-24, 16, 0),
+    (6, EX, dict(rightArm=(-172, -14, 12, -10), leftArm=(-30, 20, -40, -40), body=(4, 18, 0), head=(-12, 16, 0),
                  rightLeg=(16, 0, 18, 6), leftLeg=(-28, 0, -18, 16), bodyPos=(0, 0, 0))),
 ], hold=6))
 # 띄우기: 땅을 짚었다가 올려치기 (5타의 빠른 판)
 anim("al_rise", 12, al(4, 12, [
     (3, IQ, PLANT1),
-    (4, EX, dict(rightArm=(-174, -10, 8, -8), leftArm=(-24, 18, -30, -50), body=(12, 16, 0), head=(-24, 16, 0),
+    (4, EX, dict(rightArm=(-174, -10, 8, -8), leftArm=(-24, 18, -30, -50), body=(4, 16, 0), head=(-12, 16, 0),
                  rightLeg=(14, 0, 18, 6), leftLeg=(-26, 0, -18, 16), bodyPos=(0, 0, 0))),
 ], hold=4))
 # 다운 슬램: 공중에서 손뼉 → 오른손에 칼을 연성(칼날이 솟음) → 몸 전체를 뒤로 젖혀 칼을 머리 위로 크게 들었다가
@@ -870,7 +870,9 @@ def HT(sh, u, hand, z=None):
     import numpy as _np
     u = _np.array(u, float); u /= _np.linalg.norm(u)
     elbow = _np.array(sh) + 0.25 * u
-    return DF(tuple(u), tuple(_np.array(hand) - elbow), z=z)
+    d = DF(tuple(u), tuple(_np.array(hand) - elbow), z=z)
+    d._sh, d._u, d._hand = tuple(sh), tuple(u), tuple(hand)   # aimed() 가 다시 겨눌 때 씀
+    return d
 
 
 def HR(u, hand, z=None): return HT(SH_R, u, hand, z)
@@ -929,6 +931,63 @@ def G(body=(0, 0, 0), rl=(0, 0, 0), ll=(0, 0, 0), look=(0, 0), sink=0.0, z=0.0, 
     out = dict(body=body, head=(bp + look[0], body[1] + look[1], 0), rightLeg=r, leftLeg=l, bodyPos=(0, round(-low, 3), z))
     out.update(arms)
     return out
+
+
+def _Wb(body):
+    """몸 회전 (렌더러·playerAnimator 와 같음: Rz·Ry·Rx). 몸 기준 블록 좌표 → 세계 (x 오른쪽, -z 앞)"""
+    import numpy as _np, math as _m
+    p, y, r = (_m.radians(a) for a in body)
+    X = _np.array([[1, 0, 0], [0, _m.cos(p), -_m.sin(p)], [0, _m.sin(p), _m.cos(p)]])
+    Y = _np.array([[_m.cos(y), 0, _m.sin(y)], [0, 1, 0], [-_m.sin(y), 0, _m.cos(y)]])
+    Z = _np.array([[_m.cos(r), -_m.sin(r), 0], [_m.sin(r), _m.cos(r), 0], [0, 0, 1]])
+    return Z @ Y @ X
+
+
+def _tip(pose, arm):
+    """손 끝 세계 좌표 — 렌더러(index.html worldVerts)와 똑같은 계산 (팔 상자 바닥 가운데)"""
+    import numpy as _np
+    d = pose[arm]
+    t = S.arm(d.u, d.v, d.bend, d.z) if isinstance(d, D) else d
+    R = _Wb(t[:3]); B = _Wb((t[3] if len(t) > 3 else 0, 0, 0))
+    sx = -1 if arm == "rightArm" else 1
+    mid = _np.array([sx, 4.0, 0]); v = B @ (_np.array([sx, 10.0, 0]) - mid) + mid
+    v = R @ v + _np.array([-5.0 if arm == "rightArm" else 5.0, 2.0, (t[5] if len(t) > 5 and t[5] is not None else 0)])
+    w = _np.array([-v[0] / 16, -v[1] / 16 + 1.501, v[2] / 16])
+    bp = pose.get("bodyPos", (0, 0, 0))
+    return _Wb(pose["body"]) @ (w - [0, 0.7, 0]) + [0, 0.7, 0] + _np.array([bp[0], bp[1], -bp[2]])
+
+
+def aimed(pose, arm="rightArm", xc=0.0, y=None):
+    """주먹이 상대(정면 중심선 xc)를 향하게 팔을 세로축으로 돌려 겨눔 — 팔 모양(굽힘·뻗은 길이)은 그대로.
+    게임 촬영·위에서 본 렌더로 찾은 문제: 몸을 40° 비틀면서 팔을 '몸 기준 앞'으로 뻗으면 주먹이 상대 옆 40° 허공으로 나감.
+    권투에서 몸통 회전은 주먹에 체중을 '싣는' 것이지 주먹 방향을 바꾸는 게 아님 → 친 순간 주먹은 상대 중심에.
+    y 를 주면 손 높이도 맞춤 (아래팔을 위아래로). 렌더러와 같은 계산(_tip)으로 재며 맞춤"""
+    import numpy as _np, math as _m
+    d = pose[arm]
+    if not isinstance(d, D) or not hasattr(d, "_hand"): return pose
+    W = _Wb(pose["body"])
+    sh = _np.array(d._sh); u0 = _np.array(d._u); e0 = sh + 0.25 * u0
+    f0 = _np.array(d._hand) - e0; f0 = f0 / _np.linalg.norm(f0)
+    def build(phi, el):
+        c, s = _m.cos(phi), _m.sin(phi)
+        Ry = _np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])      # 앞(-z)을 오른쪽(+x)으로 phi
+        nu = W.T @ (Ry @ (W @ u0)); wf = Ry @ (W @ f0)
+        if el:   # 아래팔을 세계 기준 위아래로 el 만큼
+            h = _m.hypot(wf[0], wf[2]); a = _m.atan2(wf[1], h) + el; a = max(-1.5, min(1.5, a))
+            wf = _np.array([wf[0] / h * _m.cos(a), _m.sin(a), wf[2] / h * _m.cos(a)])
+        nf = W.T @ wf
+        return dict(pose, **{arm: HT(tuple(sh), tuple(nu), tuple(sh + 0.25 * nu + 0.375 * nf), d.z)})
+    yt = _tip(pose, arm)[1] if y is None else y          # 높이는 그대로 (또는 y)
+    def cost(ph, e):
+        t = _tip(build(ph, e), arm); return (t[0] - xc) ** 2 + (t[1] - yt) ** 2
+    # S.arm 이 0.1° 로 반올림하고 팔꿈치 면을 다시 고르므로 매끈하지 않음 → 격자로 찾고 좁혀감
+    R = _m.radians
+    best = min(((cost(R(ph), R(e)), ph, e) for ph in range(-90, 91, 6) for e in range(-60, 61, 6)))
+    for st in (2, 0.5):
+        _, p0, e0_ = best
+        best = min([best] + [(cost(R(p0 + i * st), R(e0_ + j * st)), p0 + i * st, e0_ + j * st) for i in range(-3, 4) for j in range(-3, 4)])
+    phi, el = R(best[1]), R(best[2])
+    return build(phi, el)
 
 
 def AIR(body=(0, 0, 0), rl=(-34, 22, 56), ll=(14, 20, 34), look=(0, 0), **arms):
@@ -1415,7 +1474,7 @@ L_FACE = HL((-0.18, -0.62, -0.77), (-0.12, 1.55, -0.52))     # 왼주먹 얼굴 
 R_PUNCH = HR((0.05, -0.05, -1), (0.08, 1.38, -0.62))          # 곧게 뻗은 주먹
 L_PUNCH = HL((-0.05, -0.05, -1), (-0.08, 1.38, -0.62))
 R_HOOK = HR((0.8, 0.05, -0.6), (-0.05, 1.45, -0.52))          # 팔꿈치를 옆으로 든 훅 (주먹이 가운데로)
-L_UPPER = HL((-0.3, -0.6, -0.74), (-0.15, 1.75, -0.45))       # 올려치기
+L_UPPER = HL((-0.2, -0.45, -0.87), (-0.05, 1.62, -0.48))       # 올려치기: 팔꿈치는 아래, 주먹만 턱 높이로 짧게
 R_SWING_IN = HR((-0.5, -0.1, -0.85), (-0.45, 1.4, -0.35))     # 손등 치기 전: 오른팔을 왼어깨 앞까지 감음
 R_SWING_OUT = HR((0.85, 0.1, -0.5), (0.85, 1.42, -0.3))       # 손등 치기: 팔을 오른쪽 바깥으로 쭉
 R_FLEX = HR((0.8, -0.35, 0.2), (0.45, 1.12, -0.28))           # 힘을 준 주먹 (엉덩이 앞)
@@ -1477,7 +1536,7 @@ def pstrike(end, frames, hold_to=None, settle=None):
 # ── 평타 (판정 4, 막타 6) ──
 anim("ph_1", 10, pstrike(10, [   # 왼 잽
     (2, IO, G(body=(0, -24, 0), rl=PH_RL, ll=PH_LL, look=(10, 6), sink=0.04, rightArm=R_CHIN, leftArm=HL((-0.5, -0.5, -0.7), (-0.15, 1.45, -0.38)))),
-    (4, EX, G(body=(-8, -38, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 14), sink=0.08, z=0.15, rightArm=R_CHIN, leftArm=L_PUNCH)),
+    (4, EX, aimed(G(body=(-10, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 14), sink=0.1, z=0.15, rightArm=R_CHIN, leftArm=L_PUNCH), "leftArm", 0.05)),
 ], hold_to=6, settle=(8, IO, G(body=(-5, -32, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 12), sink=0.07, z=0.1, rightArm=R_CHIN, leftArm=L_PUNCH))))
 anim("ph_2", 10, pstrike(10, [   # 오른 훅: 몸을 오른쪽으로 감았다가 크게 돌려 (혈관이 따라 휘어짐)
     (2, IO, G(body=(0, -46, 0), rl=PH_RL, ll=PH_LL, look=(8, 10), sink=0.06, rightArm=R_CHAMBER, leftArm=L_FACE)),
@@ -1485,12 +1544,12 @@ anim("ph_2", 10, pstrike(10, [   # 오른 훅: 몸을 오른쪽으로 감았다�
 ], hold_to=6, settle=(8, IO, G(body=(-8, 26, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, -8), sink=0.1, z=0.14, rightArm=R_HOOK, leftArm=L_FACE))))
 anim("ph_3", 10, pstrike(10, [   # 왼 올려치기: 무릎을 굽혀 낮췄다가 몸을 펴며
     (2, IO, G(body=(-16, 20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(14, -4), sink=0.16, rightArm=R_CHIN, leftArm=L_CHAMBER)),
-    (4, EX, G(body=(10, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(-12, 10), sink=0.02, z=0.12, rightArm=R_CHIN, leftArm=L_UPPER)),
-], hold_to=6, settle=(8, IO, G(body=(6, -24, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(-6, 8), sink=0.04, z=0.1, rightArm=R_CHIN, leftArm=L_UPPER))))
+    (4, EX, aimed(G(body=(-4, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, 18), sink=0.04, z=0.12, rightArm=R_CHIN, leftArm=L_UPPER), "leftArm", 0.05, 1.62)),   # 어퍼: 몸을 젖히지 않고 턱을 당김
+], hold_to=6, settle=(8, IO, aimed(G(body=(-2, -24, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(4, 14), sink=0.05, z=0.1, rightArm=R_CHIN, leftArm=L_UPPER), "leftArm", 0.05, 1.6))))
 anim("ph_4", 10, pstrike(10, [   # 오른 손등 후려치기: 오른팔을 왼어깨 앞까지 감고 몸을 왼쪽으로 돌렸다가 반대로 크게 휘둘러
     (2, IO, G(body=(0, 46, 0), rl=PH_RL, ll=PH_LL, look=(6, -14), sink=0.06, rightArm=R_SWING_IN, leftArm=L_CHAMBER)),
-    (4, EX, G(body=(-10, -50, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(10, 18), sink=0.1, z=0.18, rightArm=R_SWING_OUT, leftArm=L_FACE)),
-], hold_to=6, settle=(8, IO, G(body=(-6, -40, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, 14), sink=0.08, z=0.12, rightArm=R_SWING_OUT, leftArm=L_FACE))))
+    (4, EX, aimed(G(body=(-10, -26, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(10, 12), sink=0.1, z=0.18, rightArm=R_SWING_OUT, leftArm=L_FACE), "rightArm", 0.12)),   # 손등이 상대 얼굴에 닿는 순간 (전엔 몸을 50° 돌려 팔이 옆 허공으로) → 뒤 키에서 더 휘돌아감
+], hold_to=6, settle=(8, IO, aimed(G(body=(-6, -34, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, 14), sink=0.08, z=0.12, rightArm=R_SWING_OUT, leftArm=L_FACE), "rightArm", 0.5))))
 PH_SWEEP_CH = dict(G(body=(-14, 34, 0), rl=(0, 0, 0), ll=(-10, 12, 36), look=(18, -10), sink=0.14, rightArm=R_CHIN, leftArm=L_BACK_LO), rightLeg=(-40, 0, 30, 70))
 PH_SWEEP = dict(G(body=(-18, -46, 0), rl=(0, 0, 0), ll=(-14, 14, 50), look=(22, 20), sink=0.22, rightArm=R_CHAMBER, leftArm=L_BACK_LO), rightLeg=(-62, 0, 40, 4))
 anim("ph_5", 17, pstrike(17, [   # 막타: 무릎을 굽혀 낮추며 오른다리를 감았다가 몸을 크게 돌려 낮게 쓸어 참 (다운)
@@ -1499,7 +1558,7 @@ anim("ph_5", 17, pstrike(17, [   # 막타: 무릎을 굽혀 낮추며 오른다�
 ], hold_to=10, settle=(13, IO, dict(G(body=(-12, -38, 0), rl=(0, 0, 0), ll=(-12, 14, 44), look=(18, 16), sink=0.18, rightArm=R_CHAMBER, leftArm=L_FACE), rightLeg=(-40, 0, 30, 20)))))
 anim("ph_rise", 11, pstrike(11, [   # 띄우기: 깊게 웅크렸다가 몸을 펴며 오른주먹을 하늘로
     (2, IO, G(body=(-22, -20, 0), rl=WIDE_RL, ll=WIDE_LL, look=(20, 6), sink=0.22, rightArm=R_CHAMBER, leftArm=L_FACE)),
-    (4, EX, _hop(G(body=(14, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-30, -6), rightArm=HR((0.15, 0.96, -0.2), (0.18, 2.2, -0.26)), leftArm=L_CHAMBER), 0.2)),
+    (4, EX, _hop(G(body=(5, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-16, -6), rightArm=HR((0.15, 0.96, -0.2), (0.18, 2.2, -0.26)), leftArm=L_CHAMBER), 0.2)),
 ], hold_to=7))
 PH_AIR0 = solved(AIR(body=(0, -14, 0), rightArm=R_CHIN, leftArm=L_FACE))
 
@@ -1512,7 +1571,7 @@ def pma(t_hit, end, frames, hold=2):
     return seq(fr)
 
 
-anim("ph_a1", 10, pma(4, 10, [(2, IO, AIR(body=(0, -26, 0), rightArm=R_CHIN, leftArm=L_CHAMBER)), (4, EX, AIR(body=(-8, -36, 0), look=(6, 12), rightArm=R_CHIN, leftArm=L_PUNCH))]))
+anim("ph_a1", 10, pma(4, 10, [(2, IO, AIR(body=(0, -26, 0), rightArm=R_CHIN, leftArm=L_CHAMBER)), (4, EX, aimed(AIR(body=(-8, -30, 0), look=(6, 12), rightArm=R_CHIN, leftArm=L_PUNCH), "leftArm", 0.05))]))
 anim("ph_a2", 10, pma(4, 10, [(2, IO, AIR(body=(0, -40, 0), rightArm=R_CHAMBER, leftArm=L_FACE)), (4, EX, AIR(body=(-10, 30, 0), look=(8, -10), rightArm=R_HOOK, leftArm=L_CHAMBER))]))
 anim("ph_a3", 10, pma(4, 10, [(2, IO, AIR(body=(18, 0, 0), look=(-8, 0), rightArm=R_SPREAD_UP, leftArm=L_SPREAD_UP)),
                               (4, EX, AIR(body=(-26, 0, 0), rl=(10, 20, 40), ll=(20, 20, 30), look=(16, 0), rightArm=HR((0.12, -0.25, -0.96), (0.08, 0.95, -0.6)), leftArm=HL((-0.12, -0.25, -0.96), (-0.08, 0.95, -0.6))))]))
@@ -1553,7 +1612,7 @@ anim("ph_counter_hit", 22, seq([(0, LIN, PH_COUNTER),
 # ③ 끓는 피탄 (참고: '용암탄 같은 혈액' 77.5~80초): 오른팔을 왼어깨 쪽으로 감았다가 앞으로 뿌려 끓는 피 세 덩이 (6)
 anim("ph_bullet", 18, pstrike(18, [
     (3, IO, G(body=(0, 40, 0), rl=PH_RL, ll=PH_LL, look=(8, -12), sink=0.05, rightArm=R_SWING_IN, leftArm=L_FACE)),
-    (6, EX, G(body=(-12, -34, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 14), sink=0.1, z=0.18, rightArm=HR((0.28, 0.05, -0.96), (0.4, 1.43, -0.85)), leftArm=L_CHAMBER)),   # 팔을 끝까지 뿌려 뻗음 (게임 촬영: 가슴 앞에서 멈춰 보였음)
+    (6, EX, aimed(G(body=(-12, -20, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 10), sink=0.1, z=0.18, rightArm=HR((0.28, 0.05, -0.96), (0.4, 1.43, -0.85)), leftArm=L_CHAMBER), "rightArm", 0.1)),   # 뿌린 손이 상대 쪽으로 (전엔 몸을 돌린 만큼 오른쪽 50° 허공으로 나갔음)   # 팔을 끝까지 뿌려 뻗음 (게임 촬영: 가슴 앞에서 멈춰 보였음)
 ], hold_to=10))
 # ④ 눈 깜짝할 사이의 일격 (참고 1:40~1:44): 주먹을 낮게 쥐고 버텨 선 채 노려봄(3~9, 컷인) → 몸을 눕혀 낮게 쏘아 나감(11) → 오른손 찌르기(14)
 PH_GLARE = G(body=(4, -12, 0), rl=PH_RL, ll=PH_LL, look=(-4, 6), sink=0.06, rightArm=R_FLEX, leftArm=L_FLEX)
@@ -1638,8 +1697,9 @@ for k, t in enumerate((5, 11, 17)):
     right = k % 2 == 0
     _bar.append((t - 2, IO, G(body=(0, 38 if right else -38, 0), rl=PH_RL, ll=PH_LL, look=(8, -10 if right else 10), sink=0.05,
                              rightArm=R_SWING_IN if right else R_CHIN, leftArm=L_FACE if right else L_SWING_IN)))
-    _bar.append((t, EX, G(body=(-8, -26 if right else 26, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 10 if right else -10), sink=0.08, z=0.1,
-                         rightArm=HR((0.4, 0.0, -0.92), (0.55, 1.4, -0.55)) if right else R_CHAMBER, leftArm=L_CHAMBER if right else HL((-0.4, 0.0, -0.92), (-0.55, 1.4, -0.55)))))
+    _bar.append((t, EX, aimed(G(body=(-8, -18 if right else 18, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 10 if right else -10), sink=0.08, z=0.1,
+                         rightArm=HR((0.4, 0.0, -0.92), (0.55, 1.4, -0.55)) if right else R_CHAMBER, leftArm=L_CHAMBER if right else HL((-0.4, 0.0, -0.92), (-0.55, 1.4, -0.55))),
+                         "rightArm" if right else "leftArm", 0.18 if right else -0.18)))   # 뿌린 손이 상대 쪽으로 (전엔 옆 60° 허공)
 _bar.append((24, IO, PH_STANCE))
 anim("ph_barrage", 24, seq(_bar))
 # 손바닥 폭발 (평타 중 열사 방벽·전신 비등): 두 손을 허리로 당겼다가(2) 앞으로 밀어 터뜨림(4)
@@ -1795,7 +1855,7 @@ def wstrike(end, frames, hold_to=None, settle=None):
 # ── 평타 (판정 4, 막타 6): 무겁게 한 방씩 — 왼 잽 → 머리 위 오른팔을 대각선으로 내리찍음 → 왼 올려치기 → 몸을 돌려 오른 손등 → 바람을 실은 두 손바닥 밀치기 ──
 anim("pw_1", 10, wstrike(10, [
     (2, IO, G(body=(0, -20, 0), rl=PW_RL, ll=PW_LL, look=(6, 6), sink=0.04, rightArm=R_CROWN, leftArm=HL((-0.5, -0.5, -0.7), (-0.15, 1.45, -0.38)))),
-    (4, EX, G(body=(-8, -34, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 12), sink=0.08, z=0.15, rightArm=R_CROWN, leftArm=L_PUNCH)),
+    (4, EX, aimed(G(body=(-10, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 12), sink=0.1, z=0.15, rightArm=R_CROWN, leftArm=L_PUNCH), "leftArm", 0.05)),
 ], hold_to=6, settle=(8, IO, G(body=(-5, -28, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 10), sink=0.07, z=0.1, rightArm=R_CROWN, leftArm=L_PUNCH))))
 anim("pw_2", 10, wstrike(10, [   # 머리 위 오른팔을 그대로 대각선 아래로 내리찍음
     (2, IO, G(body=(6, -30, 0), rl=PW_RL, ll=PW_LL, look=(-4, 10), sink=0.04, rightArm=R_UP_HIGH, leftArm=L_BELLY)),
@@ -1803,12 +1863,12 @@ anim("pw_2", 10, wstrike(10, [   # 머리 위 오른팔을 그대로 대각선 �
 ], hold_to=6, settle=(8, IO, G(body=(-14, 24, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, -8), sink=0.1, z=0.14, rightArm=R_DOWN_X, leftArm=L_BACK_LO))))
 anim("pw_3", 10, wstrike(10, [
     (2, IO, G(body=(-16, 20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(14, -4), sink=0.16, rightArm=R_CHIN, leftArm=L_CHAMBER)),
-    (4, EX, G(body=(10, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(-12, 10), sink=0.02, z=0.12, rightArm=R_CHIN, leftArm=L_UPPER)),
-], hold_to=6, settle=(8, IO, G(body=(6, -24, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(-6, 8), sink=0.04, z=0.1, rightArm=R_CHIN, leftArm=L_UPPER))))
+    (4, EX, aimed(G(body=(-4, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, 18), sink=0.04, z=0.12, rightArm=R_CHIN, leftArm=L_UPPER), "leftArm", 0.05, 1.62)),   # 어퍼: 몸을 젖히지 않고 턱을 당김
+], hold_to=6, settle=(8, IO, aimed(G(body=(-2, -24, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(4, 14), sink=0.05, z=0.1, rightArm=R_CHIN, leftArm=L_UPPER), "leftArm", 0.05, 1.6))))
 anim("pw_4", 10, wstrike(10, [
     (2, IO, G(body=(0, 46, 0), rl=PW_RL, ll=PW_LL, look=(6, -14), sink=0.06, rightArm=R_SWING_IN, leftArm=L_CHAMBER)),
-    (4, EX, G(body=(-10, -52, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(10, 18), sink=0.1, z=0.18, rightArm=R_SWING_OUT, leftArm=L_BELLY)),
-], hold_to=6, settle=(8, IO, G(body=(-6, -42, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, 14), sink=0.08, z=0.12, rightArm=R_SWING_OUT, leftArm=L_BELLY))))
+    (4, EX, aimed(G(body=(-10, -26, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(10, 12), sink=0.1, z=0.18, rightArm=R_SWING_OUT, leftArm=L_BELLY), "rightArm", 0.12)),   # 손등이 상대 얼굴에 닿는 순간 (전엔 몸을 50° 돌려 팔이 옆 허공으로) → 뒤 키에서 더 휘돌아감
+], hold_to=6, settle=(8, IO, aimed(G(body=(-6, -34, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, 14), sink=0.08, z=0.12, rightArm=R_SWING_OUT, leftArm=L_BELLY), "rightArm", 0.5))))
 PW_PALMS = G(body=(-16, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 0), sink=0.14, z=0.25, rightArm=R_PALM, leftArm=L_PALM)
 anim("pw_5", 17, wstrike(17, [   # 막타: 허리로 두 손을 당겼다가 바람을 실어 두 손바닥으로 밀쳐 날림
     (3, IO, G(body=(4, 0, 0), rl=PW_RL, ll=PW_LL, look=(-4, 0), sink=0.1, rightArm=R_CHAMBER, leftArm=L_CHAMBER)),
@@ -1829,7 +1889,7 @@ def wma(t_hit, end, frames, hold=2):
     return seq(fr)
 
 
-anim("pw_a1", 10, wma(4, 10, [(2, IO, AIR(body=(0, -26, 0), rightArm=R_CROWN, leftArm=L_CHAMBER)), (4, EX, AIR(body=(-8, -36, 0), look=(6, 12), rightArm=R_CROWN, leftArm=L_PUNCH))]))
+anim("pw_a1", 10, wma(4, 10, [(2, IO, AIR(body=(0, -26, 0), rightArm=R_CROWN, leftArm=L_CHAMBER)), (4, EX, aimed(AIR(body=(-8, -30, 0), look=(6, 12), rightArm=R_CROWN, leftArm=L_PUNCH), "leftArm", 0.05))]))
 anim("pw_a2", 10, wma(4, 10, [(2, IO, AIR(body=(6, -30, 0), rightArm=R_UP_HIGH, leftArm=L_BELLY)), (4, EX, AIR(body=(-20, 30, 0), look=(10, -10), rightArm=R_DOWN_X, leftArm=L_BACK_LO))]))
 anim("pw_a3", 10, wma(4, 10, [(2, IO, AIR(body=(18, 0, 0), look=(-8, 0), rightArm=R_SPREAD_UP, leftArm=L_SPREAD_UP)),
                               (4, EX, AIR(body=(-26, 0, 0), rl=(10, 20, 40), ll=(20, 20, 30), look=(16, 0), rightArm=HR((0.12, -0.25, -0.96), (0.08, 0.95, -0.6)), leftArm=HL((-0.12, -0.25, -0.96), (-0.08, 0.95, -0.6))))]))
@@ -2070,7 +2130,7 @@ anim("pl_5", 17, lstrike(17, [(3, IO, G(body=(6, 0, 0), rl=PL_RL, ll=PL_LL, look
                          hold_to=10, settle=(13, IO, dict(PL_XOUT, body=(-10, 0, 0)))))
 anim("pl_rise", 11, lstrike(11, [   # 띄우기: 낮게 웅크렸다 몸을 펴며 칼날을 아래에서 하늘로 올려 벰
     (2, IO, G(body=(-26, -14, 0), rl=WIDE_RL, ll=WIDE_LL, look=(20, 6), sink=0.24, rightArm=R_LOW_SWEEP, leftArm=L_HIP)),
-    (4, EX, _hop(G(body=(14, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-30, -6), rightArm=R_SKY, leftArm=L_BACK_LO), 0.2))], hold_to=7))
+    (4, EX, _hop(G(body=(5, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-16, -6), rightArm=R_SKY, leftArm=L_BACK_LO), 0.2))], hold_to=7))
 PL_AIR0 = solved(AIR(body=(0, -10, 0), rightArm=R_BLADE, leftArm=L_HIP))
 
 
@@ -2649,7 +2709,7 @@ anim("pr_5", 15, prstrike(15, [
               rightArm=HR((-0.35, -0.35, -0.86), (-0.6, 0.8, -0.6)), leftArm=HL((0.35, -0.35, -0.86), (0.6, 0.8, -0.6))))))
 anim("pr_rise", 11, prstrike(11, [   # 띄우기: 깊게 웅크렸다 흑건을 위로 걷어 올리며 솟구침
     (2, IO, G(body=(-26, -24, 0), rl=WIDE_RL, ll=WIDE_LL, look=(16, 8), sink=0.24, rightArm=HR((0.4, -0.8, 0.45), (0.45, 0.7, 0.1)), leftArm=PR_L_BEAD)),
-    (4, EX, _hop(G(body=(14, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-30, -6), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.2, -0.2)), leftArm=L_BACK_LO), 0.22)),
+    (4, EX, _hop(G(body=(5, 16, 0), rl=(6, 6, 2), ll=(-24, 6, 8), look=(-16, -6), rightArm=HR((0.1, 0.98, -0.15), (0.12, 2.2, -0.2)), leftArm=L_BACK_LO), 0.22)),
 ], hold_to=7))
 PR_AIR0 = solved(AIR(body=(0, -10, 0), rightArm=PR_R_BACK, leftArm=PR_L_BEAD))
 def prma(t_hit, end, frames, hold=2):
@@ -2744,7 +2804,7 @@ PRF_L_OPEN = HL((-0.68, -0.72, -0.05), (-0.86, 1.16, -0.26))
 PRF_STANCE = solved(G(body=(4, 8, 0), rl=(4, 4, 4), ll=(-16, 14, 14), look=(-4, -6), rightArm=PRF_R_OPEN, leftArm=PRF_L_OPEN))
 anim("stance_prf", 60, seq([(0, LIN, PRF_STANCE), (30, IO, dict(body=(5, 8, 0))), (60, IO, PRF_STANCE)]), loop=True, ret=0)
 anim("stance_prf_arms", 40, seq([(0, LIN, dict(body=(4, 8, 0), head=(-4, -6, 0), rightArm=PRF_R_OPEN, leftArm=PRF_L_OPEN)), (40, IO, dict(body=(4, 8, 0)))]), loop=True, ret=0)
-PRB_GUARD = G(body=(-10, 20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -16), sink=0.1, rightArm=HR((0.2, -0.55, -0.8), (0.0, 1.55, -0.45)), leftArm=HL((-0.1, -0.35, -0.93), (-0.08, 1.5, -0.6)))
+PRB_GUARD = G(body=(-10, -20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, 16), sink=0.1, rightArm=HR((0.2, -0.55, -0.8), (0.0, 1.55, -0.45)), leftArm=HL((-0.1, -0.35, -0.93), (-0.08, 1.5, -0.6)))
 guard_loop("guard_prb", PRB_GUARD, dict(body=(-11, 20, 0)))
 
 def prbstrike(end, frames, hold_to=None, settle=None, base=None, ready=None, tail=0):
@@ -2760,35 +2820,35 @@ def prbstrike(end, frames, hold_to=None, settle=None, base=None, ready=None, tai
     return seq(fr)
 
 # 체술 평타 사이 태세: 낮게 반쯤 앉아 왼손바닥을 앞에 세우고 오른주먹은 허리 (팔극 기본 손)
-PRB_READY = G(body=(-8, 22, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -16), sink=0.1, rightArm=PRB_R_FIST, leftArm=HL((-0.25, -0.55, -0.8), (-0.2, 1.22, -0.5)))
+PRB_READY = G(body=(-8, -22, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, 16), sink=0.1, rightArm=PRB_R_FIST, leftArm=HL((-0.25, -0.55, -0.8), (-0.2, 1.22, -0.5)))
 
 PRB_R_PALM = HR((0.06, -0.08, -1), (0.1, 1.32, -0.66))
 PRB_L_PALM = HL((-0.06, -0.08, -1), (-0.1, 1.32, -0.66))
 # 1 앞손 장타 (짧게 찔러 넣음) · 2 뒷손 훅 장타 (어깨를 크게 돌려 옆으로 쓸어침 — 영상의 팔 잔상) · 3 낮게 앉으며 몸통 장타 ·
 # 4 팔꿈치 올려치기 · 5 발을 구르며 두 손바닥 (쌍장, 날려보냄)
 anim("prb_1", 15, prbstrike(9, [
-    (2, IO, G(body=(-8, 36, 0), rl=(20, 16, 34), ll=(-26, 16, 40), sink=0.08, rightArm=PRB_R_FIST, leftArm=HL((-0.4, -0.6, -0.3), (-0.3, 1.2, -0.2)))),
-    (3, EX, G(body=(-14, 18, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, -14), sink=0.12, z=0.22, rightArm=PRB_R_FIST, leftArm=PRB_L_PALM)),
+    (2, IO, G(body=(-8, 16, 0), rl=(20, 16, 34), ll=(-26, 16, 40), look=(4, -12), sink=0.08, rightArm=PRB_R_FIST, leftArm=HL((-0.4, -0.6, -0.3), (-0.3, 1.2, -0.2)))),
+    (3, EX, aimed(G(body=(-12, -22, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, 18), sink=0.14, z=0.22, rightArm=PRB_R_FIST, leftArm=PRB_L_PALM), "leftArm", 0.04)),
 ], hold_to=5, ready=PRB_READY, tail=6))
 anim("prb_2", 17, prbstrike(11, [
-    (2, IO, G(body=(-6, 52, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(0, -30), sink=0.1, rightArm=HR((0.85, -0.15, 0.4), (0.8, 1.25, 0.3)), leftArm=L_CHAMBER)),
-    (4, EX, G(body=(-16, -34, 0), rl=DEEP_RL, ll=DEEP_LL, look=(8, 14), sink=0.14, z=0.24, rightArm=HR((-0.45, -0.1, -0.88), (-0.4, 1.36, -0.5)), leftArm=L_BACK_LO)),
-], hold_to=6, settle=(8, IO, G(body=(-12, -26, 0), rl=DEEP_RL, ll=DEEP_LL, sink=0.12, z=0.18, rightArm=HR((-0.45, -0.1, -0.88), (-0.4, 1.36, -0.5)), leftArm=L_BACK_LO)), ready=PRB_READY, tail=6))
+    (2, IO, G(body=(-6, -52, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(0, 30), sink=0.1, rightArm=HR((0.85, -0.15, 0.4), (0.8, 1.25, 0.3)), leftArm=L_CHAMBER)),
+    (4, EX, aimed(G(body=(-14, 34, 0), rl=DEEP_RL, ll=DEEP_LL, look=(8, -26), sink=0.16, z=0.24, rightArm=HR((-0.45, -0.1, -0.88), (-0.4, 1.36, -0.5)), leftArm=L_BACK_LO), "rightArm", -0.05)),
+], hold_to=6, settle=(8, IO, G(body=(-12, 26, 0), rl=DEEP_RL, ll=DEEP_LL, sink=0.12, z=0.18, rightArm=HR((-0.45, -0.1, -0.88), (-0.4, 1.36, -0.5)), leftArm=L_BACK_LO)), ready=PRB_READY, tail=6))
 anim("prb_3", 17, prbstrike(11, [
-    (2, IO, G(body=(-10, 30, 0), rl=WIDE_RL, ll=WIDE_LL, look=(10, -16), sink=0.18, rightArm=PRB_R_FIST, leftArm=L_CHAMBER)),
-    (4, EX, G(body=(-24, 8, 0), rl=(30, 20, 60), ll=(-30, 20, 70), look=(18, -4), sink=0.3, z=0.25, rightArm=PRB_R_FIST, leftArm=HL((-0.08, -0.45, -0.89), (-0.1, 0.95, -0.7)))),
+    (2, IO, G(body=(-8, 24, 0), rl=WIDE_RL, ll=WIDE_LL, look=(8, -18), sink=0.18, rightArm=PRB_R_FIST, leftArm=L_CHAMBER)),
+    (4, EX, aimed(G(body=(-16, -18, 0), rl=(30, 20, 60), ll=(-30, 20, 70), look=(14, 14), sink=0.32, z=0.25, rightArm=PRB_R_FIST, leftArm=HL((-0.08, -0.45, -0.89), (-0.1, 0.95, -0.7))), "leftArm", 0.04)),
 ], hold_to=7, ready=PRB_READY, tail=6))
 anim("prb_4", 17, prbstrike(11, [
-    (2, IO, G(body=(-20, -14, 0), rl=WIDE_RL, ll=WIDE_LL, look=(14, 6), sink=0.2, rightArm=HR((0.4, -0.8, 0.4), (0.35, 0.65, -0.2)), leftArm=PRB_L_OPEN)),
-    (4, EX, _hop(G(body=(12, -10, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(-18, 6), z=0.15, rightArm=HR((0.25, 0.6, -0.75), (0.2, 2.0, -0.45)), leftArm=L_BACK_LO), 0.08)),
+    (2, IO, G(body=(-20, 14, 0), rl=WIDE_RL, ll=WIDE_LL, look=(14, -6), sink=0.2, rightArm=HR((0.4, -0.8, 0.4), (0.35, 0.65, -0.2)), leftArm=PRB_L_OPEN)),
+    (4, EX, _hop(G(body=(-4, 22, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(6, -18), z=0.18, rightArm=HR((-0.05, 0.6, -0.8), (0.22, 1.82, -0.12)), leftArm=PRB_L_OPEN), 0.06)),   # 팔꿈치 끝으로 턱을 올려침: 팔을 접어 주먹은 귀 옆, 몸은 곧게 (전엔 몸을 젖히고 팔을 하늘로 — 게임 촬영에서 뒤로 넘어지는 듯 보였음)
 ], hold_to=6, ready=PRB_READY, tail=6))
 anim("prb_5", 22, prbstrike(16, [
-    (3, IO, G(body=(-4, 40, 0), rl=(20, 16, 50), ll=(-60, 16, 90), look=(0, -20), sink=0.04, rightArm=R_CHAMBER, leftArm=L_CHAMBER)),
-    (6, EX, G(body=(-22, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 0), sink=0.26, z=0.35, rightArm=PRB_R_PALM, leftArm=PRB_L_PALM)),
-], hold_to=10, settle=(13, IO, G(body=(-18, 0, 0), rl=DEEP_RL, ll=DEEP_LL, sink=0.22, z=0.3, rightArm=PRB_R_PALM, leftArm=PRB_L_PALM)), ready=PRB_READY, tail=6))
+    (3, IO, G(body=(-4, -40, 0), rl=(20, 16, 50), ll=(-60, 16, 90), look=(0, 20), sink=0.04, rightArm=R_CHAMBER, leftArm=L_CHAMBER)),
+    (6, EX, G(body=(-10, 0, 0), rl=(30, 14, 30), ll=(-46, 14, 78), look=(6, 0), sink=0.36, z=0.3, rightArm=PRB_R_PALM, leftArm=PRB_L_PALM)),   # 팔극: 상체는 곧게 세우고 다리로 깊게 앉으며 몸이 통째로 '떨어지듯' (전엔 상체를 22° 숙여 달려드는 듯 보였음)
+], hold_to=10, settle=(13, IO, G(body=(-8, 0, 0), rl=(30, 14, 30), ll=(-46, 14, 78), look=(4, 0), sink=0.32, z=0.26, rightArm=PRB_R_PALM, leftArm=PRB_L_PALM)), ready=PRB_READY, tail=6))
 anim("prb_rise", 17, prbstrike(11, [
     (2, IO, G(body=(-26, -20, 0), rl=WIDE_RL, ll=WIDE_LL, look=(16, 8), sink=0.28, rightArm=HR((0.35, -0.9, 0.25), (0.3, 0.5, -0.25)), leftArm=PRB_L_OPEN)),
-    (4, EX, _hop(G(body=(16, 10, 0), rl=(6, 6, 2), ll=(-30, 6, 20), look=(-30, -6), rightArm=R_UPTHRUST, leftArm=L_BACK_LO), 0.25)),
+    (4, EX, _hop(G(body=(5, 10, 0), rl=(6, 6, 2), ll=(-30, 6, 20), look=(-16, -6), rightArm=R_UPTHRUST, leftArm=L_BACK_LO), 0.25)),
 ], hold_to=7, ready=PRB_READY, tail=6))
 PRB_AIR0 = solved(AIR(body=(0, 20, 0), rightArm=PRB_R_FIST, leftArm=PRB_L_OPEN))
 def prbma(t_hit, end, frames, hold=2):
@@ -2797,7 +2857,7 @@ def prbma(t_hit, end, frames, hold=2):
     if hit and hold: fr.append((t_hit + hold, LIN, hit))
     fr.append((end, IO, PRB_AIR0))
     return seq(fr)
-anim("prb_a1", 10, prbma(3, 10, [(1, IO, AIR(body=(0, 34, 0), rightArm=PRB_R_FIST, leftArm=L_CHAMBER)), (3, EX, AIR(body=(-10, 8, 0), look=(6, -6), rightArm=PRB_R_FIST, leftArm=PRB_L_PALM))]))
+anim("prb_a1", 10, prbma(3, 10, [(1, IO, AIR(body=(0, -34, 0), rightArm=PRB_R_FIST, leftArm=L_CHAMBER)), (3, EX, aimed(AIR(body=(-10, -20, 0), look=(6, 16), rightArm=PRB_R_FIST, leftArm=PRB_L_PALM), "leftArm", 0.04))]))
 anim("prb_a2", 10, prbma(4, 10, [(2, IO, AIR(body=(-4, -20, 0), rl=(-70, 10, 100), rightArm=R_CHAMBER, leftArm=L_CHAMBER)),
                                  (4, EX, AIR(body=(-8, -10, 0), rl=(-95, 10, 10), ll=(20, 15, 40), look=(4, 4), rightArm=R_BACK_LO, leftArm=L_BACK_LO))]))
 anim("prb_a3", 10, prbma(4, 10, [(2, IO, AIR(body=(14, 0, 0), look=(-8, 0), rightArm=R_UP_HIGH, leftArm=L_UP_HIGH)),
@@ -2809,7 +2869,7 @@ anim("prb_slam", 15, seq([(0, LIN, PRB_AIR0),
 
 # ── 체술 기술 ──
 # 섬광 장타: 낮게 몸을 숙이고 왼손바닥을 내민 채 미끄러짐 (돌진 내내 유지) → 끝에서 쌍장
-PRB_LUNGE = G(body=(-30, 10, 0), rl=(36, 8, 14), ll=(-60, 8, 50), look=(20, -6), sink=0.22, z=0.2, rightArm=R_BACK_LO, leftArm=PRB_L_PALM)
+PRB_LUNGE = G(body=(-30, -10, 0), rl=(36, 8, 14), ll=(-60, 8, 50), look=(20, 6), sink=0.22, z=0.2, rightArm=R_BACK_LO, leftArm=PRB_L_PALM)
 anim("prb_flash", 16, seq([(0, LIN, PRB_STANCE), (2, OQ, PRB_LUNGE), (9, LIN, PRB_LUNGE),
      (11, EX, G(body=(-22, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 0), sink=0.26, z=0.35, rightArm=PRB_R_PALM, leftArm=PRB_L_PALM)),
      (13, LIN, dict(body=(-20, 0, 0))), (16, IO, PRB_STANCE)]))
@@ -2827,9 +2887,9 @@ anim("prb_throw", 26, seq([(0, LIN, PRB_STANCE),
      (20, LIN, dict(body=(-44, -100, 0))), (26, IO, PRB_STANCE)]))
 # 나선 장타: 오른손바닥을 곧게 박아 넣고 손목을 비틀어 그대로 버팀 (상대가 붉은 나선에 감김)
 anim("prb_helix", 22, seq([(0, LIN, PRB_STANCE),
-     (2, IO, G(body=(-6, 46, 0), rl=FIGHT_RL, ll=FIGHT_LL, sink=0.1, rightArm=R_CHAMBER, leftArm=PRB_L_OPEN)),
-     (4, EX, G(body=(-18, -10, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, 6), sink=0.18, z=0.3, rightArm=PRB_R_PALM, leftArm=L_BACK_LO)),
-     (16, LIN, dict(body=(-20, -14, 0))), (22, IO, PRB_STANCE)]))
+     (2, IO, G(body=(-6, -46, 0), rl=FIGHT_RL, ll=FIGHT_LL, sink=0.1, rightArm=R_CHAMBER, leftArm=PRB_L_OPEN)),
+     (4, EX, aimed(G(body=(-14, 24, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, -20), sink=0.2, z=0.3, rightArm=PRB_R_PALM, leftArm=L_BACK_LO), "rightArm", 0.0)),
+     (16, LIN, dict(body=(-16, 26, 0))), (22, IO, PRB_STANCE)]))
 # 각성기 '섬광 연무' 돌진: 섬광 장타 자세를 길게
 anim("prb_rush", 30, seq([(0, LIN, PRB_STANCE), (3, OQ, PRB_LUNGE), (30, LIN, PRB_LUNGE)]))
 # 체술 각성 '성령 강림': 숨을 들이쉬며 두 손을 허리로 → 진각(발을 내리찍음)과 함께 두 손바닥을 양옆으로 내밀어 기를 터뜨림 → 천천히 거둠
@@ -2852,16 +2912,16 @@ anim("prf_awaken", 382, seq([(0, LIN, PRF_STANCE), (22, IO, PRFA_WIDE), (42, LIN
 # 체술 각성기 '진각 붕권' (150틱, 참고 영상의 흐름 · 컷신 prb_ult 와 같은 틱):
 #   0~14 곧게 서서 노려봄 → 15~23 왼무릎을 높이 들어 → 24 진각 (발을 내리찍으며 깊게 주저앉음) → 33~48 낮게 숙여 내달림 →
 #   49~86 상대 가슴에 오른주먹을 붙이고 힘을 모음 → 87 허리를 비틀며 깊게 내딛어 주먹을 내지름 (붕권) → 끝까지 그 자세로 버팀 → 제자리로
-PRBU_READY = G(body=(-2, 6, 0), rl=STAND_RL, ll=STAND_LL, look=(4, -6), rightArm=R_CHAMBER, leftArm=L_CHAMBER)
-PRBU_KNEE = dict(G(body=(4, 10, 0), rl=STAND_RL, ll=STAND_LL, look=(10, -8), rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.4, -0.85), (-0.2, 1.25, -0.5))), leftLeg=(-108, -6, -6, 122))
-PRBU_STOMP = G(body=(-8, 16, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, -12), sink=0.28, rightArm=R_CHAMBER, leftArm=HL((-0.25, -0.35, -0.9), (-0.2, 1.15, -0.6)))
+PRBU_READY = G(body=(-2, -6, 0), rl=STAND_RL, ll=STAND_LL, look=(4, 6), rightArm=R_CHAMBER, leftArm=L_CHAMBER)
+PRBU_KNEE = dict(G(body=(4, -10, 0), rl=STAND_RL, ll=STAND_LL, look=(10, 8), rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.4, -0.85), (-0.2, 1.25, -0.5))), leftLeg=(-108, -6, -6, 122))
+PRBU_STOMP = G(body=(-8, -16, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, 12), sink=0.28, rightArm=R_CHAMBER, leftArm=HL((-0.25, -0.35, -0.9), (-0.2, 1.15, -0.6)))
 PRBU_DASH = G(body=(-34, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(28, 0), sink=0.22, z=0.15, rightArm=R_CHAMBER, leftArm=HL((-0.2, -0.3, -0.93), (-0.15, 1.0, -0.65)))
-PRBU_PRESS = G(body=(-6, -10, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(8, 10), sink=0.1, rightArm=HR((0.25, -0.5, -0.83), (0.12, 1.3, -0.55)), leftArm=HL((-0.3, -0.55, -0.78), (-0.05, 1.2, -0.42)))
-PRBU_STRIKE = G(body=(-14, -34, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, 30), sink=0.24, z=0.18, rightArm=HR((0.08, 0.05, -1.0), (0.1, 1.36, -0.98)), leftArm=HL((-0.45, -0.7, 0.55), (-0.32, 1.0, 0.05)))
-anim("prb_ult", 150, seq([(0, LIN, PRB_STANCE), (6, IO, PRBU_READY), (14, LIN, dict(PRBU_READY, body=(-2, 8, 0))),
+PRBU_PRESS = G(body=(-6, 10, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(8, -10), sink=0.1, rightArm=HR((0.25, -0.5, -0.83), (0.12, 1.3, -0.55)), leftArm=HL((-0.3, -0.55, -0.78), (-0.05, 1.2, -0.42)))
+PRBU_STRIKE = aimed(G(body=(-14, 34, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, -30), sink=0.24, z=0.18, rightArm=HR((0.08, 0.05, -1.0), (0.1, 1.36, -0.98)), leftArm=HL((-0.45, -0.7, 0.55), (-0.32, 1.0, 0.05))), "rightArm", 0.0)
+anim("prb_ult", 150, seq([(0, LIN, PRB_STANCE), (6, IO, PRBU_READY), (14, LIN, dict(PRBU_READY, body=(-2, -8, 0))),
      (20, IO, PRBU_KNEE), (23, LIN, PRBU_KNEE), (24, EX, PRBU_STOMP), (32, LIN, PRBU_STOMP),
-     (35, IO, PRBU_DASH), (48, LIN, PRBU_DASH), (52, IO, PRBU_PRESS), (70, LIN, dict(PRBU_PRESS, body=(-7, -12, 0))), (86, LIN, dict(PRBU_PRESS, body=(-6, -6, 0))),
-     (88, EX, PRBU_STRIKE), (140, LIN, dict(PRBU_STRIKE, body=(-12, -34, 0))), (150, IO, PRB_STANCE)]))
+     (35, IO, PRBU_DASH), (48, LIN, PRBU_DASH), (52, IO, PRBU_PRESS), (70, LIN, dict(PRBU_PRESS, body=(-7, 12, 0))), (86, LIN, dict(PRBU_PRESS, body=(-6, 6, 0))),
+     (88, EX, PRBU_STRIKE), (140, LIN, dict(PRBU_STRIKE, body=(-12, 34, 0))), (150, IO, PRB_STANCE)]))
 
 # ── 타락 기술 ──
 PRF_PUSH = G(body=(-16, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, 0), sink=0.2, z=0.2,
@@ -2894,45 +2954,47 @@ for _base, _name, _kw in [("stance_pr_arms", "stance_pr_walk", dict(thigh=(22, -
 anim("prf_ult", 120, seq([(0, LIN, PRF_STANCE), (10, IO, PRF_HEART), (110, LIN, dict(PRF_HEART, body=(14, 0, 0))), (120, IO, PRF_STANCE)]))
 # ── 체술 각성 '주먹뿐' (참고: 받은 마지막 싸움 장면 — 모든 걸 내려놓고 맨주먹으로 치고받음) ──
 # 자세: 몸을 조금 숙이고 두 주먹을 턱 앞에 (상대를 노려봄)
-PRK_STANCE = solved(G(body=(-8, 12, 0), rl=(10, 8, 12), ll=(-16, 8, 14), look=(8, -10), sink=0.04, rightArm=HR((0.2, -0.95, -0.2), (0.16, 1.3, -0.4)), leftArm=HL((-0.15, -0.9, -0.4), (-0.1, 1.4, -0.48))))
-anim("stance_prk", 40, seq([(0, LIN, PRK_STANCE), (20, IO, dict(body=(-10, 12, 0))), (40, IO, PRK_STANCE)]), loop=True, ret=0)
-anim("stance_prk_arms", 40, seq([(0, LIN, dict(body=(-8, 12, 0), head=(8, -10, 0), rightArm=HR((0.2, -0.95, -0.2), (0.16, 1.3, -0.4)), leftArm=HL((-0.15, -0.9, -0.4), (-0.1, 1.4, -0.48)))), (40, IO, dict(body=(-8, 12, 0)))]), loop=True, ret=0)
+PRK_STANCE = solved(G(body=(-8, -12, 0), rl=(10, 8, 12), ll=(-16, 8, 14), look=(8, 10), sink=0.04, rightArm=HR((0.2, -0.95, -0.2), (0.16, 1.3, -0.4)), leftArm=HL((-0.15, -0.9, -0.4), (-0.1, 1.4, -0.48))))
+anim("stance_prk", 40, seq([(0, LIN, PRK_STANCE), (20, IO, dict(body=(-10, -12, 0))), (40, IO, PRK_STANCE)]), loop=True, ret=0)
+anim("stance_prk_arms", 40, seq([(0, LIN, dict(body=(-8, -12, 0), head=(8, 10, 0), rightArm=HR((0.2, -0.95, -0.2), (0.16, 1.3, -0.4)), leftArm=HL((-0.15, -0.9, -0.4), (-0.1, 1.4, -0.48)))), (40, IO, dict(body=(-8, -12, 0)))]), loop=True, ret=0)
 anim("stance_prk_walk", 16, walk_cycle(_pose0("stance_prk_arms"), thigh=(22, -28), knee=(6, 48, 18), twist=3), loop=True, ret=0)
 PRK_R = HR((0.2, -0.95, -0.2), (0.16, 1.3, -0.4)); PRK_L = HL((-0.15, -0.9, -0.4), (-0.1, 1.4, -0.48))
 # 평타 (한 방 한 방 무겁게 — 영상처럼 크게 당겼다가 온몸을 실어 내지르고, 맞은 자세로 잠깐 버팀):
 #   1 왼 잽 · 2 오른 스트레이트 · 3 왼 훅 · 4 오른 어퍼 · 5 크게 휘둘러 내리치는 오른 주먹
-anim("prk_1", 12, prbstrike(12, [
-    (2, IO, G(body=(-6, 34, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -26), sink=0.06, rightArm=PRK_R, leftArm=HL((-0.4, -0.5, 0.75), (-0.32, 1.42, 0.12)))),
-    (4, EX, G(body=(-18, 18, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, -14), sink=0.12, z=0.26, rightArm=PRK_R, leftArm=HL((-0.05, 0.12, -1), (-0.1, 1.5, -1.0)))),
+# (12월 8일 다시 잡음 — 권투 자료 원리: 발이 밀고 → 엉덩이가 돌고 → 어깨가 돌며 → 팔이 뻗음. 치는 쪽 어깨가 '앞으로' 나오고,
+#  주먹은 몸이 돌아간 쪽이 아니라 상대 중심으로 (aimed). 안 치는 손은 턱 가드. 어퍼는 몸을 젖히지 않고 턱을 당긴 채 짧게 감아올림)
+anim("prk_1", 12, prbstrike(12, [   # 왼 잽: 앞무릎을 굽혀 살짝 내려앉으며 왼어깨를 내밀어 곧게
+    (2, IO, G(body=(-8, 8, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -6), sink=0.1, rightArm=PRK_R, leftArm=HL((-0.3, -0.6, -0.4), (-0.15, 1.42, -0.45)))),
+    (4, EX, aimed(G(body=(-16, -30, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 24), sink=0.14, z=0.26, rightArm=PRK_R, leftArm=HL((-0.05, 0.12, -1), (-0.1, 1.5, -1.0))), "leftArm", 0.05)),
 ], hold_to=7, base=PRK_STANCE))
-anim("prk_2", 14, prbstrike(14, [
-    (3, IO, G(body=(-4, 50, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(2, -40), sink=0.08, rightArm=HR((0.6, -0.3, 0.75), (0.45, 1.45, 0.32)), leftArm=PRK_L)),
-    (5, EX, G(body=(-20, -42, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 34), sink=0.16, z=0.32, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=L_CHAMBER)),
+anim("prk_2", 14, prbstrike(14, [   # 오른 스트레이트: 오른어깨를 뒤로 당겨 싣고(장전) → 뒷발을 돌리며 오른어깨가 앞으로
+    (3, IO, G(body=(-4, -34, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(2, 28), sink=0.08, rightArm=HR((0.6, -0.3, 0.75), (0.45, 1.45, 0.32)), leftArm=PRK_L)),
+    (5, EX, aimed(G(body=(-18, 38, 0), rl=DEEP_RL, ll=DEEP_LL, look=(10, -32), sink=0.16, z=0.32, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=PRK_L), "rightArm", -0.03)),
 ], hold_to=9, base=PRK_STANCE))
-anim("prk_3", 14, prbstrike(14, [
-    (3, IO, G(body=(-4, 56, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -44), sink=0.1, rightArm=PRK_R, leftArm=HL((-0.9, -0.1, 0.45), (-0.95, 1.35, 0.25)))),
-    (5, EX, G(body=(-18, -48, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(12, 36), sink=0.14, z=0.24, rightArm=PRK_R, leftArm=HL((-0.75, 0.12, -0.65), (0.15, 1.42, -0.8)))),
+anim("prk_3", 14, prbstrike(14, [   # 왼 훅: 팔꿈치를 90° 로 접은 채 왼어깨를 뒤로 감았다가(팔을 옆으로 펴지 않음) 엉덩이째 돌려 팔꿈치·주먹을 어깨 높이로 수평 휘둘러
+    (3, IO, G(body=(-6, 40, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -32), sink=0.12, rightArm=PRK_R, leftArm=HL((-0.85, -0.25, 0.3), (-0.55, 1.42, -0.2)))),
+    (5, EX, aimed(G(body=(-16, -44, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 36), sink=0.14, z=0.24, rightArm=PRK_R, leftArm=HL((-0.75, 0.05, -0.65), (0.15, 1.42, -0.8))), "leftArm", 0.08, 1.45)),
 ], hold_to=9, base=PRK_STANCE))
-anim("prk_4", 14, prbstrike(14, [
-    (3, IO, G(body=(-26, 16, 0), rl=WIDE_RL, ll=WIDE_LL, look=(18, -12), sink=0.3, rightArm=HR((0.45, -0.85, 0.25), (0.38, 0.62, -0.12)), leftArm=PRK_L)),
-    (5, EX, _hop(G(body=(18, -16, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(-20, 10), z=0.18, rightArm=HR((0.15, 0.62, -0.77), (0.1, 1.9, -0.5)), leftArm=L_CHAMBER), 0.1)),
+anim("prk_4", 14, prbstrike(14, [   # 오른 어퍼: 오른어깨를 낮게 당겨 무릎을 굽혔다가 → 뒷발로 밀며 엉덩이를 돌려 짧게 감아올림. 팔꿈치는 아래, 주먹은 턱 높이, 몸은 곧게 · 턱 당김
+    (3, IO, G(body=(-18, -20, 0), rl=WIDE_RL, ll=WIDE_LL, look=(14, 16), sink=0.26, rightArm=HR((0.4, -0.85, 0.3), (0.3, 0.95, -0.25)), leftArm=PRK_L)),
+    (5, EX, aimed(_hop(G(body=(-4, 26, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, -20), z=0.18, rightArm=HR((0.1, -0.4, -0.91), (0.05, 1.62, -0.5)), leftArm=PRK_L), 0.06), "rightArm", 0.0, 1.62)),
 ], hold_to=9, base=PRK_STANCE))
-anim("prk_5", 20, prbstrike(20, [
-    (5, IO, G(body=(10, 60, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-10, -46), sink=0.04, rightArm=HR((0.7, 0.55, 0.45), (0.85, 2.0, 0.42)), leftArm=HL((-0.3, -0.5, -0.8), (-0.2, 1.35, -0.62)))),
-    (8, EX, G(body=(-32, -48, 0), rl=DEEP_RL, ll=DEEP_LL, look=(22, 36), sink=0.26, z=0.38, rightArm=HR((-0.25, -0.15, -0.96), (-0.3, 1.05, -0.92)), leftArm=L_BACK_LO)),
-], hold_to=14, base=PRK_STANCE))
+anim("prk_5", 20, prbstrike(20, [   # 크게 내리치는 오른 주먹: 팔을 굽혀 머리 뒤로 젖혀 감았다가(던지기처럼) → 깊게 내딛으며 위에서 아래로 상대 얼굴에
+    (5, IO, G(body=(8, -46, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-8, 36), sink=0.04, rightArm=HR((0.55, 0.62, 0.55), (0.3, 1.95, 0.4)), leftArm=HL((-0.3, -0.5, -0.8), (-0.2, 1.35, -0.62)))),
+    (8, EX, aimed(G(body=(-26, 40, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, -30), sink=0.26, z=0.38, rightArm=HR((-0.25, -0.15, -0.96), (-0.3, 1.05, -0.92)), leftArm=L_BACK_LO), "rightArm", 0.0, 1.2)),
+], hold_to=13, settle=(16, IO, G(body=(-20, 30, 0), rl=DEEP_RL, ll=DEEP_LL, look=(14, -24), sink=0.2, z=0.3, rightArm=HR((-0.3, -0.5, -0.8), (-0.25, 0.95, -0.6)), leftArm=PRK_L)), base=PRK_STANCE))
 # 연계 기술 '멱살 난타': 왼손으로 멱살을 잡고(3) 오른 주먹 셋(5·11·17 → 각 +2틱 판정) → 크게 휘둘러 내리침(prk_5 와 같은 결)
-PRK_HOLD = G(body=(-10, 10, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, -8), sink=0.06, z=0.12, leftArm=HL((-0.05, 0.0, -1), (-0.05, 1.4, -0.72)), rightArm=HR((0.6, -0.5, 0.6), (0.45, 1.3, 0.15)))
-PRK_PUNCH = dict(PRK_HOLD, body=(-14, -22, 0), rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -0.78)))
+PRK_HOLD = aimed(G(body=(-10, -10, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 8), sink=0.06, z=0.12, leftArm=HL((-0.05, 0.0, -1), (-0.05, 1.4, -0.72)), rightArm=HR((0.6, -0.5, 0.6), (0.45, 1.3, 0.15))), "leftArm", 0.0)
+PRK_PUNCH = aimed(dict(PRK_HOLD, body=(-14, 22, 0), rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -0.78))), "rightArm", 0.0)
 anim("prk_grab", 30, seq([(0, LIN, PRK_STANCE), (3, EX, PRK_HOLD)] + [x for k in range(3) for x in ((3 + k * 6 + 2, IO, PRK_HOLD), (3 + k * 6 + 4, EX, PRK_PUNCH))] + [(26, LIN, PRK_PUNCH), (30, IO, PRK_HOLD)]))
 anim("prk_hay", 18, prbstrike(18, [
-    (5, IO, G(body=(6, 50, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-10, -40), rightArm=HR((0.7, 0.6, 0.4), (0.85, 2.0, 0.35)), leftArm=HL((-0.05, 0.0, -1), (-0.05, 1.4, -0.72)))),
-    (8, EX, G(body=(-28, -44, 0), rl=DEEP_RL, ll=DEEP_LL, look=(20, 34), sink=0.24, z=0.32, rightArm=HR((-0.25, -0.2, -0.95), (-0.3, 1.0, -0.85)), leftArm=L_BACK_LO)),
+    (5, IO, aimed(G(body=(6, -46, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-8, 36), rightArm=HR((0.55, 0.62, 0.55), (0.3, 1.95, 0.4)), leftArm=HL((-0.05, 0.0, -1), (-0.05, 1.4, -0.72))), "leftArm", 0.0)),
+    (8, EX, aimed(G(body=(-24, 40, 0), rl=DEEP_RL, ll=DEEP_LL, look=(16, -30), sink=0.24, z=0.32, rightArm=HR((-0.25, -0.2, -0.95), (-0.3, 1.0, -0.85)), leftArm=L_BACK_LO), "rightArm", 0.0, 1.2)),
 ], hold_to=13, base=PRK_STANCE))
 # 평타 중: 맞받아치기 (몸을 비켜 숙이며 상대 주먹 너머로 오른 주먹 — 서로 엇갈리는 주먹)
 anim("prk_counter", 14, prbstrike(14, [
-    (2, IO, G(body=(-12, 20, 14), rl=FIGHT_RL, ll=FIGHT_LL, look=(10, -16), sink=0.14, rightArm=PRK_R, leftArm=PRK_L)),
-    (4, EX, G(body=(-18, -28, 10), rl=DEEP_RL, ll=DEEP_LL, look=(10, 22), sink=0.16, z=0.25, rightArm=HR((-0.1, 0.25, -0.96), (-0.12, 1.55, -0.95)), leftArm=HL((-0.4, 0.2, -0.85), (0.0, 1.55, -0.6)))),
+    (2, IO, G(body=(-12, -20, 14), rl=FIGHT_RL, ll=FIGHT_LL, look=(10, 16), sink=0.14, rightArm=PRK_R, leftArm=PRK_L)),
+    (4, EX, aimed(G(body=(-18, 28, 10), rl=DEEP_RL, ll=DEEP_LL, look=(10, -22), sink=0.16, z=0.25, rightArm=HR((-0.1, 0.25, -0.96), (-0.12, 1.55, -0.95)), leftArm=HL((-0.4, 0.2, -0.85), (0.0, 1.55, -0.6))), "rightArm", 0.0)),
 ], hold_to=9, base=PRK_STANCE))
 # 공중: 두 주먹을 모아 내려침
 anim("prk_hammer", 14, seq([(0, LIN, solved(AIR(body=(0, 0, 0), rightArm=PRK_R, leftArm=PRK_L))),
@@ -2941,13 +3003,13 @@ anim("prk_hammer", 14, seq([(0, LIN, solved(AIR(body=(0, 0, 0), rightArm=PRK_R, 
      (11, LIN, dict(body=(-28, 0, 0))), (14, IO, PRK_STANCE)]))
 # ── 주먹뿐 기술 (타락 쪽 기술의 결을 맨주먹으로) ──
 # 엇갈린 주먹 (← 엇갈린 붉은 선 · 낙인의 X): 왼 훅(4) → 오른 훅(9) — 두 주먹이 X 를 그림 → 두 주먹을 머리 위로 모아 내리침(16)
-PRKX_LHOOK = G(body=(-12, 34, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, -24), sink=0.1, z=0.15, leftArm=HL((-0.6, -0.1, -0.79), (0.05, 1.42, -0.72)), rightArm=PRK_R)
-PRKX_RHOOK = G(body=(-14, -34, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, 24), sink=0.1, z=0.2, rightArm=HR((0.6, -0.1, -0.79), (-0.05, 1.42, -0.72)), leftArm=PRK_L)
+PRKX_LHOOK = G(body=(-12, -34, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 24), sink=0.1, z=0.15, leftArm=HL((-0.6, -0.1, -0.79), (0.05, 1.42, -0.72)), rightArm=PRK_R)
+PRKX_RHOOK = G(body=(-14, 34, 0), rl=LUNGE_RL2, ll=LUNGE_LL2, look=(8, -24), sink=0.1, z=0.2, rightArm=HR((0.6, -0.1, -0.79), (-0.05, 1.42, -0.72)), leftArm=PRK_L)
 PRKX_UP = G(body=(10, 0, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(-12, 0), rightArm=R_UP_HIGH, leftArm=L_UP_HIGH)
 PRKX_DOWN = G(body=(-32, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(20, 0), sink=0.3, z=0.3, rightArm=HR((0.1, -0.3, -0.95), (0.06, 0.95, -0.62)), leftArm=HL((-0.1, -0.3, -0.95), (-0.06, 0.95, -0.62)))
-anim("prk_x", 26, seq([(0, LIN, PRK_STANCE), (2, IO, dict(PRK_STANCE, body=(-8, -20, 0))), (4, EX, PRKX_LHOOK), (7, IO, dict(PRKX_LHOOK, body=(-12, 40, 0))), (9, EX, PRKX_RHOOK),
+anim("prk_x", 26, seq([(0, LIN, PRK_STANCE), (2, IO, dict(PRK_STANCE, body=(-8, 20, 0))), (4, EX, PRKX_LHOOK), (7, IO, dict(PRKX_LHOOK, body=(-12, -40, 0))), (9, EX, PRKX_RHOOK),
      (12, IO, PRKX_UP), (16, EX, PRKX_DOWN), (21, LIN, PRKX_DOWN), (26, IO, PRK_STANCE)]))
-anim("prk_x2", 14, seq([(0, LIN, PRK_STANCE), (3, EX, PRKX_LHOOK), (5, IO, dict(PRKX_LHOOK, body=(-12, 40, 0))), (7, EX, PRKX_RHOOK), (10, LIN, PRKX_RHOOK), (14, IO, PRK_STANCE)]))
+anim("prk_x2", 14, seq([(0, LIN, PRK_STANCE), (3, EX, PRKX_LHOOK), (5, IO, dict(PRKX_LHOOK, body=(-12, -40, 0))), (7, EX, PRKX_RHOOK), (10, LIN, PRKX_RHOOK), (14, IO, PRK_STANCE)]))
 # 낚아채기 (← 붉은 채찍의 낚아채기): 팔을 뻗어 붙잡고(5) 끌어당겨(10) 무릎(14) → 머리로 받음(20)
 PRKP_REACH = G(body=(-18, -10, 0), rl=DEEP_RL, ll=DEEP_LL, look=(14, 8), sink=0.16, z=0.35, leftArm=HL((-0.05, 0.05, -1), (-0.06, 1.45, -0.95)), rightArm=PRK_R)
 PRKP_PULL = G(body=(4, 14, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(0, -8), sink=0.04, leftArm=HL((-0.2, -0.5, -0.84), (-0.05, 1.3, -0.35)), rightArm=PRK_R)
@@ -2957,8 +3019,8 @@ anim("prk_pull", 28, seq([(0, LIN, PRK_STANCE), (5, EX, PRKP_REACH), (8, LIN, PR
      (20, EX, PRKP_HEAD), (24, LIN, PRKP_HEAD), (28, IO, PRK_STANCE)]))
 # 축제의 연타 (← 악심 축제): 좌우 주먹을 쏟아붓고(2~22, 2틱마다) → 두 손바닥으로 밀어 날림(28)
 # 연타 한 방씩: 뻗는 팔은 끝까지 곧게 · 반대 팔은 허리로 당김 · 몸을 ±28° 꼬며 반 발 내딛음 (게임 촬영에서 두 주먹이 늘 가슴 앞에 머물러 보여 고침)
-PRKF_L = G(body=(-14, 28, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, -24), sink=0.12, z=0.15, leftArm=HL((-0.03, 0.08, -1), (-0.04, 1.43, -0.83)), rightArm=PRB_R_FIST)
-PRKF_R = G(body=(-14, -28, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 24), sink=0.12, z=0.15, rightArm=HR((0.03, 0.08, -1), (0.04, 1.43, -0.83)), leftArm=HL((-0.45, -0.7, 0.55), (-0.3, 1.0, -0.12)))
+PRKF_L = aimed(G(body=(-14, -28, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, 24), sink=0.12, z=0.15, leftArm=HL((-0.03, 0.08, -1), (-0.04, 1.43, -0.83)), rightArm=PRB_R_FIST), "leftArm", 0.06)
+PRKF_R = aimed(G(body=(-14, 28, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(8, -24), sink=0.12, z=0.15, rightArm=HR((0.03, 0.08, -1), (0.04, 1.43, -0.83)), leftArm=HL((-0.45, -0.7, 0.55), (-0.3, 1.0, -0.12))), "rightArm", -0.06)
 PRKF_PALM = G(body=(-24, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(16, 0), sink=0.26, z=0.35, rightArm=HR((0.12, -0.05, -0.99), (0.14, 1.25, -0.82)), leftArm=HL((-0.12, -0.05, -0.99), (-0.14, 1.25, -0.82)))
 anim("prk_flurry", 36, seq([(0, LIN, PRK_STANCE)] + [x for k in range(11) for x in ((2 + k * 2, EX, PRKF_L if k % 2 == 0 else PRKF_R), (3 + k * 2, LIN, PRKF_L if k % 2 == 0 else PRKF_R))] + [(25, IO, dict(PRK_STANCE, body=(4, 0, 0))), (28, EX, PRKF_PALM), (32, LIN, PRKF_PALM), (36, IO, PRK_STANCE)]))
 anim("prk_flurry_s", 22, seq([(0, LIN, PRK_STANCE)] + [x for k in range(5) for x in ((2 + k * 2, EX, PRKF_L if k % 2 == 0 else PRKF_R), (3 + k * 2, LIN, PRKF_L if k % 2 == 0 else PRKF_R))] + [(13, IO, dict(PRK_STANCE, body=(4, 0, 0))), (15, EX, PRKF_PALM), (18, LIN, PRKF_PALM), (22, IO, PRK_STANCE)]))
@@ -2984,10 +3046,10 @@ anim("prk_revive", 200, seq([(0, LIN, PRKR_HUNCH), (20, LIN, dict(PRKR_HUNCH, bo
      (66, IO, PRKR_COVER), (80, IO, dict(PRKR_COVER, body=(-18, 4, 0))), (88, IO, PRKR_COVER), (96, IO, dict(PRKR_COVER, body=(-20, 4, 0))), (110, LIN, PRKR_COVER),
      (120, IO, PRKR_WIPE), (150, LIN, dict(PRKR_WIPE, body=(-3, 2, 0))), (160, IO, PRKR_TALL), (192, LIN, dict(PRKR_TALL, body=(8, 0, 0))), (200, IO, PRK_STANCE)]))
 # 최후의 일격 (110틱, 참고 영상 2:56): 발을 내리찍으며 파고듦(0~14) → 오른 주먹을 꽂음(20) → 고개를 들어 울부짖음(35~60, 두 팔을 뒤로) → 온몸을 실은 마지막 주먹(62) → 내지른 채 버팀
-PRKF_STOMP = G(body=(-16, 20, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, -14), sink=0.26, rightArm=HR((0.6, -0.3, 0.75), (0.45, 1.4, 0.3)), leftArm=PRK_L)
-PRKF_HIT = G(body=(-20, -36, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 28), sink=0.18, z=0.3, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=L_CHAMBER)
+PRKF_STOMP = G(body=(-16, -20, 0), rl=WIDE_RL, ll=(-30, 18, 40), look=(14, 14), sink=0.26, rightArm=HR((0.6, -0.3, 0.75), (0.45, 1.4, 0.3)), leftArm=PRK_L)
+PRKF_HIT = aimed(G(body=(-20, 36, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, -28), sink=0.18, z=0.3, rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=L_CHAMBER), "rightArm", 0.0)
 PRKF_ROAR = G(body=(-22, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-10, 0), sink=0.2, rightArm=HR((0.35, -0.85, 0.4), (0.45, 0.78, 0.38)), leftArm=HL((-0.35, -0.85, 0.4), (-0.45, 0.78, 0.38)))
-PRKF_FINAL = G(body=(-30, -46, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, 34), sink=0.28, z=0.42, rightArm=HR((0.02, 0.05, -1), (0.02, 1.36, -1.08)), leftArm=L_BACK_LO)
+PRKF_FINAL = aimed(G(body=(-30, 46, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, -34), sink=0.28, z=0.42, rightArm=HR((0.02, 0.05, -1), (0.02, 1.36, -1.08)), leftArm=L_BACK_LO), "rightArm", 0.0)
 # 각성 '주먹뿐' 1484틱 = 받은 각성 장면 1.6~77.45초 ('에미야 시로' 49.0~50.6 만 뺌, 50.6초 뒤는 틱 = (초-3.3)×20). 상대는 앞 4칸, 주먹다짐 전에서 끝
 PRKA_HOOK = dict(PRK_STANCE, body=(-12, 30, 0), head=(6, -20, 0), leftArm=HL((-0.55, -0.15, -0.8), (-0.02, 1.42, -0.72)))
 PRKA_WIND = G(body=(-8, 42, 0), rl=DEEP_RL, ll=DEEP_LL, look=(8, -30), sink=0.16, rightArm=HR((0.55, 0.1, 0.8), (0.5, 1.45, 0.5)), leftArm=PRK_L)
@@ -3004,8 +3066,8 @@ FOE_HURT = dict(PRK_STANCE, body=(16, -14, 0), head=(-22, 10, 0))
 FOE_HURT2 = dict(PRK_STANCE, body=(14, 18, 0), head=(-18, -16, 0))
 anim("prk_awaken_foe", 1484, seq([(0, LIN, FOE_STAND), (800, LIN, dict(FOE_STAND, head=(0, 0, 0))), (850, IO, dict(FOE_STAND, body=(-6, 0, 0), head=(-8, 0, 0))), (900, IO, FOE_STAND),
      (1426, LIN, FOE_STAND), (1446, IO, dict(PRK_STANCE, body=(-10, 6, 0))), (1484, LIN, PRK_STANCE)]))
-anim("prk_final", 182, seq([(0, LIN, PRK_STANCE), (9, IO, PRKF_STOMP), (13, EX, dict(PRKF_STOMP, body=(-20, 20, 0))), (24, EX, PRKF_HIT), (46, LIN, PRKF_HIT),
-     (56, IO, PRKF_ROAR), (84, LIN, dict(PRKF_ROAR, body=(-25, 0, 0))), (87, IO, dict(PRKF_STOMP, body=(-6, 40, 0))), (90, EX, PRKF_FINAL), (160, LIN, dict(PRKF_FINAL, body=(-28, -46, 0))), (182, IO, PRK_STANCE)]))
+anim("prk_final", 182, seq([(0, LIN, PRK_STANCE), (9, IO, PRKF_STOMP), (13, EX, dict(PRKF_STOMP, body=(-20, -20, 0))), (24, EX, PRKF_HIT), (46, LIN, PRKF_HIT),
+     (56, IO, PRKF_ROAR), (84, LIN, dict(PRKF_ROAR, body=(-25, 0, 0))), (87, IO, dict(PRKF_STOMP, body=(-6, -40, 0))), (90, EX, PRKF_FINAL), (160, LIN, dict(PRKF_FINAL, body=(-28, 46, 0))), (182, IO, PRK_STANCE)]))
 # 각성이 끝남: 무릎이 꺾이며 쓰러짐 (모든 걸 쏟아냄)
 anim("prk_end", 128, seq([(0, LIN, PRK_STANCE), (24, IO, dict(PRK_STANCE, body=(-16, 6, 0))), (74, LIN, dict(PRK_STANCE, body=(-20, 6, 0))),
      (98, IO, G(body=(-30, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(30, 0), rightArm=HR((0.1, -0.99, 0.05), (0.25, 0.4, -0.1)), leftArm=HL((-0.1, -0.99, 0.05), (-0.25, 0.4, -0.1)))), (128, LIN, G(body=(-34, 0, 0), rl=KNEEL_RL, ll=KNEEL_LL, look=(34, 0), rightArm=HR((0.1, -0.99, 0.05), (0.25, 0.4, -0.1)), leftArm=HL((-0.1, -0.99, 0.05), (-0.25, 0.4, -0.1))))]))
@@ -3050,23 +3112,23 @@ anim("prf_beam", 30, seq([(0, LIN, PRF_STANCE), (4, IO, PRF_GATHER), (10, LIN, d
 
 # ── 타락 기본 기술 (참고: FGO 라스푸틴 — 붉은 잔상을 끌고 파고드는 팔극 손바닥 · 엇갈려 지나가며 베는 X · 손끝 핏방울 · 뛰어올라 내리찍음) ──
 PRFB_DASH = G(body=(-26, 0, 0), rl=DEEP_RL, ll=DEEP_LL, look=(20, 0), sink=0.2, z=0.25, rightArm=R_BACK_LO, leftArm=L_BACK_LO)
-PRFB_DRAW = G(body=(-6, 34, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -20), sink=0.1, rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.5, -0.8), (-0.12, 1.3, -0.5)))
-PRFB_PALM = G(body=(-18, -30, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, 24), sink=0.24, z=0.3, rightArm=HR((0.06, -0.05, -1), (0.1, 1.3, -0.82)), leftArm=L_BACK_LO)
+PRFB_DRAW = G(body=(-6, -34, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, 20), sink=0.1, rightArm=R_CHAMBER, leftArm=HL((-0.3, -0.5, -0.8), (-0.12, 1.3, -0.5)))
+PRFB_PALM = aimed(G(body=(-18, 30, 0), rl=DEEP_RL, ll=DEEP_LL, look=(12, -24), sink=0.24, z=0.3, rightArm=HR((0.06, -0.05, -1), (0.1, 1.3, -0.82)), leftArm=L_BACK_LO), "rightArm", 0.0)
 anim("prfb_dash", 12, seq([(0, LIN, PRF_STANCE), (2, IO, PRFB_DASH), (12, LIN, PRFB_DASH)]))
 anim("prfb_palm", 14, seq([(0, LIN, PRFB_DASH), (2, IO, PRFB_DRAW), (4, EX, PRFB_PALM), (9, LIN, PRFB_PALM), (14, IO, PRF_STANCE)]))
 PRFB_PASS = G(body=(-14, -50, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(6, 30), sink=0.12, z=0.15, rightArm=HR((0.95, 0.05, 0.3), (1.05, 1.35, 0.3)), leftArm=L_BACK_LO)
 anim("prfb_pass", 18, seq([(0, LIN, PRF_STANCE), (2, IO, PRFB_DASH), (6, LIN, PRFB_DASH), (8, EX, PRFB_PASS), (14, LIN, PRFB_PASS), (18, IO, PRF_STANCE)]))
-PRFB_POINT = G(body=(-4, -20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, 16), rightArm=HR((0.12, 0.08, -0.99), (0.14, 1.48, -0.8)), leftArm=PRF_L_OPEN)
-PRFB_FLICK = dict(PRFB_POINT, rightArm=HR((0.12, 0.22, -0.97), (0.16, 1.6, -0.74)))
+PRFB_POINT = aimed(G(body=(-4, 20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -16), rightArm=HR((0.12, 0.08, -0.99), (0.14, 1.48, -0.8)), leftArm=PRF_L_OPEN), "rightArm", 0.0)
+PRFB_FLICK = aimed(dict(PRFB_POINT, rightArm=HR((0.12, 0.22, -0.97), (0.16, 1.6, -0.74))), "rightArm", 0.0)
 anim("prfb_shot", 16, seq([(0, LIN, PRF_STANCE), (2, IO, PRFB_POINT)] + [x for k in range(3) for x in ((3 + k * 3, EX, PRFB_FLICK), (5 + k * 3, IO, PRFB_POINT))] + [(12, LIN, PRFB_POINT), (16, IO, PRF_STANCE)]))
 PRFB_CROUCH = G(body=(-20, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(10, 0), sink=0.3, rightArm=R_BACK_LO, leftArm=L_BACK_LO)
 anim("prfb_leap", 28, seq([(0, LIN, PRF_STANCE), (3, IO, PRFB_CROUCH), (6, EX, AIR(body=(10, 0, 0), look=(-14, 0), rightArm=R_UP_HIGH, leftArm=L_UP_HIGH)), (14, LIN, AIR(body=(14, 0, 0), look=(-16, 0), rightArm=R_UP_HIGH, leftArm=L_UP_HIGH)),
      (18, EX, G(body=(-36, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(26, 0), sink=0.4, rightArm=HR((0.2, -0.5, -0.84), (0.25, 0.55, -0.55)), leftArm=HL((-0.2, -0.5, -0.84), (-0.25, 0.55, -0.55)))),
      (23, LIN, G(body=(-34, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(24, 0), sink=0.38, rightArm=HR((0.2, -0.5, -0.84), (0.25, 0.55, -0.55)), leftArm=HL((-0.2, -0.5, -0.84), (-0.25, 0.55, -0.55)))), (28, IO, PRF_STANCE)]))
 anim("prfb_burst", 16, seq([(0, LIN, PRF_STANCE), (3, IO, PRF_GATHER), (6, EX, PRF_PUSH), (12, LIN, PRF_PUSH), (16, IO, PRF_STANCE)]))
-PRFB_LP = dict(PRFB_PALM, body=(-18, 30, 0), rightArm=R_CHAMBER, leftArm=HL((-0.06, -0.05, -1), (-0.1, 1.3, -0.82)))
-PRFB_KICK = G(body=(10, -60, 0), rl=(-95, 0, -10), ll=(8, 8, 8), look=(-6, 40), rightArm=R_BACK_LO, leftArm=L_BACK_LO)
-anim("prfb_flurry", 28, seq([(0, LIN, PRF_STANCE)] + [(3 + k * 4, EX, PRFB_PALM if k % 2 == 0 else PRFB_LP) for k in range(5)] + [(21, IO, dict(PRF_STANCE, body=(0, 40, 0))), (23, EX, PRFB_KICK), (26, LIN, PRFB_KICK), (28, IO, PRF_STANCE)]))
+PRFB_LP = aimed(dict(PRFB_PALM, body=(-18, -30, 0), rightArm=R_CHAMBER, leftArm=HL((-0.06, -0.05, -1), (-0.1, 1.3, -0.82))), "leftArm", 0.0)
+PRFB_KICK = G(body=(10, 60, 0), rl=(-95, 0, -10), ll=(8, 8, 8), look=(-6, -40), rightArm=R_BACK_LO, leftArm=L_BACK_LO)
+anim("prfb_flurry", 28, seq([(0, LIN, PRF_STANCE)] + [(3 + k * 4, EX, PRFB_PALM if k % 2 == 0 else PRFB_LP) for k in range(5)] + [(21, IO, dict(PRF_STANCE, body=(0, -40, 0))), (23, EX, PRFB_KICK), (26, LIN, PRFB_KICK), (28, IO, PRF_STANCE)]))
 anim("prfb_flurry_s", 18, seq([(0, LIN, PRF_STANCE)] + [(3 + k * 4, EX, PRFB_PALM if k % 2 == 0 else PRFB_LP) for k in range(3)] + [(18, IO, PRF_STANCE)]))
 # ── 흑건 사수 (참고: 받은 영상 — 손가락 사이 흑건을 부채꼴로 던짐 · 낮게 미끄러져 걷어참 · 초승달로 올려벰 · 흑건을 내밀고 돌진 · 뛰어올라 내리꽂는 빛기둥 · 공중에서 비처럼) ──
 PRH_X = G(body=(-8, 20, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(6, -14), sink=0.06,   # 두 팔을 가슴 앞에서 엇갈려 흑건을 모음

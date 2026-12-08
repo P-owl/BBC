@@ -124,7 +124,7 @@
     "easing": "EASEOUTEXPO",
     "turn": 0,
     "body": {
-     "pitch": 12,
+     "pitch": 4,
      "yaw": 14,
      "roll": 0
     }
@@ -134,7 +134,7 @@
     "easing": "EASEOUTEXPO",
     "turn": 0,
     "head": {
-     "pitch": -26,
+     "pitch": -14,
      "yaw": 14,
      "roll": 0
     }
@@ -166,7 +166,7 @@
     "easing": "LINEAR",
     "turn": 0,
     "body": {
-     "pitch": 12,
+     "pitch": 4,
      "yaw": 14,
      "roll": 0
     }
@@ -176,7 +176,7 @@
     "easing": "LINEAR",
     "turn": 0,
     "head": {
-     "pitch": -26,
+     "pitch": -14,
      "yaw": 14,
      "roll": 0
     }
