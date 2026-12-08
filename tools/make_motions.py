@@ -990,6 +990,16 @@ def aimed(pose, arm="rightArm", xc=0.0, y=None):
     return build(phi, el)
 
 
+def HW(arm, body, u, f, reach=0.42):
+    """세계 방향으로 팔 자세: u = 위팔, f = 아래팔(= 성전·무기가 뻗는 쪽) — 몸을 숙이거나 비틀어도 무기가 그 방향을 향함
+    (세계: x 오른쪽, y 위, -z 앞). 몸 기울기를 빼고 몸 기준으로 바꿔 HT 로"""
+    import numpy as _np
+    W = _Wb(body); uu = W.T @ _np.array(u, float); ff = W.T @ _np.array(f, float)
+    uu /= _np.linalg.norm(uu); ff /= _np.linalg.norm(ff)
+    sh = _np.array(SH_R if arm == "R" else SH_L)
+    return HT(tuple(sh), tuple(uu), tuple(sh + 0.25 * uu + reach * ff))
+
+
 def AIR(body=(0, 0, 0), rl=(-34, 22, 56), ll=(14, 20, 34), look=(0, 0), **arms):
     """공중 자세 (다리는 몸 기준, 땅에 안 붙임)"""
     out = dict(body=body, head=(body[0] + look[0], body[1] + look[1], 0), rightLeg=(rl[0], 0, rl[1], rl[2]), leftLeg=(ll[0], 0, -ll[1], ll[2]), bodyPos=(0, 0, 0))
@@ -3162,13 +3172,21 @@ PRH_GUN_R = HR((0.4, -0.88, 0.25), (0.42, 0.78, 0.16))           # 오른손을 
 # 받은 각성 스프라이트 대기: 다리를 넓게 벌려 서고 성전은 오른쪽 등 뒤로 세움 · 왼팔은 굽혀 손을 허리 앞에
 PRH_STANCE = solved(G(body=(-4, -20, 0), rl=(14, 16, 22), ll=(-14, 16, 24), look=(2, 16), sink=0.04, rightArm=PRH_GUN_R, leftArm=HL((-0.5, -0.75, -0.3), (-0.36, 1.0, -0.3))))
 anim("stance_prh", 60, seq([(0, LIN, PRH_STANCE), (30, IO, dict(body=(-7, -18, 0))), (60, IO, PRH_STANCE)]), loop=True, ret=0)
-# 받은 각성 스프라이트 포격: 몸을 옆으로 틀고 오른팔을 앞으로 곧게 (성전이 팔 아래로 앞을 겨눔) · 왼팔은 뒤로 뻗어 버팀
-PRH_AIM = G(body=(-4, 42, 0), rl=LUNGE_RL, ll=LUNGE_LL, look=(0, -40), sink=0.14,
-          rightArm=HR((0.66, 0.0, -0.75), (0.74, 1.37, -0.44)), leftArm=HL((-0.7, -0.3, 0.65), (-0.78, 1.12, 0.5)))
-PRH_RECOIL = dict(PRH_AIM, body=(4, 42, 0), rightArm=HR((0.64, 0.1, -0.76), (0.74, 1.45, -0.42)))
+# 포격 (받은 영상 4.5~5.0초 · 스프라이트 268~269): 다리를 넓게 버티고 성전을 오른 허리에 끼고 앞을 겨눔, 왼손은 앞 손잡이를 받침 (두 손)
+#   전엔 오른팔 하나로 내밀고 왼팔은 뒤로 쭉 뻗어 — 게임 촬영에서 한 팔로 'T' 자처럼 보였음
+_B_AIM = (2, -16, 0)
+PRH_AIM = G(body=_B_AIM, rl=(22, 16, 18), ll=(-26, 16, 30), look=(2, 16), sink=0.16,
+          rightArm=HW("R", _B_AIM, (0.15, -0.95, 0.15), (0.0, 0.0, -1.0)), leftArm=HW("L", _B_AIM, (0.35, -0.65, -0.65), (0.6, -0.1, -0.8), 0.36))
+_B_REC = (10, -16, 0)
+PRH_RECOIL = dict(G(body=_B_REC, rl=(22, 16, 18), ll=(-26, 16, 30), look=(-4, 16), sink=0.14, z=-0.12,
+          rightArm=HW("R", _B_REC, (0.15, -0.9, 0.3), (0.0, 0.26, -0.97)), leftArm=HW("L", _B_REC, (0.35, -0.6, -0.65), (0.6, 0.15, -0.8), 0.36)))
 anim("prh_fire", 18, seq([(0, LIN, PRH_STANCE), (4, IO, PRH_AIM), (7, LIN, PRH_AIM), (8, EX, PRH_RECOIL), (13, IO, PRH_AIM), (18, IO, PRH_STANCE)]))
-PRH_OVER = G(body=(12, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(-18, 0), rightArm=HR((0.15, 0.95, 0.25), (0.2, 2.2, 0.15)), leftArm=HL((-0.15, 0.95, 0.25), (-0.2, 2.2, 0.15)))
-PRH_SLAM = G(body=(-38, 0, 0), rl=WIDE_RL, ll=WIDE_LL, look=(26, 0), sink=0.4, rightArm=HR((0.05, -0.25, -0.97), (0.05, 0.75, -0.75)), leftArm=HL((-0.15, -0.3, -0.94), (-0.05, 0.8, -0.7)))
+# 내리찍기 (받은 영상 32.0~32.5초): 성전을 몸 앞에 곧게 세워 들었다가 → 다리를 넓게 낮추며 앞으로 내리쳐 성전이 앞 아래로 비스듬히 땅에 박힘
+#   전엔 몸을 38° 숙여 성전을 발 앞에 세로로 꽂고 껴안은 듯 보였음
+_B_OVER = (6, 0, 0)
+PRH_OVER = G(body=_B_OVER, rl=(14, 16, 16), ll=(-16, 16, 20), look=(-10, 0), rightArm=HW("R", _B_OVER, (0.25, 0.5, -0.83), (0.0, 1.0, 0.1)), leftArm=HW("L", _B_OVER, (0.3, 0.2, -0.93), (0.15, 0.95, 0.2), 0.3))
+_B_SLAM = (-18, 0, 0)
+PRH_SLAM = G(body=_B_SLAM, rl=(28, 18, 40), ll=(-36, 18, 58), look=(14, 0), sink=0.34, rightArm=HW("R", _B_SLAM, (0.1, -0.35, -0.93), (0.0, -0.5, -0.87)), leftArm=HW("L", _B_SLAM, (0.3, -0.45, -0.84), (0.25, -0.45, -0.86), 0.32))
 anim("prh_smash", 22, seq([(0, LIN, PRH_STANCE), (6, IO, PRH_OVER), (10, EX, PRH_SLAM), (17, LIN, PRH_SLAM), (22, IO, PRH_STANCE)]))
 PRH_THRUST = G(body=(-30, -30, 0), rl=DEEP_RL, ll=DEEP_LL, look=(18, 26), sink=0.3, z=0.5, rightArm=HR((0.04, -0.05, -1), (0.08, 1.25, -0.88)), leftArm=HL((-0.45, -0.3, 0.84), (-0.55, 1.0, 0.65)))
 # 받은 스프라이트 (보통 시엘 마지막 기술): 낮게 주저앉아 두 손으로 성전을 허리 앞에 가로로 받침 → 일어서며 비스듬히 위로 밀어 올림 (말뚝이 튀어나옴)
@@ -3179,17 +3197,27 @@ PRH_PUP = G(body=(-20, 36, 0), rl=(36, 10, 18), ll=(-60, 10, 90), look=(12, -32)
 PRH_PRISE = G(body=(-4, -10, 0), rl=(16, 16, 22), ll=(-16, 16, 26), look=(2, 10), sink=0.08,
           rightArm=HR((0.45, -0.85, -0.25), (0.42, 1.05, -0.32)), leftArm=HL((-0.55, -0.6, -0.5), (-0.4, 1.0, -0.4)))
 anim("prh_pile", 24, seq([(0, LIN, PRH_STANCE), (4, IO, PRH_PCROUCH), (7, LIN, dict(PRH_PCROUCH, body=(-32, 30, 0))), (8, EX, PRH_PUP), (12, LIN, PRH_PUP), (13, EX, dict(PRH_PUP, body=(-22, 36, 0))), (17, LIN, PRH_PUP), (21, IO, PRH_PRISE), (24, IO, PRH_STANCE)]))
-# 받은 각성 스프라이트 질주: 몸을 거의 눕혀 낮게 날아감 · 다리는 뒤로 곧게 · 왼팔을 앞으로 내뻗고 성전은 몸 아래로 끼고 앞을 겨눔
-PRH_GLIDE = AIR(body=(-68, -8, 0), rl=(8, 6, 14), ll=(-6, 6, 30), look=(58, 6),
-          rightArm=HR((0.3, 0.95, 0.05), (0.36, 2.08, 0.22)), leftArm=HL((-0.2, 0.95, -0.2), (-0.3, 2.05, -0.3)))
+# 질주 (받은 영상 1.25·15.5초 · 스프라이트 72~80): 땅에 붙어 낮게 미끄러짐 — 앞무릎을 깊게 굽히고 뒷다리는 뒤로 곧게, 상체는 앞으로 눕힘,
+#   성전은 몸 아래로 끼고 앞을 겨눔 · 왼팔은 뒤 위로 뻗음. 전엔 공중에 수평으로 떠서 성전이 등 위로 솟아 '날아가는' 듯 보였음
+_B_GL = (-52, -6, 0)
+PRH_GLIDE = G(body=_B_GL, rl=(58, 8, 6), ll=(-38, 8, 100), look=(44, 6), sink=0.5,
+          rightArm=HW("R", _B_GL, (0.25, -0.55, -0.8), (0.0, -0.18, -0.98)), leftArm=HW("L", _B_GL, (-0.35, 0.35, 0.87), (-0.25, 0.5, 0.83)))
 anim("prh_glide", 16, seq([(0, LIN, PRH_STANCE), (3, IO, PRH_GLIDE), (13, LIN, PRH_GLIDE), (16, IO, PRH_STANCE)]))
-# 받은 스프라이트: 팔을 어깨 높이로 곧게 뻗어 칼을 수평으로 휘두름 · 왼팔은 반대로 펼침
-PRH_SWEEP_R = G(body=(-10, 60, 0), rl=WIDE_RL, ll=WIDE_LL, look=(6, -40), sink=0.2, rightArm=HR((0.97, 0.02, 0.22), (1.06, 1.38, 0.2)), leftArm=HL((-0.9, 0.1, -0.4), (-1.0, 1.45, -0.42)))
-PRH_SWEEP_L = dict(PRH_SWEEP_R, body=(-10, -60, 0), head=(6, 40, 0), rightArm=HR((-0.35, 0.02, -0.94), (-0.78, 1.42, -0.55)), leftArm=HL((-0.9, 0.1, 0.42), (-1.0, 1.45, 0.45)))
-anim("prh_spin", 24, seq([(0, LIN, PRH_STANCE), (4, IO, PRH_SWEEP_R), (8, EX, PRH_SWEEP_L), (12, IO, dict(PRH_SWEEP_R, body=(-12, 70, 0))), (16, EX, PRH_SWEEP_L), (20, LIN, PRH_SWEEP_L), (24, IO, PRH_STANCE)]))
-# 받은 스프라이트: 몸을 앞으로 눕히고 다리는 뒤로, 팔을 앞 아래로 곧게 뻗어 성전으로 땅을 겨눔
-PRH_AIRDOWN = AIR(body=(-46, 0, 0), rl=(10, 8, 30), ll=(-12, 8, 60), look=(50, 0), rightArm=HR((0.1, -0.35, -0.93), (0.12, 1.0, -0.78)), leftArm=HL((-0.6, 0.3, 0.75), (-0.8, 1.6, 0.55)))
-anim("prh_airfire", 18, seq([(0, LIN, AIR(body=(0, 0, 0))), (4, IO, PRH_AIRDOWN), (7, LIN, PRH_AIRDOWN), (8, EX, dict(PRH_AIRDOWN, body=(-20, 0, 0))), (18, LIN, PRH_AIRDOWN)]))
+# 회전 베기 (받은 영상 16.0~16.75초 · 29.0~30.5초): 오른어깨를 뒤로 감아 칼을 오른 뒤로 → 몸통째 돌며 어깨 높이로 가로 휘둘러 왼 앞까지 →
+#   머리 위로 치켜 올려 → 깊게 주저앉으며 무릎 높이로 낮게 쓸어 벰. 전엔 꼿꼿이 선 채 팔만 좌우로 흔들고 칼이 머리 위로 곧게 솟았음
+_B_W = (-6, -50, 0); _B_S1 = (-14, 48, 0); _B_UP = (4, 20, 0); _B_LOW = (-26, 40, 0)
+PRH_SPIN_W = G(body=_B_W, rl=(16, 18, 26), ll=(-20, 18, 30), look=(4, 40), sink=0.16, rightArm=HW("R", _B_W, (0.9, 0.1, 0.4), (0.75, 0.15, 0.65)), leftArm=HW("L", _B_W, (-0.3, -0.4, -0.87), (0.1, 0.2, -0.97), 0.32))
+PRH_SPIN_1 = G(body=_B_S1, rl=(22, 18, 30), ll=(-30, 18, 44), look=(8, -38), sink=0.22, rightArm=HW("R", _B_S1, (-0.35, 0.05, -0.94), (-0.8, 0.05, -0.6)), leftArm=HW("L", _B_S1, (-0.85, -0.2, 0.5), (-0.6, -0.3, 0.75), 0.32))
+PRH_SPIN_UP = G(body=_B_UP, rl=(14, 16, 16), ll=(-18, 16, 22), look=(-8, -16), sink=0.06, rightArm=HW("R", _B_UP, (0.35, 0.85, -0.4), (0.1, 0.9, 0.42)), leftArm=HW("L", _B_UP, (-0.7, -0.4, -0.6), (-0.3, 0.3, -0.9), 0.32))
+PRH_SPIN_LOW = G(body=_B_LOW, rl=(32, 20, 60), ll=(-40, 20, 90), look=(16, -34), sink=0.5, rightArm=HW("R", _B_LOW, (-0.3, -0.55, -0.78), (-0.75, -0.35, -0.56)), leftArm=HW("L", _B_LOW, (-0.9, 0.0, 0.42), (-0.7, 0.2, 0.68), 0.32))
+anim("prh_spin", 24, seq([(0, LIN, PRH_STANCE), (3, IO, PRH_SPIN_W), (6, EX, PRH_SPIN_1), (8, LIN, dict(PRH_SPIN_1, body=(-14, 54, 0))), (11, IO, PRH_SPIN_UP),
+     (14, EX, PRH_SPIN_LOW), (19, LIN, dict(PRH_SPIN_LOW, body=(-24, 44, 0))), (24, IO, PRH_STANCE)]))
+# 공중 포격 (받은 영상 45.6~46.0초): 공중에서 무릎을 당기고 두 손으로 성전을 발밑으로 곧게 겨눠 쏨 (빛줄기가 수직으로) → 반동으로 몸이 젖혀짐
+#   전엔 몸을 엎드리듯 눕히고 총이 늘어뜨린 팔로 여겨져 위로 뒤집혀 뒤 아래를 겨눴음
+_B_AD = (-14, 0, 0); _B_AD2 = (-2, 0, 0)
+PRH_AIRDOWN = AIR(body=_B_AD, rl=(-62, 12, 96), ll=(-30, 10, 104), look=(30, 0), rightArm=HW("R", _B_AD, (0.15, -0.6, -0.78), (0.0, -0.96, -0.28)), leftArm=HW("L", _B_AD, (0.3, -0.55, -0.78), (0.45, -0.75, -0.48), 0.34))
+PRH_AIRREC = AIR(body=_B_AD2, rl=(-56, 12, 90), ll=(-24, 10, 96), look=(20, 0), rightArm=HW("R", _B_AD2, (0.15, -0.5, -0.85), (0.0, -0.85, -0.52)), leftArm=HW("L", _B_AD2, (0.3, -0.5, -0.8), (0.45, -0.65, -0.6), 0.34))
+anim("prh_airfire", 18, seq([(0, LIN, AIR(body=(0, 0, 0))), (4, IO, PRH_AIRDOWN), (7, LIN, PRH_AIRDOWN), (8, EX, PRH_AIRREC), (12, IO, PRH_AIRDOWN), (18, LIN, PRH_AIRDOWN)]))
 # 받은 각성 스프라이트: 오른 무릎을 높이 들고 성전을 머리 위로 곧게 세움
 PRH_LIFT = dict(G(body=(4, -20, 0), rl=STAND_RL, ll=STAND_LL, look=(-6, 20), rightArm=HR((0.4, -0.86, -0.3), (0.47, 1.52, -0.14)), leftArm=HL((-0.55, -0.7, -0.4), (-0.3, 0.95, -0.25))),
           rightLeg=(-85, 0, 8, 100))

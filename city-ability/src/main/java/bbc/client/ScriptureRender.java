@@ -38,7 +38,8 @@ public class ScriptureRender extends FeatureRenderer<AbstractClientPlayerEntity,
         Quaternionf q = new Quaternionf().rotationZYX(arm.roll, arm.yaw, arm.pitch);
         if (bend != null && bend[1] != 0f) { float ax = -bend[0]; q.mul(new Quaternionf().rotateAxis(bend[1], (float) Math.cos(ax), 0, (float) Math.sin(ax))); }
         org.joml.Vector3f d = q.transform(new org.joml.Vector3f(0, 1, 0));
-        return d.y > 0.55f;
+        // 늘어뜨린 팔만 (아래로 + 앞으로 별로 안 나감). 앞 아래를 겨누는 팔(공중 포격 · 내리찍기 · 질주)은 그대로 — 전엔 이때도 뒤집혀 총구가 위·뒤로 갔음 (게임 촬영)
+        return d.y > 0.55f && d.z > -0.38f;
     }
     public static boolean holds(int id) { Long h = HOLD.get(id); return h != null && System.currentTimeMillis() - h < ShotRig.holdMs(); }
 
