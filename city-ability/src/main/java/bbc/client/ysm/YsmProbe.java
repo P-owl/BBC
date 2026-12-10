@@ -281,7 +281,7 @@ public final class YsmProbe {
 
     /**
      * 렌더러 · 플레이어 · YSM 정적 필드에서 시작해 너비 우선으로 내려가며 뼈 모양 객체를 모은 묶음을 찾음.
-     * 뼈 20개 이상을 담은 Map 을 '뼈대' 로 보고, 플레이어·렌더러에서 닿은 것을 먼저 고름 (캐시 사본보다 지금 그리는 사본).
+     * 뼈 20개 이상을 담은 Map 을 '뼈대' 로 보고, 가장 큰 것을 고름 (1인칭 팔 모델 같은 작은 뼈대 말고 몸 전체).
      */
     private static Skel walk(AbstractClientPlayerEntity player, Object renderer, boolean verbose) {
         long t0 = System.nanoTime();
@@ -354,9 +354,9 @@ public final class YsmProbe {
             for (Object b : groups.get(g)) { Bone bn = bone(b); if (bn != null) bones.putIfAbsent(bn.name, bn); }
             if (bones.size() >= 20) found.add(new Skel(owner, bones, path(g, parent, via)));
         }
+        // 가장 큰 뼈대 = 몸 전체 모델 (작은 것은 1인칭 팔 모델 등)
         Skel pick = null;
-        for (Skel s : found) if (s.path.startsWith("player") || s.path.startsWith("renderer")) { pick = s; break; }
-        if (pick == null && !found.isEmpty()) pick = found.get(0);
+        for (Skel s : found) if (pick == null || s.bones.size() > pick.bones.size()) pick = s;
         if (verbose) {
             LOG.info("[bbc.ysm] 걸음 {} 객체 · {} ms · 뼈 클래스 {} · 뼈 묶음 {} · 뼈대 후보 {}", nodes, (System.nanoTime() - t0) / 1_000_000, boneClasses.size(), groups.size(), found.size());
             for (Class<?> bc : boneClasses) LOG.info("[bbc.ysm] 뼈 클래스 모양: {}", shape(bc));
