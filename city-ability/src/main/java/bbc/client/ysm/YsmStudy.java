@@ -34,7 +34,10 @@ public final class YsmStudy {
 
     // ───────────────────────── 시작 · 멈춤 ─────────────────────────
 
-    static String start() {
+    static String start() { return start(null); }
+
+    /** only: 이 모델만 (null 이면 넣어 둔 모델 전부) */
+    static String start(String only) {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.getServer() == null || c.player == null) return "싱글플레이에서만 됩니다";
         String name = c.player.getName().getString();
@@ -43,6 +46,7 @@ public final class YsmStudy {
             String id = m.replace("\"", "");
             if (id.contains("/") || id.equals("default")) continue;            // YSM 기본 내장 모델은 빼고 넣어 둔 것만
             if (id.toLowerCase(Locale.ROOT).contains("closure")) continue;     // 분석 금지 조건이 있는 모델
+            if (only != null && !id.equalsIgnoreCase(only)) continue;
             models.add(id);
         }
         if (models.isEmpty()) return "관찰할 모델이 없습니다 (config/yes_steve_model/custom · auth)";
@@ -81,6 +85,7 @@ public final class YsmStudy {
         STEPS.add(new Step("입히기", 70, false, new int[0], () -> {
             model = m;
             List<String> tex = suggest("ysm model set " + name + " " + m + " ");
+            cmd("ysm model disable " + name + " false");      // 자기 스킨 모드(YSM Own Skin)가 꺼 둔 경우
             cmd("ysm model set " + name + " " + m + " " + (tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
             YsmProbe.skel = null; YsmProbe.lastScan = 0;
         }, null));
@@ -100,7 +105,7 @@ public final class YsmStudy {
             YsmProbe.LOG.info("[bbc.ysm] 관찰 {} 애니메이션 {}개: {}", m, anims.size(), anims);
             List<Step> add = new ArrayList<>();
             for (String a : anims) {
-                add.add(new Step("play_" + safe(a), 170, true, new int[]{25, 70, 130}, () -> cmd(playName.replace("%a", a)), null));
+                add.add(new Step("play_" + safe(a), 200, true, new int[]{10, 30, 60, 100, 150, 195}, () -> cmd(playName.replace("%a", a)), null));
                 add.add(new Step("쉼", 30, false, new int[0], null, null));
             }
             for (int i = add.size() - 1; i >= 0; i--) STEPS.addFirst(add.get(i));
