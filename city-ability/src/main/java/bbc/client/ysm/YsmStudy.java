@@ -273,10 +273,12 @@ public final class YsmStudy {
         if (server == null) return out;
         try {
             var list = server.submit(() -> {
-                var disp = server.getCommandManager().getDispatcher();
-                var sg = disp.getCompletionSuggestions(disp.parse(partial, server.getCommandSource())).get(5, java.util.concurrent.TimeUnit.SECONDS);
                 List<String> l = new ArrayList<>();
-                for (var x : sg.getList()) l.add(x.getText());
+                try {
+                    var disp = server.getCommandManager().getDispatcher();
+                    var sg = disp.getCompletionSuggestions(disp.parse(partial, server.getCommandSource())).get(5, java.util.concurrent.TimeUnit.SECONDS);
+                    for (var x : sg.getList()) l.add(x.getText());
+                } catch (Exception e) { YsmProbe.LOG.warn("[bbc.ysm] 자동 완성 오류: {}", partial, e); }
                 return l;
             }).get(8, java.util.concurrent.TimeUnit.SECONDS);
             out.addAll(list);
