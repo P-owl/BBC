@@ -57,6 +57,10 @@ public final class WorldFx {
     public static void slash(ServerWorld w, Vec3d o, Vec3d f, double radius, double tilt, boolean reverse, int rgb) {
         send(w, o, "slash:" + v(o) + "," + n(f.x) + "," + n(f.z) + "," + n(radius) + "," + n(tilt) + "," + (reverse ? 1 : 0) + "," + rgb);
     }
+    /** 띠 굵기를 바꾼 칼자국 (widthMul 1 = 기본) */
+    public static void slash(ServerWorld w, Vec3d o, Vec3d f, double radius, double tilt, boolean reverse, int rgb, double widthMul) {
+        send(w, o, "slash:" + v(o) + "," + n(f.x) + "," + n(f.z) + "," + n(radius) + "," + n(tilt) + "," + (reverse ? 1 : 0) + "," + rgb + "," + n(widthMul));
+    }
     /** 바닥 충격파: r0 → r1 로 퍼지며 얇아짐 */
     public static void wave(ServerWorld w, Vec3d c, double r0, double r1, int life, int rgb) {
         send(w, c, "wave:" + v(c) + "," + n(r0) + "," + n(r1) + "," + life + "," + rgb);

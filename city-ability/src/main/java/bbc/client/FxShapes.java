@@ -31,7 +31,7 @@ public final class FxShapes {
             String k = spec.substring(0, c);
             String[] a = spec.substring(c + 1).split(",");
             Fx f = switch (k) {
-                case "slash" -> new Smear(v(a, 0), new Vec3d(d(a, 3), 0, d(a, 4)), d(a, 5), d(a, 6), i(a, 7) == 1, col(a, 8));
+                case "slash" -> new Smear(v(a, 0), new Vec3d(d(a, 3), 0, d(a, 4)), d(a, 5), d(a, 6), i(a, 7) == 1, col(a, 8), a.length > 9 ? d(a, 9) : 1);
                 case "wave" -> new GroundWave(v(a, 0), d(a, 3), d(a, 4), i(a, 5), col(a, 6));
                 case "ring" -> new Ring3(v(a, 0), v(a, 3), d(a, 6), d(a, 7), d(a, 8), i(a, 9), col(a, 10));
                 case "burst" -> new Spikes(v(a, 0), v(a, 3), d(a, 6), col(a, 7), col(a, 8), i(a, 9));
@@ -117,10 +117,10 @@ public final class FxShapes {
     // ───────── 칼자국 ─────────
     /** 붓으로 그은 초승달: 0~2틱 동안 끝이 그어 나가고 (휘두르는 방향이 보임) 3~8틱 얇아지며 사라짐. 바깥 날이 진하고 안쪽으로 옅어짐 */
     static final class Smear extends Fx {
-        final Vec3d o, f, side; final double radius; final boolean rev; final float[] col; final boolean light;
-        Smear(Vec3d o, Vec3d f0, double radius, double tilt, boolean rev, float[] col) {
+        final Vec3d o, f, side; final double radius, wmul; final boolean rev; final float[] col; final boolean light;
+        Smear(Vec3d o, Vec3d f0, double radius, double tilt, boolean rev, float[] col, double wmul) {
             super(9);
-            this.o = o; this.radius = radius; this.rev = rev; this.col = col; light = lum(col) > 0.75f;
+            this.o = o; this.radius = radius; this.rev = rev; this.col = col; this.wmul = wmul; light = lum(col) > 0.75f;
             f = f0.lengthSquared() < 1e-6 ? new Vec3d(0, 0, 1) : f0.normalize();
             Vec3d r = new Vec3d(-f.z, 0, f.x);
             double t = Math.toRadians(tilt);
@@ -148,7 +148,7 @@ public final class FxShapes {
                 if (u1 > head) break;
                 double s0 = rev ? 1 - u0 : u0, s1 = rev ? 1 - u1 : u1;
                 double a0 = Math.PI * (s0 - 0.5) * 0.95, a1 = Math.PI * (s1 - 0.5) * 0.95;
-                double w0 = (0.2 + 0.45 * Math.cos(a0)) * thin * widthMul, w1 = (0.2 + 0.45 * Math.cos(a1)) * thin * widthMul;
+                double w0 = (0.2 + 0.45 * Math.cos(a0)) * thin * widthMul * wmul, w1 = (0.2 + 0.45 * Math.cos(a1)) * thin * widthMul * wmul;
                 float tail0 = (float) (0.55 + 0.45 * (u0 / Math.max(0.01, head))), tail1 = (float) (0.55 + 0.45 * (u1 / Math.max(0.01, head)));
                 float al0 = alpha * tail0 * (float) thin, al1 = alpha * tail1 * (float) thin;
                 Vec3d c0 = at(a0, radius), c1 = at(a1, radius), d0 = wdir(a0), d1 = wdir(a1);

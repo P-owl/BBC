@@ -164,18 +164,18 @@ public final class ExecArts {
         Vec3d f = yawed(look(p), REND_YAW[k]), chest = p.getPos().add(0, 1.05, 0), o = chest.subtract(f.multiply(0.35));
         double r = REND_R[k], tilt = REND_TILT[k];
         boolean rev = REND_REV[k];
-        WorldFx.slash(w, o, f, r, tilt, rev, ARC);
-        WorldFx.slash(w, o, f, r + 0.12, tilt, rev, ARC_GLOW);
+        WorldFx.slash(w, o, f, r, tilt, rev, ARC, 0.45);              // 흰 초승달 (영상의 호는 가늘고 끝이 뾰족)
+        WorldFx.slash(w, o, f, r + 0.14, tilt, rev, ARC_GLOW, 0.26);  // 바깥 가장자리 푸른 번짐
         if (k == REND_T.length - 1) {   // 마지막: 두 팔을 펼쳐 둥글게 한 바퀴
-            WorldFx.slash(w, o, f.multiply(-1), r, tilt, !rev, ARC);
+            WorldFx.slash(w, o, f.multiply(-1), r, tilt, !rev, ARC, 0.45);
             WorldFx.ring(w, chest, new Vec3d(0, 1, 0), 0.8, 3.0, 0.18, 9, ARC_GLOW);
         }
         keyLines(w, o, f, r * 0.55, tilt, rev);
         // 잔해를 가루로: 호 앞쪽 (오른쪽·왼쪽으로 번갈아)
         Vec3d side = new Vec3d(-f.z, 0, f.x).multiply((k % 2 == 0 ? 1 : -1) * 0.6);
         Vec3d cut = o.add(f.multiply(r * 0.85)).add(side).add(0, (k % 3 - 1) * 0.35, 0);
-        fx(w, cut, "rocks:" + v(cut) + ",3,0.32,40," + seed(w) + "," + n(p.getY()));   // 공중에서 터진 조각이 발밑 높이로 떨어짐
-        WorldFx.puff(w, cut, 0.9, 14, DUST);
+        fx(w, cut, "rocks:" + v(cut) + ",2,0.32,24," + seed(w) + "," + n(p.getY()));   // 공중에서 터진 조각이 발밑 높이로 떨어짐
+        WorldFx.puff(w, cut, 0.7, 12, DUST);
         WorldFx.burst(w, cut, f, 0.55, DUST_DK, DUST);
         if (k == 3 || k == 7) WorldFx.glint(w, o.add(f.multiply(r)).add(0, 0.4, 0), 1.1, VIOLET);
         // 날아드는 것 (투사체) 은 베어 떨굼
