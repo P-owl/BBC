@@ -31,7 +31,13 @@ public final class YsmProbe {
     /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
     static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || !SET.isEmpty() || !ADD.isEmpty()); }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || !SET.isEmpty() || !ADD.isEmpty()); }
+    /** /bbcysm bones · survey — 뼈 목록, 몇 초 동안 각 뼈 슬롯 값의 최소·최대 (움직이는 뼈와 그 범위만, 곡선은 남기지 않음) */
+    static boolean listBones;
+    static long surveyUntil;
+    static int surveyNo;
+    static String surveyTag = "";
+    static final Map<String, float[]> SURVEY = new LinkedHashMap<>();
 
     private static final String PKG = "com.elfmcys.";
     private static List<String> classNames;
@@ -71,6 +77,11 @@ public final class YsmProbe {
                     say(c, "add " + ADD.keySet()); return 1;
                 })))))
                 .then(L.apply("clear").executes(c -> { SET.clear(); ADD.clear(); say(c, "set/add 지움"); return 1; }))
+                .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
+                .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
+                    surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
+                    say(c, "뼈 움직임 범위 기록 " + c.getArgument("sec", Integer.class) + "초 (" + surveyTag + ")"); return 1;
+                })))
                 .then(L.apply("bridge").executes(c -> {
                     bridge = !bridge;
                     if (!bridge && skel != null && bbc.client.BbcClient.anim()) YsmBridge.release(skel);
@@ -183,7 +194,7 @@ public final class YsmProbe {
             try { Skel s = walk(player, renderer, true); if (player == MinecraftClient.getInstance().player && s != null) skel = s; } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
         }
         if (player != MinecraftClient.getInstance().player) return;   // 시험: 내 플레이어만
-        boolean work = watch > 0 || bridge || !SET.isEmpty() || !ADD.isEmpty();
+        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || !SET.isEmpty() || !ADD.isEmpty();
         if (!work) return;
         if (skel == null) {
             if (now - lastScan < 5000) return;
@@ -198,6 +209,35 @@ public final class YsmProbe {
             for (String n : new String[]{"MRoot", "Root", "AllBody", "UpBody", "UpperBody", "Head", "RightArm", "RightForeArm", "LeftArm", "RightLeg", "RightLowerLeg"}) {
                 Bone b = s.get(n);
                 if (b != null) LOG.info("[bbc.ysm] 슬롯 {} 피벗({},{},{}) 기본({},{},{}) @{} = {}", n, b.px, b.py, b.pz, b.rx, b.ry, b.rz, b.at, b.slot());
+            }
+        }
+        if (listBones) {
+            listBones = false;
+            LOG.info("[bbc.ysm] 뼈 전체 {}개 ─ 이름 피벗(x,y,z) 기본회전(라디안) | 지금 회전 위치 크기", s.bones.size());
+            for (Bone b : s.bones.values())
+                LOG.info(String.format(Locale.ROOT, "[bbc.ysm] 뼈 %-26s p(%.2f,%.2f,%.2f) r(%.2f,%.2f,%.2f) | %.2f %.2f %.2f  %.2f %.2f %.2f  %.2f %.2f %.2f",
+                        b.name, b.px, b.py, b.pz, b.rx, b.ry, b.rz, b.m[b.at], b.m[b.at + 1], b.m[b.at + 2], b.m[b.at + 3], b.m[b.at + 4], b.m[b.at + 5], b.m[b.at + 6], b.m[b.at + 7], b.m[b.at + 8]));
+        }
+        if (surveyUntil > 0) {
+            for (Bone b : s.bones.values()) {
+                float[] r = SURVEY.computeIfAbsent(b.name, k -> { float[] z = new float[18]; for (int i = 0; i < 9; i++) { z[i] = Float.MAX_VALUE; z[9 + i] = -Float.MAX_VALUE; } return z; });
+                for (int i = 0; i < 9; i++) { float v = b.m[b.at + i]; if (v < r[i]) r[i] = v; if (v > r[9 + i]) r[9 + i] = v; }
+            }
+            if (now > surveyUntil) {
+                surveyUntil = 0;
+                int moving = 0;
+                for (var en : SURVEY.entrySet()) {
+                    float[] r = en.getValue();
+                    StringBuilder sb = new StringBuilder();
+                    boolean mv = false;
+                    String[] ch = {"rx", "ry", "rz", "px", "py", "pz", "sx", "sy", "sz"};
+                    for (int i = 0; i < 9; i++) {
+                        float span = r[9 + i] - r[i];
+                        if (span > (i < 3 ? 0.02f : 0.05f)) { mv = true; sb.append(String.format(Locale.ROOT, " %s[%.2f..%.2f]", ch[i], r[i], r[9 + i])); }
+                    }
+                    if (mv) { moving++; LOG.info("[bbc.ysm] {} 움직임 {}:{}", surveyTag, en.getKey(), sb); }
+                }
+                LOG.info("[bbc.ysm] {} 끝 — 움직인 뼈 {}개 / {}", surveyTag, moving, SURVEY.size());
             }
         }
         if (bridge && bbc.client.BbcClient.anim()) YsmBridge.apply(player, s);
