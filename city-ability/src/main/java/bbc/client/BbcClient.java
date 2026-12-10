@@ -32,6 +32,9 @@ public class BbcClient implements ClientModInitializer {
     public static boolean combat = false;
     /** playerAnimator 가 깔려 있나 (없으면 모션 없이 돈다) */
     static final boolean ANIM = hasAnimator();
+    public static boolean anim() { return ANIM; }
+    /** 내 쪽에서만 모션 틀기 (시험 명령용) */
+    public static void playMotion(net.minecraft.client.network.AbstractClientPlayerEntity p, String motion) { if (ANIM) Anim.play(p, motion); }
 
     /** 모션의 팔꿈치·무릎 굽힘 {축, 각도(라디안)}. 모션이 없거나 playerAnimator 가 없으면 null (오토메일 그리기에서 씀) */
     public static float[] bend(net.minecraft.client.network.AbstractClientPlayerEntity p, String part) {

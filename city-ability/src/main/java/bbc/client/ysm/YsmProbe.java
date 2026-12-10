@@ -1,6 +1,7 @@
 package bbc.client.ysm;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,50 +14,198 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * 시험: YSM 이 메모리에 들고 있는 뼈대를 찾아 로그로 (뼈 이름 · 뼈 객체 모양 · 행렬 배열). -Dbbc.ysmProbe=true 일 때만.
+ * 시험: YSM 이 메모리에 들고 있는 뼈대를 찾아 로그로 남기고, 뼈 슬롯 값을 직접 바꿔 봄 (게임 안 /bbcysm).
  * YSM 은 클래스 이름이 버전마다 섞여서, 이름 대신 '모양' 으로 찾음 — 문자열 1 · float 3+ · int 2+ · Vector3f 1+ 인 객체가 뼈.
- * 착안: EpicYSM (Argorice, MIT) 의 YsmLiveSkeleton. 파일을 풀지 않고 YSM 이 이미 불러 둔 객체만 봄.
+ * 뼈마다 공유 float 배열 안의 12칸 슬롯(+ 옆 4칸)을 가리킴. 그리기 직전(첫 버퍼 요청)에 그 슬롯을 고치면 그 프레임 자세가 바뀜.
+ * 착안: EpicYSM (Argorice, MIT) 의 YsmLiveSkeleton / YsmSkeletonOverlay. 파일을 풀지 않고 YSM 이 이미 불러 둔 객체만 봄.
  */
 public final class YsmProbe {
     public static final Logger LOG = LoggerFactory.getLogger("bbc-ysm");
     public static final boolean ON = Boolean.getBoolean("bbc.ysmProbe");
-    /** 게임 안에서 /bbcysm dump 로 켬 — 다음 렌더 몇 번을 덤프 */
+    /** /bbcysm dump — 다음 렌더 몇 번을 덤프 */
     public static int armed;
-    public static boolean wanted() { return (ON || armed > 0) && ysm(); }
+    /** /bbcysm watch — 슬롯 값 로그 남은 횟수 */
+    static int watch;
+    /** /bbcysm bridge — 우리 모션(playerAnimator)을 YSM 뼈에 입힘 */
+    public static boolean bridge;
+    /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
+    static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    /** 클라이언트 명령 /bbcysm dump */
-    public static void registerCommand() {
-        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) ->
-            d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("bbcysm")
-                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("dump").executes(c -> {
-                    armed = 2; dumps = 0; lastDump = 0;
-                    c.getSource().sendFeedback(net.minecraft.text.Text.literal("[bbc] YSM " + (ysm() ? "있음" : "없음") + " — 다음 렌더에서 뼈대를 로그로 (logs/latest.log)"));
-                    return 1;
-                }))));
-    }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || !SET.isEmpty() || !ADD.isEmpty()); }
+
     private static final String PKG = "com.elfmcys.";
     private static List<String> classNames;
     private static int dumps;
-    private static long lastDump;
+    private static long lastDump, lastScan;
+    private static int frame;
+    /** 지금 쓰는 뼈대 (내 플레이어) */
+    static Skel skel;
 
     private YsmProbe() {}
 
     public static boolean ysm() { return FabricLoader.getInstance().isModLoaded("yes_steve_model"); }
 
-    /** 렌더 창이 열린 순간 (뼈대 자세가 계산된 뒤) — 몇 번만 덤프 */
+    // ───────────────────────── 명령 ─────────────────────────
+
+    public static void registerCommand() {
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) -> {
+            var L = (java.util.function.Function<String, com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>>)
+                    net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
+            var word = com.mojang.brigadier.arguments.StringArgumentType.word();
+            var flt = com.mojang.brigadier.arguments.FloatArgumentType.floatArg();
+            var idx = com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 15);
+            d.register(L.apply("bbcysm")
+                .then(L.apply("dump").executes(c -> {
+                    armed = 2; dumps = 0; lastDump = 0; skel = null;
+                    say(c, "YSM " + (ysm() ? "있음" : "없음") + " — 다음 렌더에서 뼈대를 로그로 (logs/latest.log)");
+                    return 1;
+                }))
+                .then(L.apply("rescan").executes(c -> { skel = null; lastScan = 0; say(c, "뼈대 다시 찾음 (다음 렌더)"); return 1; }))
+                .then(L.apply("watch").executes(c -> { watch = 8; frame = 0; say(c, "슬롯 값 8번 로그"); return 1; }))
+                .then(L.apply("set").then(arg("bone", word).then(arg("i", idx).then(arg("v", flt).executes(c -> {
+                    put(SET, c.getArgument("bone", String.class), c.getArgument("i", Integer.class), c.getArgument("v", Float.class));
+                    say(c, "set " + SET.keySet()); return 1;
+                })))))
+                .then(L.apply("add").then(arg("bone", word).then(arg("i", idx).then(arg("v", flt).executes(c -> {
+                    put(ADD, c.getArgument("bone", String.class), c.getArgument("i", Integer.class), c.getArgument("v", Float.class));
+                    say(c, "add " + ADD.keySet()); return 1;
+                })))))
+                .then(L.apply("clear").executes(c -> { SET.clear(); ADD.clear(); say(c, "set/add 지움"); return 1; }))
+                .then(L.apply("bridge").executes(c -> {
+                    bridge = !bridge;
+                    if (!bridge && skel != null && bbc.client.BbcClient.anim()) YsmBridge.release(skel);
+                    say(c, "모션 다리 " + (bridge ? "켬" : "끔") + (bbc.client.BbcClient.anim() ? "" : " (playerAnimator 없음)"));
+                    return 1;
+                }))
+                .then(L.apply("sign").then(arg("x", flt).then(arg("y", flt).then(arg("z", flt).executes(c -> {
+                    YsmBridge.SIGN[0] = c.getArgument("x", Float.class); YsmBridge.SIGN[1] = c.getArgument("y", Float.class); YsmBridge.SIGN[2] = c.getArgument("z", Float.class);
+                    say(c, "팔다리 부호 " + Arrays.toString(YsmBridge.SIGN)); return 1;
+                })))))
+                .then(L.apply("bodysign").then(arg("x", flt).then(arg("y", flt).then(arg("z", flt).executes(c -> {
+                    YsmBridge.BODY[0] = c.getArgument("x", Float.class); YsmBridge.BODY[1] = c.getArgument("y", Float.class); YsmBridge.BODY[2] = c.getArgument("z", Float.class);
+                    say(c, "몸 회전 부호 " + Arrays.toString(YsmBridge.BODY)); return 1;
+                })))))
+                .then(L.apply("bodypos").then(arg("x", flt).then(arg("y", flt).then(arg("z", flt).executes(c -> {
+                    YsmBridge.BODYPOS[0] = c.getArgument("x", Float.class); YsmBridge.BODYPOS[1] = c.getArgument("y", Float.class); YsmBridge.BODYPOS[2] = c.getArgument("z", Float.class);
+                    say(c, "몸 위치 부호 " + Arrays.toString(YsmBridge.BODYPOS)); return 1;
+                })))))
+                .then(L.apply("bend").then(arg("arm", flt).then(arg("leg", flt).executes(c -> {
+                    YsmBridge.ARM_BEND = c.getArgument("arm", Float.class); YsmBridge.LEG_BEND = c.getArgument("leg", Float.class);
+                    say(c, "굽힘 부호 팔 " + YsmBridge.ARM_BEND + " 다리 " + YsmBridge.LEG_BEND); return 1;
+                }))))
+                .then(L.apply("play").then(arg("motion", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                    var p = MinecraftClient.getInstance().player;
+                    if (p != null) bbc.client.BbcClient.playMotion(p, c.getArgument("motion", String.class));
+                    return 1;
+                }))));
+        });
+    }
+
+    private static <T> com.mojang.brigadier.builder.RequiredArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource, T> arg(String n, com.mojang.brigadier.arguments.ArgumentType<T> t) {
+        return net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument(n, t);
+    }
+
+    private static void say(com.mojang.brigadier.context.CommandContext<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> c, String s) {
+        c.getSource().sendFeedback(net.minecraft.text.Text.literal("[bbc] " + s));
+    }
+
+    private static void put(Map<String, float[]> m, String bone, int i, float v) {
+        float[] a = m.computeIfAbsent(bone, k -> { float[] z = new float[12]; Arrays.fill(z, Float.NaN); return z; });
+        if (i < 12) a[i] = v;
+    }
+
+    // ───────────────────────── 뼈 ─────────────────────────
+
+    /** YSM 뼈 하나: 이름 · 피벗 · 기본 회전 · 슬롯(공유 배열 + 시작 칸) */
+    public static final class Bone {
+        public final String name;
+        public final float[] m, aux;
+        public final int at, auxAt;
+        public final float px, py, pz, rx, ry, rz;
+        Bone(String name, float[] m, int at, float[] aux, int auxAt, float px, float py, float pz, float rx, float ry, float rz) {
+            this.name = name; this.m = m; this.at = at; this.aux = aux; this.auxAt = auxAt;
+            this.px = px; this.py = py; this.pz = pz; this.rx = rx; this.ry = ry; this.rz = rz;
+        }
+        String slot() {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 12; i++) sb.append(i == 0 ? "" : " ").append(String.format(Locale.ROOT, "%.3f", m[at + i]));
+            sb.append(" | aux");
+            if (aux != null) for (int i = 0; i < 4 && auxAt + i < aux.length; i++) sb.append(' ').append(String.format(Locale.ROOT, "%.3f", aux[auxAt + i]));
+            return sb.toString();
+        }
+    }
+
+    /** 한 모델의 뼈대 (주인 객체 · 이름 → 뼈) */
+    public static final class Skel {
+        public final Object owner;
+        public final Map<String, Bone> bones;
+        final String path;
+        Skel(Object owner, Map<String, Bone> bones, String path) { this.owner = owner; this.bones = bones; this.path = path; }
+        public Bone get(String n) { return bones.get(n); }
+    }
+
+    /** 뼈 객체 → Bone. 필드 순서: String 이름 · int · float×3 피벗 · float[] 슬롯 · int 시작 · float[] 옆칸 · int 시작 · Vector3f 기본 회전 */
+    static Bone bone(Object o) {
+        String name = null; List<Float> fl = new ArrayList<>(); List<float[]> arrs = new ArrayList<>(); List<Integer> after = new ArrayList<>();
+        org.joml.Vector3f rest = null;
+        float[] pending = null;
+        for (Class<?> t = o.getClass(); t != null && ysmClass(t); t = t.getSuperclass())
+            for (Field fd : fields(t)) {
+                if (Modifier.isStatic(fd.getModifiers()) || !fd.trySetAccessible()) continue;
+                try {
+                    Class<?> ft = fd.getType();
+                    if (ft == String.class) name = (String) fd.get(o);
+                    else if (ft == float.class) fl.add(fd.getFloat(o));
+                    else if (ft == float[].class) { pending = (float[]) fd.get(o); arrs.add(pending); after.add(-1); }
+                    else if (ft == int.class) { if (pending != null) { after.set(after.size() - 1, fd.getInt(o)); pending = null; } }
+                    else if (ft == org.joml.Vector3f.class && rest == null) rest = (org.joml.Vector3f) fd.get(o);
+                } catch (Throwable ignored) {}
+            }
+        if (name == null || arrs.size() < 1 || fl.size() < 3) return null;
+        int mi = 0;
+        for (int i = 1; i < arrs.size(); i++) if (arrs.get(i) != null && (arrs.get(mi) == null || arrs.get(i).length > arrs.get(mi).length)) mi = i;
+        float[] m = arrs.get(mi); int at = after.get(mi);
+        if (m == null || at < 0 || at + 12 > m.length) return null;
+        float[] aux = null; int auxAt = -1;
+        for (int i = 0; i < arrs.size(); i++) if (i != mi) { aux = arrs.get(i); auxAt = after.get(i); }
+        return new Bone(name, m, at, aux, auxAt, fl.get(0), fl.get(1), fl.get(2),
+                rest == null ? 0 : rest.x, rest == null ? 0 : rest.y, rest == null ? 0 : rest.z);
+    }
+
+    // ───────────────────────── 렌더 창 ─────────────────────────
+
+    /** 렌더 창이 열린 순간 (그 프레임 뼈대 계산이 끝나고 그리기 직전) */
     public static void onWindow(AbstractClientPlayerEntity player, Object renderer) {
         long now = System.currentTimeMillis();
-        if (dumps >= 6 || now - lastDump < 3000) return;
-        lastDump = now;
-        dumps++;
-        if (armed > 0) armed--;
-        LOG.info("[bbc.ysm] ===== 덤프 {} : 플레이어 {} · 렌더러 {}", dumps, player.getName().getString(), renderer.getClass().getName());
-        StackTraceElement[] st = Thread.currentThread().getStackTrace();
-        StringBuilder sb = new StringBuilder();
-        for (int i = 2; i < Math.min(st.length, 45); i++) sb.append(" <- ").append(st[i].getClassName().replace("net.minecraft.client.render.", "mc.")).append('.').append(st[i].getMethodName());
-        LOG.info("[bbc.ysm] 호출 경로:{}", sb);
-        try { walk(player, renderer); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
+        if (armed > 0 && dumps < 6 && now - lastDump >= 3000) {
+            lastDump = now; dumps++; armed--;
+            LOG.info("[bbc.ysm] ===== 덤프 {} : 플레이어 {} · 렌더러 {}", dumps, player.getName().getString(), renderer.getClass().getName());
+            try { Skel s = walk(player, renderer, true); if (player == MinecraftClient.getInstance().player && s != null) skel = s; } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
+        }
+        if (player != MinecraftClient.getInstance().player) return;   // 시험: 내 플레이어만
+        boolean work = watch > 0 || bridge || !SET.isEmpty() || !ADD.isEmpty();
+        if (!work) return;
+        if (skel == null) {
+            if (now - lastScan < 5000) return;
+            lastScan = now;
+            try { skel = walk(player, renderer, false); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
+            if (skel == null) return;
+            LOG.info("[bbc.ysm] 뼈대 잡음: {}개 · 경로 {}", skel.bones.size(), skel.path);
+        }
+        Skel s = skel;
+        if (watch > 0 && frame++ % 10 == 0) {
+            watch--;
+            for (String n : new String[]{"MRoot", "Root", "AllBody", "UpBody", "UpperBody", "Head", "RightArm", "RightForeArm", "LeftArm", "RightLeg", "RightLowerLeg"}) {
+                Bone b = s.get(n);
+                if (b != null) LOG.info("[bbc.ysm] 슬롯 {} 피벗({},{},{}) 기본({},{},{}) @{} = {}", n, b.px, b.py, b.pz, b.rx, b.ry, b.rz, b.at, b.slot());
+            }
+        }
+        if (bridge && bbc.client.BbcClient.anim()) YsmBridge.apply(player, s);
+        for (var en : SET.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] = en.getValue()[i]; }
+        for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
     }
+
+    // ───────────────────────── 찾기 ─────────────────────────
 
     static List<String> classNames() {
         if (classNames != null) return classNames;
@@ -130,13 +279,18 @@ public final class YsmProbe {
         return sb.toString();
     }
 
-    /** 렌더러 · 플레이어 · YSM 정적 필드에서 시작해 너비 우선으로 내려가며 뼈 모양 객체를 모은 묶음을 찾음 */
-    private static void walk(AbstractClientPlayerEntity player, Object renderer) {
+    /**
+     * 렌더러 · 플레이어 · YSM 정적 필드에서 시작해 너비 우선으로 내려가며 뼈 모양 객체를 모은 묶음을 찾음.
+     * 뼈 20개 이상을 담은 Map 을 '뼈대' 로 보고, 플레이어·렌더러에서 닿은 것을 먼저 고름 (캐시 사본보다 지금 그리는 사본).
+     */
+    private static Skel walk(AbstractClientPlayerEntity player, Object renderer, boolean verbose) {
         long t0 = System.nanoTime();
         Deque<Object> q = new ArrayDeque<>();
         Map<Object, Object> parent = new IdentityHashMap<>();
+        Map<Object, String> via = new IdentityHashMap<>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         q.add(renderer); q.add(player); seen.add(renderer); seen.add(player);
+        via.put(renderer, "renderer"); via.put(player, "player");
         ClassLoader cl = renderer.getClass().getClassLoader();
         for (String n : classNames()) {
             try {
@@ -144,73 +298,92 @@ public final class YsmProbe {
                 for (Field fd : fields(c))
                     if (Modifier.isStatic(fd.getModifiers()) && !fd.getType().isPrimitive() && fd.trySetAccessible()) {
                         Object v = fd.get(null);
-                        if (v != null && seen.add(v)) q.add(v);
+                        if (v != null && seen.add(v)) { q.add(v); via.put(v, "static " + c.getSimpleName() + "." + fd.getName()); }
                     }
             } catch (Throwable ignored) {}
         }
         int nodes = 0;
-        Map<Object, List<Object>> groups = new IdentityHashMap<>();   // 뼈를 담은 묶음 → 뼈들
-        Map<Object, Object> groupOwner = new IdentityHashMap<>();
+        Map<Object, List<Object>> groups = new IdentityHashMap<>();
+        List<Object> order = new ArrayList<>();
         Set<Class<?>> boneClasses = new LinkedHashSet<>();
         while (!q.isEmpty() && nodes < 150_000) {
             Object v = q.poll();
             nodes++;
             Class<?> c = v.getClass();
-            if (v instanceof Map<?, ?> m) {
-                List<Object> bones = new ArrayList<>();
-                int n = 0;
-                for (Object e : m.values()) { if (++n > 2048) break; if (e != null && boneShaped(e.getClass())) bones.add(e); if (e != null && seen.add(e)) { parent.put(e, v); q.add(e); } }
-                if (bones.size() >= 6) { groups.put(v, bones); groupOwner.put(v, parent.get(v)); }
-                continue;
-            }
-            if (v instanceof Collection<?> col) {
-                List<Object> bones = new ArrayList<>();
-                int n = 0;
-                for (Object e : col) { if (++n > 2048) break; if (e != null && boneShaped(e.getClass())) bones.add(e); if (e != null && seen.add(e)) { parent.put(e, v); q.add(e); } }
-                if (bones.size() >= 6) { groups.put(v, bones); groupOwner.put(v, parent.get(v)); }
-                continue;
-            }
-            if (c.isArray()) {
+            Iterable<?> items = null;
+            if (v instanceof Map<?, ?> m) items = m.values();
+            else if (v instanceof Collection<?> col) items = col;
+            else if (c.isArray()) {
                 if (c.getComponentType().isPrimitive()) continue;
                 int len = Math.min(Array.getLength(v), 2048);
+                List<Object> l = new ArrayList<>(len);
+                for (int i = 0; i < len; i++) l.add(Array.get(v, i));
+                items = l;
+            }
+            if (items != null) {
                 List<Object> bones = new ArrayList<>();
-                for (int i = 0; i < len; i++) { Object e = Array.get(v, i); if (e != null && boneShaped(e.getClass())) bones.add(e); if (e != null && seen.add(e)) { parent.put(e, v); q.add(e); } }
-                if (bones.size() >= 6) { groups.put(v, bones); groupOwner.put(v, parent.get(v)); }
+                int n = 0;
+                for (Object e : items) {
+                    if (++n > 2048) break;
+                    if (e == null) continue;
+                    if (boneShaped(e.getClass())) bones.add(e);
+                    if (seen.add(e)) { parent.put(e, v); via.put(e, "[]"); q.add(e); }
+                }
+                if (bones.size() >= 6) { groups.put(v, bones); order.add(v); }
                 continue;
             }
             if (boneShaped(c)) boneClasses.add(c);
             boolean descend = v == renderer || v == player || ysmClass(c) || c.getName().startsWith("java.util.") || c.getName().startsWith("it.unimi.") || c.getName().startsWith("com.google.common.collect.");
             if (!descend) continue;
-            for (Class<?> t = c; t != null && t != Object.class; t = t.getSuperclass()) {
-                if (v == player && !ysmClass(t) && t != c && !t.getName().startsWith("net.minecraft.client.network")) { /* 플레이어는 YSM 이 붙인 필드만 */ }
+            for (Class<?> t = c; t != null && t != Object.class; t = t.getSuperclass())
                 for (Field fd : fields(t)) {
                     if (Modifier.isStatic(fd.getModifiers()) || fd.getType().isPrimitive()) continue;
                     if (v == player && !fd.getType().getName().startsWith(PKG) && !fd.getName().contains("ysm") && !ysmClass(t)) continue;
                     if (!fd.trySetAccessible()) continue;
-                    try { Object ch = fd.get(v); if (ch != null && seen.add(ch)) { parent.put(ch, v); q.add(ch); } } catch (Throwable ignored) {}
+                    try { Object ch = fd.get(v); if (ch != null && seen.add(ch)) { parent.put(ch, v); via.put(ch, t.getSimpleName() + "." + fd.getName()); q.add(ch); } } catch (Throwable ignored) {}
                 }
+        }
+        // 뼈대 후보: 뼈 20개 이상 Map
+        List<Skel> found = new ArrayList<>();
+        Set<Object> owners = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Object g : order) {
+            if (!(g instanceof Map<?, ?>) || groups.get(g).size() < 20) continue;
+            Object owner = parent.get(g);
+            if (owner == null || !owners.add(owner)) continue;
+            Map<String, Bone> bones = new LinkedHashMap<>();
+            for (Object b : groups.get(g)) { Bone bn = bone(b); if (bn != null) bones.putIfAbsent(bn.name, bn); }
+            if (bones.size() >= 20) found.add(new Skel(owner, bones, path(g, parent, via)));
+        }
+        Skel pick = null;
+        for (Skel s : found) if (s.path.startsWith("player") || s.path.startsWith("renderer")) { pick = s; break; }
+        if (pick == null && !found.isEmpty()) pick = found.get(0);
+        if (verbose) {
+            LOG.info("[bbc.ysm] 걸음 {} 객체 · {} ms · 뼈 클래스 {} · 뼈 묶음 {} · 뼈대 후보 {}", nodes, (System.nanoTime() - t0) / 1_000_000, boneClasses.size(), groups.size(), found.size());
+            for (Class<?> bc : boneClasses) LOG.info("[bbc.ysm] 뼈 클래스 모양: {}", shape(bc));
+            for (Skel s : found) {
+                Bone ra = s.get("RightArm");
+                LOG.info("[bbc.ysm] 뼈대 후보 {} 뼈 · 주인 {}@{} · 배열 {} · 경로 {}{}", s.bones.size(), s.owner.getClass().getSimpleName(), System.identityHashCode(s.owner),
+                        ra == null ? "?" : System.identityHashCode(ra.m) + "[" + ra.m.length + "]", s.path, s == pick ? "  ← 고름" : "");
+            }
+            int gi = 0;
+            for (Object g : order) {
+                if (++gi > 14) break;
+                List<String> names = new ArrayList<>();
+                for (Object b : groups.get(g)) names.add(nameOf(b));
+                LOG.info("[bbc.ysm] 묶음 {}: {} · 뼈 {}개 · 이름 {}", gi, g.getClass().getSimpleName(), names.size(), names.size() > 40 ? names.subList(0, 40) + "…" : names);
+            }
+            if (pick != null) for (String n : new String[]{"MRoot", "Root", "AllBody", "UpBody", "UpperBody", "Head", "RightArm", "RightForeArm", "LeftArm", "RightLeg", "RightLowerLeg"}) {
+                Bone b = pick.get(n);
+                if (b != null) LOG.info("[bbc.ysm] 슬롯 {} 피벗({},{},{}) 기본({},{},{}) @{} = {}", n, b.px, b.py, b.pz, b.rx, b.ry, b.rz, b.at, b.slot());
             }
         }
-        LOG.info("[bbc.ysm] 걸음 {} 객체 · {} ms · 뼈 클래스 {} · 뼈 묶음 {}", nodes, (System.nanoTime() - t0) / 1_000_000, boneClasses.size(), groups.size());
-        for (Class<?> bc : boneClasses) LOG.info("[bbc.ysm] 뼈 클래스 모양: {}", shape(bc));
-        int gi = 0;
-        for (var en : groups.entrySet()) {
-            if (++gi > 12) break;
-            List<Object> bones = en.getValue();
-            List<String> names = new ArrayList<>();
-            for (Object b : bones) names.add(nameOf(b));
-            Object owner = groupOwner.get(en.getKey());
-            LOG.info("[bbc.ysm] 묶음 {}: {} · 뼈 {}개 · 주인 {} · 이름 {}", gi, en.getKey().getClass().getSimpleName(), bones.size(),
-                    owner == null ? "?" : owner.getClass().getName(), names.size() > 60 ? names.subList(0, 60) + "…" : names);
-            if (gi <= 3) {
-                for (Object b : bones) {
-                    String n = nameOf(b);
-                    if (n != null && (n.equals("UpBody") || n.equals("RightArm") || n.equals("RightForeArm") || n.equals("Head") || n.equals("RightLeg")))
-                        LOG.info("[bbc.ysm]    {} → {}", n, values(b));
-                }
-                if (owner != null) LOG.info("[bbc.ysm]    주인 값: {}", values(owner));
-                if (owner != null) LOG.info("[bbc.ysm]    주인 모양: {}", shape(owner.getClass()));
-            }
-        }
+        return pick;
+    }
+
+    private static String path(Object o, Map<Object, Object> parent, Map<Object, String> via) {
+        List<String> parts = new ArrayList<>();
+        for (Object at = o; at != null && parts.size() < 40; at = parent.get(at)) parts.add(via.getOrDefault(at, "?") + "(" + at.getClass().getSimpleName() + ")");
+        Collections.reverse(parts);
+        return String.join(" > ", parts);
     }
 }
