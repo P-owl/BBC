@@ -17,7 +17,8 @@
     "PlayerRendererMixin",
     "InGameHudMixin",
     "HeldItemFeatureRendererMixin",
-    "EntityRenderDispatcherMixin"
+    "EntityRenderDispatcherMixin",
+    "YsmRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

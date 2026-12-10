@@ -1,0 +1,89 @@
+# YSM(Yes Steve Model) 시험: YSM 을 넣어 띄우고 모델을 입혀 우리 모션이 어떻게 나오는지 찍음.
+# 저장소에는 CC0 모델(test-assets/ysm)만 둠. 그 밖의 모델은 비공개 초안 릴리스 'ysm-test' 의 model_* 자산에서 받아 오고 (있으면),
+# 그런 모델이 섞인 촬영 결과는 그 초안에만 올림. CC0 모델만이면 공개 릴리스 shots-latest 의 shots-ysm.zip.
+name: ysm
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ysm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: 화면 없는 그래픽 (Xvfb + Mesa)
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+      - name: 시험 모델 받기 (초안 릴리스 ysm-test)
+        working-directory: city-ability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}
+          mkdir -p run-shots/config/yes_steve_model/custom
+          cp test-assets/ysm/*.zip run-shots/config/yes_steve_model/custom/
+          rid=$(gh api repos/$R/releases --jq '.[] | select(.draft and .name=="ysm-test") | .id' | head -1 || true)
+          echo "private draft: ${rid:-none}"
+          if [ -n "$rid" ]; then
+            gh api repos/$R/releases/$rid/assets --jq '.[] | select(.name | startswith("model_")) | "\(.id) \(.name)"' | while read id n; do
+              gh api -H "Accept: application/octet-stream" repos/$R/releases/assets/$id > "run-shots/config/yes_steve_model/custom/${n#model_}"
+            done
+          fi
+          ls -la run-shots/config/yes_steve_model/custom
+          echo "$rid" > ../ysm_release_id
+      - name: 게임 설정
+        working-directory: city-ability
+        run: |
+          cat > run-shots/options.txt <<'OPT'
+          version:3955
+          renderDistance:4
+          simulationDistance:5
+          onboardAccessibility:false
+          tutorialStep:none
+          skipMultiplayerWarning:true
+          joinedFirstServer:true
+          narrator:0
+          soundCategory_master:0.0
+          graphicsMode:1
+          renderClouds:"false"
+          particles:0
+          guiScale:2
+          pauseOnLostFocus:false
+          OPT
+      - name: 찍기
+        working-directory: city-ability
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "4.5"
+          MESA_GLSL_VERSION_OVERRIDE: "450"
+        run: |
+          chmod +x gradlew
+          timeout 45m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runShots -PshotSet=ysm -PwithYsm --no-daemon > shots.log 2>&1 || true
+          grep -E "bbc.shots|bbc.ysm|bbc-ysm" shots.log | head -150 || true
+          grep -E "\[bbc.ysm\]" run-shots/logs/latest.log | head -80 || true
+      - name: 올리기 (비공개 모델이 있으면 초안 ysm-test, 아니면 shots-latest 의 shots-ysm.zip)
+        if: always()
+        working-directory: city-ability
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          R=${{ github.repository }}; rid=$(cat ../ysm_release_id)
+          mkdir -p out && cp -r run-shots/screenshots out/ 2>/dev/null || true
+          cp shots.log out/ 2>/dev/null || true; cp run-shots/logs/latest.log out/ 2>/dev/null || true; cp -r run-shots/crash-reports out/ 2>/dev/null || true
+          (cd out && zip -qr ../ysm-shots.zip .)
+          if [ -n "$rid" ]; then
+            old=$(gh api repos/$R/releases/$rid/assets --jq '.[] | select(.name=="ysm-shots.zip") | .id')
+            [ -n "$old" ] && gh api -X DELETE repos/$R/releases/assets/$old || true
+            gh api -X POST -H "Content-Type: application/zip" "https://uploads.github.com/repos/$R/releases/$rid/assets?name=ysm-shots.zip" --input ysm-shots.zip --jq '.name'
+          else
+            cp ysm-shots.zip shots-ysm.zip
+            gh release upload shots-latest shots-ysm.zip --clobber -R $R
+          fi

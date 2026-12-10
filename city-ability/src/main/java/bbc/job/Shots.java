@@ -63,6 +63,7 @@ public final class Shots {
             }
             return out;
         }
+        if (set.equals("ysm")) return ysmPlan();
         Consumer<ServerPlayerEntity> setup = setup(set);
         if (setup == null) return out;
         out.add(new Step("setup", p -> { setup.accept(p); CombatMode.set(p, true); return true; }, -1, new int[]{}, 10));
@@ -123,6 +124,72 @@ public final class Shots {
     private static int[] range(int a, int b, int step) { int n = (b - a) / step + 1; int[] o = new int[n]; for (int i = 0; i < n; i++) o[i] = a + i * step; return o; }
 
     // ── 묶음마다 직업 만들기 ──
+    // ── YSM 시험 (-PwithYsm, 모델은 run-shots/config/yes_steve_model/custom 에 — 비공개 초안 릴리스에서 받아 옴) ──
+    //    의체 집행자로 만들고 YSM 모델을 하나씩 입혀 대기 · 연격 · 평타를 찍음. 우리 모션이 YSM 모델에 어떻게 나오는지 보는 바탕
+    private static final String[] BABY = {"baby", "warden", "小循声"};
+    private static String ysmLastPick;
+    private static List<Step> ysmPlan() {
+        List<Step> out = new ArrayList<>();
+        Consumer<ServerPlayerEntity> su = setup("seal");
+        out.add(new Step("setup", p -> { su.accept(p); CombatMode.set(p, true); ysmCmd(p, "ysm model reload"); return true; }, -1, new int[]{}, 60));
+        ysmShots(out, "baby", BABY);
+        // 암호화 .ysm 도 되는지: YSM 의 내보내기로 같은 모델을 .ysm 으로 만들고, 폴더판을 빼고 그 .ysm 만 다시 불러와 입힘
+        out.add(new Step("export", p -> { ysmCmd(p, "ysm export " + ysmLastPick); return true; }, -1, new int[]{}, 60));
+        out.add(new Step("swap", p -> { ysmSwapToExported(); ysmCmd(p, "ysm model reload"); return true; }, -1, new int[]{}, 80));
+        ysmShots(out, "babyysm", BABY);
+        ysmShots(out, "kotone", new String[]{"kotone", "藤田", "琴音"});   // 비공개 초안에서 받았을 때만 (없으면 넘어감)
+        return out;
+    }
+    private static void ysmShots(List<Step> out, String tag, String[] keys) {
+        boolean[] ok = {false};
+        out.add(new Step("pick_" + tag, p -> ok[0] = ysmPick(p, keys), -1, new int[]{}, 40));
+        for (int c : new int[]{0, 1}) out.add(new Step(tag + "_stance_" + CAM_NAMES[c], p -> ok[0], c, new int[]{6}, 8));
+        for (int c : new int[]{0, 1}) out.add(new Step(tag + "_s00_" + CAM_NAMES[c], p -> ok[0] && skill(p, 0), c, new int[]{4, 8, 14, 20, 28, 36, 44}, 64));
+        out.add(new Step(tag + "_s04_front", p -> ok[0] && skill(p, 4), 0, new int[]{4, 8, 12, 16}, 24));
+        out.add(new Step(tag + "_m1_front", p -> ok[0] && m1Chain(p), 0, new int[]{2, 6, 10, 14, 18, 22, 26}, 40));
+    }
+    private static void ysmSwapToExported() {
+        java.nio.file.Path base = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("yes_steve_model");
+        try (var s = java.nio.file.Files.walk(base, 3)) {
+            List<java.nio.file.Path> all = s.toList();
+            System.out.println("[bbc.shots] YSM 폴더: " + all);
+            java.nio.file.Path ex = all.stream().filter(x -> x.toString().endsWith(".ysm") && x.toString().contains("export")).findFirst().orElse(null);
+            if (ex == null) { System.out.println("[bbc.shots] 내보낸 .ysm 없음"); return; }
+            java.nio.file.Files.deleteIfExists(base.resolve("custom").resolve("baby_warden.zip"));
+            java.nio.file.Files.copy(ex, base.resolve("custom").resolve("baby_exported.ysm"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("[bbc.shots] 폴더판을 빼고 " + ex.getFileName() + " (" + java.nio.file.Files.size(ex) + " 바이트) 만 넣음");
+        } catch (Exception e) { System.out.println("[bbc.shots] 바꿔 넣기 오류: " + e); }
+    }
+    private static void ysmCmd(ServerPlayerEntity p, String cmd) {
+        System.out.println("[bbc.shots] 명령 " + cmd);
+        try { p.getServer().getCommandManager().executeWithPrefix(p.getServer().getCommandSource(), cmd); }
+        catch (Throwable t) { System.out.println("[bbc.shots] 명령 오류: " + t); }
+    }
+    /** YSM 명령의 자동 완성으로 모델 id · 텍스처 id 를 알아냄 (파일 이름과 id 가 다를 수 있어서) */
+    private static List<String> ysmSuggest(ServerPlayerEntity p, String partial) {
+        List<String> out = new ArrayList<>();
+        try {
+            var src = p.getServer().getCommandSource();
+            var disp = p.getServer().getCommandManager().getDispatcher();
+            var sg = disp.getCompletionSuggestions(disp.parse(partial, src)).get(5, java.util.concurrent.TimeUnit.SECONDS);
+            for (var x : sg.getList()) out.add(x.getText());
+        } catch (Throwable t) { System.out.println("[bbc.shots] 자동 완성 오류: " + t); }
+        return out;
+    }
+    private static boolean ysmPick(ServerPlayerEntity p, String[] keys) {
+        String name = p.getName().getString();
+        List<String> models = ysmSuggest(p, "ysm model set " + name + " ");
+        System.out.println("[bbc.shots] YSM 모델 목록: " + models);
+        String pick = null;
+        for (String id : models) for (String k : keys) if (pick == null && id.toLowerCase(java.util.Locale.ROOT).contains(k.toLowerCase(java.util.Locale.ROOT))) pick = id;
+        if (pick == null) { System.out.println("[bbc.shots] YSM 모델 못 찾음: " + String.join("/", keys)); return false; }
+        List<String> tex = ysmSuggest(p, "ysm model set " + name + " " + pick + " ");
+        System.out.println("[bbc.shots] YSM 텍스처 목록 (" + pick + "): " + tex);
+        ysmCmd(p, "ysm model set " + name + " " + pick + " " + (tex.isEmpty() ? "default" : tex.get(0)) + " true");
+        ysmLastPick = pick;
+        return true;
+    }
+
     private static Consumer<ServerPlayerEntity> setup(String set) {
         return switch (set) {
             case "trainee" -> p -> job(p, "trainee", null);
