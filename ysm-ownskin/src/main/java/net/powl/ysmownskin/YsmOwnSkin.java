@@ -52,8 +52,10 @@ public final class YsmOwnSkin implements ModInitializer {
         public String mode = "first_join";
         /** 접속 후 몇 틱 뒤에 적용할지 (YSM 이 기본 모델을 입힌 다음에 덮어써야 함) */
         public int delayTicks = 40;
-        /** OP 가 아니어도 /ownskin vanilla 로 자기 자신을 자기 스킨으로 되돌릴 수 있음 */
+        /** OP 가 아니어도 /ownskin vanilla · /ownskin ysm 으로 자기 자신을 바꿀 수 있음 */
         public boolean allowSelfVanilla = true;
+        /** 처음 들어와 자기 스킨으로 바뀔 때 "YSM 모델을 쓰려면 /ownskin ysm" 안내를 보냄 */
+        public boolean notify = true;
     }
 
     /** 월드 폴더/ysm_ownskin.json */
@@ -65,6 +67,8 @@ public final class YsmOwnSkin implements ModInitializer {
     static final class Rec {
         String model;   // null = vanilla
         String texture;
+        /** true = 본인이 YSM 을 쓰겠다고 함 → 접속할 때 손대지 않음 */
+        boolean free;
         Rec(String model, String texture) { this.model = model; this.texture = texture; }
     }
 
@@ -116,7 +120,20 @@ public final class YsmOwnSkin implements ModInitializer {
         applyModel(p, model, texture);
     }
 
-    /** 기록을 지우고 YSM 모델을 다시 켬 (이후 YSM 메뉴에서 자유롭게 고름) */
+    /**
+     * YSM 모델을 다시 켜고, 앞으로 접속할 때 손대지 않음 (YSM 메뉴에서 자유롭게 고름).
+     * YSM 의 '모델 끔' 상태에서는 메뉴에서 모델을 골라도 보이지 않으므로, YSM 을 쓰려면 이걸 거쳐야 함.
+     */
+    public static void free(ServerPlayerEntity p) {
+        Rec r = new Rec(null, null);
+        r.free = true;
+        data.records.put(key(p), r);
+        data.seen.add(key(p));
+        saveData();
+        ysmCommand("ysm model disable " + name(p) + " false");
+    }
+
+    /** 기록을 지우고 YSM 모델을 다시 켬 (다음 접속부터는 설정의 mode 대로) */
     public static void clear(ServerPlayerEntity p) {
         data.records.remove(key(p));
         data.seen.add(key(p));
@@ -124,10 +141,10 @@ public final class YsmOwnSkin implements ModInitializer {
         ysmCommand("ysm model disable " + name(p) + " false");
     }
 
-    /** 기록된 모델 (없으면 null, 자기 스킨 기록이면 "") */
+    /** 기록된 모델 (없거나 YSM 자유 사용이면 null, 자기 스킨 기록이면 "") */
     public static String recordedModel(ServerPlayerEntity p) {
         Rec r = data.records.get(key(p));
-        return r == null ? null : r.model == null ? "" : r.model;
+        return r == null || r.free ? null : r.model == null ? "" : r.model;
     }
 
     // ───────────────────────── 접속 ─────────────────────────
@@ -139,12 +156,19 @@ public final class YsmOwnSkin implements ModInitializer {
         }
         Rec r = data.records.get(key(p));
         if (r != null) {
+            if (r.free) return;
             if (r.model == null) applyVanilla(p); else applyModel(p, r.model, r.texture);
             return;
         }
         boolean first = data.seen.add(key(p));
         if (first) saveData();
-        if (first || "always".equalsIgnoreCase(config.mode)) applyVanilla(p);
+        if (first || "always".equalsIgnoreCase(config.mode)) {
+            applyVanilla(p);
+            if (config.notify) p.sendMessage(Text.literal("[YSM Own Skin] 자기 스킨으로 시작했습니다. YSM 모델을 쓰려면 ")
+                    .append(Text.literal("/ownskin ysm").styled(st -> st.withColor(net.minecraft.util.Formatting.YELLOW)
+                            .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.SUGGEST_COMMAND, "/ownskin ysm"))))
+                    .append(Text.literal(" 을 입력하세요.")), false);
+        }
     }
 
     private static void applyVanilla(ServerPlayerEntity p) {
@@ -171,6 +195,11 @@ public final class YsmOwnSkin implements ModInitializer {
                         .executes(c -> { ServerPlayerEntity p = c.getSource().getPlayerOrThrow(); vanilla(p); ok(c, p.getName().getString() + ": 자기 스킨으로"); return 1; })
                         .then(CommandManager.argument("targets", EntityArgumentType.players()).requires(s -> s.hasPermissionLevel(2))
                                 .executes(c -> { int n = 0; for (var p : EntityArgumentType.getPlayers(c, "targets")) { vanilla(p); n++; } ok(c, n + "명: 자기 스킨으로"); return n; })))
+                .then(CommandManager.literal("ysm")
+                        .requires(s -> config.allowSelfVanilla || s.hasPermissionLevel(2))
+                        .executes(c -> { ServerPlayerEntity p = c.getSource().getPlayerOrThrow(); free(p); ok(c, p.getName().getString() + ": YSM 모델 켬 — YSM 메뉴에서 고르세요"); return 1; })
+                        .then(CommandManager.argument("targets", EntityArgumentType.players()).requires(s -> s.hasPermissionLevel(2))
+                                .executes(c -> { int n = 0; for (var p : EntityArgumentType.getPlayers(c, "targets")) { free(p); n++; } ok(c, n + "명: YSM 모델 켬"); return n; })))
                 .then(CommandManager.literal("set").requires(s -> s.hasPermissionLevel(2))
                         .then(CommandManager.argument("targets", EntityArgumentType.players())
                                 .then(CommandManager.argument("model", StringArgumentType.word()).suggests((c, b) -> ysmSuggest(c, b, false))
