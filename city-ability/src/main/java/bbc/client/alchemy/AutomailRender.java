@@ -149,12 +149,12 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
 
     // ── 의체 집행자 정강이 톱날 (받은 영상 5:53.4~5:54.6): 정강이를 앞뒤로 꿰뚫은 회녹색 가이드 바 (무릎→발끝 아래, 둥근 코) ·
     //    그 둘레를 도는 베이지 체인 (리벳 링크) · 체인에서 비스듬히 솟은 원뿔 톱니. 큰 판 둘 + 텍스처 leg_saw.png (tools/gen_legsaw.py)
-    //    바: 두께 0.7 · 앞뒤로 정강이 밖 1.9칸씩 · 톱니 판: 두께 0 (바 바깥 톱니만 그림). 체인이 도는 모양은 프레임 둘을 번갈아
+    //    바: 두께 1 · 앞뒤로 정강이 밖 2.4칸씩 · 톱니 판: 두께 0 (바 바깥 톱니만 그림). 체인이 도는 모양은 프레임 둘을 번갈아
     private static ModelPart legSaw(int barV, int teethV) {
-        return part(box(new int[]{0, barV}, -0.35f, 6.0f, -3.9f, 0.7f, 6.6f, 7.8f),
-                    box(new int[]{18, teethV}, 0f, 5.6f, -5.9f, 0f, 9.0f, 11.8f));
+        return part(box(new int[]{0, barV}, -0.5f, 6.0f, -4.4f, 1.0f, 6.6f, 8.8f),
+                    box(new int[]{20, teethV}, 0f, 5.7f, -6.7f, 0f, 9.0f, 13.4f));
     }
-    static final ModelPart SAW_A = legSaw(0, 0), SAW_B = legSaw(15, 9);
+    static final ModelPart SAW_A = legSaw(0, 0), SAW_B = legSaw(16, 9);
     static final ModelPart LEG_BLADE = bladePart(2.4f, 5.8f, -0.4f, -0.12f, -0.35f, 10f, false);
 
     /** 받침 + 칼몸(점점 가늘어짐) + 날 하이라이트 + 등줄 */

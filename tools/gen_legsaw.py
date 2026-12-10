@@ -14,10 +14,10 @@ TO, TO_SH, TO_DK = (222, 212, 168), (158, 148, 106), (86, 80, 56)        # 톱�
 def c(col, n=3): return tuple(max(0, min(255, v + random.randint(-n, n))) for v in col) + (255,)
 
 # ── 크기 (AutomailRender 와 같음, 단위 = 모델 픽셀) ──
-BX, BY, BZ = 0.7, 6.6, 7.8          # 바: x 두께 · y 길이(무릎→발끝 아래) · z 폭(정강이 4 + 앞뒤 1.9)
-TY, TZ = 9.0, 11.8                  # 톱니 판: y · z (두께 0) — 바 둘레 밖으로 2칸
-LINK = 1.5                          # 체인 링크 길이
-BAND = 1.1                          # 체인 띠 폭
+BX, BY, BZ = 1.0, 6.6, 8.8          # 바: x 두께 · y 길이(무릎→발끝 아래) · z 폭(정강이 4 + 앞뒤 2.4) — 첫 촬영에서 바가 다리에 묻혀 안 보여 키움
+TY, TZ = 9.0, 13.4                  # 톱니 판: y · z (두께 0) — 바 둘레 밖으로 2.1~2.3칸
+LINK = 1.6                          # 체인 링크 길이
+BAND = 1.2                          # 체인 띠 폭
 R_BOT, R_TOP = 2.0, 1.2             # 바 아래(코) · 위 모서리 둥글기
 
 
@@ -100,20 +100,20 @@ def bar(u, v, phase):
 
 def teeth(u, v, phase):
     """톱니 판 펼침 (두께 0): 옆면 둘만 [sz][sz] — 바 둘레 밖으로 솟은 원뿔 톱니만 그리고 나머지는 비움"""
-    ox, oy = (TZ - BZ) / 2, 0.4                       # 바가 판 안에서 놓인 자리
+    ox, oy = (TZ - BZ) / 2, 0.3                       # 바가 판 안에서 놓인 자리
     P = path(ox, oy, ox + BZ, oy + BY)
     L = P[-1][6]
     tris = []
-    s = (phase * 0.5 + 0.35) * LINK
+    s = (phase * 0.75 + 0.35) * LINK
     while s < L - 0.3:
         p = min(P, key=lambda q: abs(q[6] - s))
         x, y, nx, ny, tx, ty, _ = p
         if not (y < oy + 0.9):                        # 무릎 쪽 위 모서리엔 톱니 없음 (다리 속)
-            b0 = (x - tx * 0.45 - nx * 0.3, y - ty * 0.45 - ny * 0.3)
-            b1 = (x + tx * 0.45 - nx * 0.3, y + ty * 0.45 - ny * 0.3)
-            tip = (x + nx * 1.75 + tx * 0.65, y + ny * 1.75 + ty * 0.65)  # 체인 도는 쪽으로 기움 (영상: 체인 폭보다 길게)
+            b0 = (x - tx * 0.55 - nx * 0.3, y - ty * 0.55 - ny * 0.3)
+            b1 = (x + tx * 0.55 - nx * 0.3, y + ty * 0.55 - ny * 0.3)
+            tip = (x + nx * 2.1 + tx * 0.7, y + ny * 2.1 + ty * 0.7)      # 체인 도는 쪽으로 기움 (영상: 체인 폭보다 길게)
             tris.append((b0, b1, tip))
-        s += LINK
+        s += LINK * 1.5   # 첫 촬영에서 촘촘하면 털처럼 보여 띄엄띄엄
     def tri_hit(fx, fy):
         for b0, b1, tp in tris:
             def sgn(a, b, cc): return (a[0] - cc[0]) * (b[1] - cc[1]) - (b[0] - cc[0]) * (a[1] - cc[1])
@@ -135,10 +135,10 @@ def teeth(u, v, phase):
     rect(u + TZ, v + TZ, TZ, TY, face)
 
 
-# 자리 (64x32 단위): 바 A (0,0) · 바 B (0,15) · 톱니 A (18,0) — 옆면이 v 11.8~20.8 · 톱니 B (18,9) — 옆면이 v 20.8~29.8
-bar(0, 0, 0); bar(0, 15, 1)
-teeth(18, 0, 0)
-teeth(18, 9, 1)
+# 자리 (64x32 단위, 정수만): 바 A (0,0) · 바 B (0,16) (높이 15.4) · 톱니 A (20,0) — 옆면이 v 13.4~22.4 · 톱니 B (20,9) — 옆면이 v 22.4~31.4
+bar(0, 0, 0); bar(0, 16, 1)
+teeth(20, 0, 0)
+teeth(20, 9, 1)
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'city-ability', 'src', 'main', 'resources', 'assets', 'bbc', 'textures', 'entity', 'leg_saw.png')
 im.save(out)
 print(out, im.size)
