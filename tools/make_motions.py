@@ -3297,23 +3297,40 @@ PEX_STANCE["head"] = (PEX_STANCE["head"][0], PEX_STANCE["head"][1], -7)
 _XB2 = (1, 14, -3.6)
 anim("stance_pex", 60, seq([(0, LIN, PEX_STANCE), (30, IO, dict(PEX_STANCE, body=_XB2, head=(PEX_STANCE["head"][0] + 1, PEX_STANCE["head"][1], -8))), (60, IO, PEX_STANCE)]), loop=True, ret=0)
 
-# 흑건 연격 (2:41~2:45): ① 오른손 흑건을 왼 아래로 대각선 베기 → ② 왼팔을 얼굴 앞에 세워 막음 → ③ 오른발 앞차기 (몸을 뒤로) → ④ 오른 주먹 곧게
-_C1 = (-14, -34, 0)
-PEX_C_WIND = G(body=(-4, 30, 0), rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -24), sink=0.1,
-               rightArm=HW("R", (-4, 30, 0), (0.75, 0.55, 0.35), (0.3, 0.9, 0.3)), leftArm=HW("L", (-4, 30, 0), (-0.2, -0.6, -0.77), (0.2, 0.8, -0.55), 0.3))
-PEX_C_CUT = G(body=_C1, rl=LUNGE_RL, ll=LUNGE_LL, look=(10, 26), sink=0.16, z=0.2,
-              rightArm=HW("R", _C1, (-0.35, -0.35, -0.87), (-0.6, -0.55, -0.58)), leftArm=HW("L", _C1, (-0.4, -0.85, 0.3), (-0.1, -0.9, 0.4), 0.34))
-_C2 = (-6, 10, 0)
-PEX_C_BLOCK = G(body=_C2, rl=FIGHT_RL, ll=FIGHT_LL, look=(4, -8), sink=0.12,
-                rightArm=HW("R", _C2, (0.35, -0.6, -0.72), (-0.3, 0.8, -0.5)), leftArm=HW("L", _C2, (-0.3, -0.1, -0.95), (0.35, 0.92, -0.15), 0.32))
-_C3 = (16, 6, 0)
-PEX_C_KICK = dict(G(body=_C3, rl=STAND_RL, ll=(-10, 8, 10), look=(-14, -4), rightArm=HW("R", _C3, (0.5, -0.5, 0.7), (0.3, 0.6, 0.75)), leftArm=HW("L", _C3, (-0.6, -0.6, -0.5), (-0.2, 0.7, -0.68), 0.3)),
-                  rightLeg=(-96, 0, 6, 6))
+_K1 = (24, -10, 0)
+PEX_KICK = dict(G(body=_K1, rl=STAND_RL, ll=(-6, 8, 12), look=(-22, 8), rightArm=HW("R", _K1, (0.6, -0.6, 0.53), (0.4, -0.4, 0.82)), leftArm=HW("L", _K1, (-0.8, -0.4, 0.45), (-0.6, -0.3, 0.74), 0.36)),
+                rightLeg=(-122, 0, 4, 2))
+# 흑건 연격 (1:56.3~1:58.1 → 2:02): 다리를 넓게 벌려 낮게 버티고 서서, 양손 흑건으로 사방을 잇달아 크게 베며 날아드는 잔해를 가루로 (9번, 4틱마다)
+#   몸통을 좌우로 크게 틀며 두 손이 번갈아 대각선·가로·세로·올려베기 → 두 팔을 양옆으로 펼쳐 둥글게 → 2:02 오른발을 곧게 차올려 마무리
+_RL_W, _LL_W = (16, 30, 34), (-16, 30, 38)
+def _rend(body, ru, rf, lu, lf, sink=0.2):
+    return G(body=body, rl=_RL_W, ll=_LL_W, look=(8 - body[0] * 0.5, round(-body[1] * 0.75, 1)), sink=sink,
+             rightArm=HW("R", body, ru, rf), leftArm=HW("L", body, lu, lf, 0.4))
+PEX_C_READY = _rend((-6, -12, 0), (0.7, 0.5, 0.25), (0.4, 0.9, 0.15), (-0.4, -0.6, -0.6), (-0.5, -0.3, -0.8), 0.14)
+PEX_REND = [
+    _rend((-12, 30, 0), (-0.35, -0.45, -0.82), (-0.7, -0.6, -0.38), (-0.55, -0.3, 0.78), (-0.45, 0.1, 0.89)),     # ① 오른손 오른 위 → 왼 아래
+    _rend((-6, -32, 0), (0.5, -0.6, 0.62), (0.4, -0.3, 0.87), (0.35, 0.45, -0.82), (0.65, 0.7, -0.3)),           # ② 왼손 왼 아래 → 오른 위로 올려벰
+    _rend((-10, 38, 0), (-0.25, -0.2, -0.95), (-0.92, -0.05, -0.38), (-0.45, 0.55, 0.7), (-0.25, 0.9, 0.35)),    # ③ 오른손 허리 높이 가로
+    _rend((-18, -12, 0), (0.75, -0.3, 0.58), (0.6, 0.1, 0.8), (-0.1, -0.25, -0.96), (0.05, -0.85, -0.52), 0.26), # ④ 왼손 머리 위에서 곧게 내리벰
+    _rend((-4, 26, 0), (-0.15, 0.55, -0.82), (-0.55, 0.75, -0.37), (-0.4, -0.7, 0.6), (-0.3, -0.5, 0.81)),       # ⑤ 오른손 오른 아래 → 왼 위로 올려벰
+    _rend((-8, -40, 0), (0.55, 0.55, 0.62), (0.3, 0.9, 0.3), (0.3, -0.05, -0.95), (0.95, 0.05, -0.3)),           # ⑥ 왼손 가슴 높이 가로 (왼 → 오른)
+    _rend((-20, 30, 0), (-0.2, -0.5, -0.84), (-0.6, -0.72, -0.35), (-0.6, -0.2, 0.77), (-0.5, 0.2, 0.84), 0.28),  # ⑦ 오른손 크게 내리벰
+    _rend((-6, -28, 0), (0.6, 0.4, 0.69), (0.4, 0.8, 0.45), (0.4, -0.4, -0.82), (0.7, -0.55, -0.45)),            # ⑧ 왼손 왼 위 → 오른 아래
+    _rend((-10, 0, 0), (0.7, -0.25, -0.67), (0.92, -0.05, -0.2), (-0.7, -0.25, -0.67), (-0.92, -0.05, -0.2), 0.22),  # ⑨ 두 팔을 양옆으로 펼쳐 둥글게
+]
+REND_T = [5, 9, 13, 17, 21, 25, 29, 33, 37]
+_kc = (-4, -10, 0)
+PEX_C_CHAMBER = dict(G(body=_kc, rl=STAND_RL, ll=(-6, 8, 14), look=(-6, 10), sink=0.06,
+                       rightArm=HW("R", _kc, (0.7, -0.5, 0.5), (0.5, -0.2, 0.84)), leftArm=HW("L", _kc, (-0.8, -0.4, 0.45), (-0.6, -0.3, 0.74), 0.36)),
+                     rightLeg=(-70, 0, 4, 90))
+_cs = [(0, LIN, PEX_STANCE), (3, IO, PEX_C_READY)]
+for _t, _p in zip(REND_T, PEX_REND): _cs += [(_t, EX, _p), (_t + 1, LIN, _p)]
+_cs += [(41, IO, PEX_C_CHAMBER), (43, EX, PEX_KICK), (48, LIN, PEX_KICK), (58, IO, PEX_STANCE)]
+anim("pex_combo", 58, seq(_cs))
+anim("pex_combo_kick", 16, seq([(0, LIN, PEX_STANCE), (2, IO, PEX_C_CHAMBER), (4, EX, PEX_KICK), (8, LIN, PEX_KICK), (16, IO, PEX_STANCE)]))
 _C4 = (-14, 36, 0)
 PEX_C_PUNCH = aimed(G(body=_C4, rl=DEEP_RL, ll=DEEP_LL, look=(10, -30), sink=0.16, z=0.3,
                       rightArm=HR((0.05, 0.1, -1), (0.06, 1.42, -1.02)), leftArm=HW("L", _C4, (-0.2, -0.6, -0.77), (0.2, 0.8, -0.55), 0.3)), "rightArm", 0.0)
-anim("pex_combo", 28, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_C_WIND), (5, EX, PEX_C_CUT), (8, LIN, PEX_C_CUT), (10, IO, PEX_C_BLOCK), (12, LIN, PEX_C_BLOCK),
-                           (14, EX, PEX_C_KICK), (16, LIN, PEX_C_KICK), (18, EX, PEX_C_PUNCH), (22, LIN, PEX_C_PUNCH), (28, IO, PEX_STANCE)]))
 anim("pex_punch", 14, seq([(0, LIN, PEX_STANCE), (2, IO, dict(PEX_C_PUNCH, body=(-6, -10, 0))), (4, EX, PEX_C_PUNCH), (8, LIN, PEX_C_PUNCH), (14, IO, PEX_STANCE)]))
 _AC = (-10, 0, 0)
 PEX_AIR1 = AIR(body=(-10, -30, 0), look=(8, 24), rightArm=HW("R", (-10, -30, 0), (-0.4, -0.3, -0.87), (-0.65, -0.5, -0.57)), leftArm=HW("L", (-10, -30, 0), (-0.6, 0.3, 0.74), (-0.5, 0.6, 0.6), 0.34))
@@ -3341,9 +3358,6 @@ PEX_R_HIT = aimed(G(body=_R2, rl=DEEP_RL, ll=DEEP_LL, look=(16, -30), sink=0.2, 
 anim("pex_ram", 20, seq([(0, LIN, PEX_STANCE), (3, IO, PEX_R_RUN), (9, LIN, PEX_R_RUN), (11, EX, PEX_R_HIT), (15, LIN, PEX_R_HIT), (20, IO, PEX_STANCE)]))
 
 # 차올리기 (2:02): 오른발을 머리 높이까지 곧게 차올림 — 몸은 뒤로 젖히고 흑건 쥔 팔은 뒤 아래로 펼침
-_K1 = (24, -10, 0)
-PEX_KICK = dict(G(body=_K1, rl=STAND_RL, ll=(-6, 8, 12), look=(-22, 8), rightArm=HW("R", _K1, (0.6, -0.6, 0.53), (0.4, -0.4, 0.82)), leftArm=HW("L", _K1, (-0.8, -0.4, 0.45), (-0.6, -0.3, 0.74), 0.36)),
-                rightLeg=(-122, 0, 4, 2))
 anim("pex_kick", 18, seq([(0, LIN, PEX_STANCE), (2, IO, dict(PEX_STANCE, body=(-6, 10, 0))), (4, EX, PEX_KICK), (8, LIN, PEX_KICK), (18, IO, PEX_STANCE)]))
 
 # 흑건 투척 (3:51~3:52 · 4:14): 왼팔을 앞으로 곧게 겨누고 오른팔을 머리 뒤로 젖혔다가 → 몸째 돌며 던짐 (창 던지듯)

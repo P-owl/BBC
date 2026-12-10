@@ -39,7 +39,7 @@ public final class PriestFx {
             case "bkeys" -> new Keys(v(a, 0), v(a, 3), i(a, 6), d(a, 7), d(a, 8), i(a, 9), true, a.length > 10 ? i(a, 10) : -1);
             case "tendril" -> new Tendril(v(a, 0), v(a, 3), d(a, 6), i(a, 7), i(a, 8));
             case "pool" -> new Pool(v(a, 0), d(a, 3), i(a, 4), i(a, 5));
-            case "rocks" -> new Rocks(v(a, 0), i(a, 3), d(a, 4), i(a, 5), i(a, 6));
+            case "rocks" -> new Rocks(v(a, 0), i(a, 3), d(a, 4), i(a, 5), i(a, 6), a.length > 7 ? d(a, 7) : Double.NaN);
             case "plume" -> new Plume(v(a, 0), d(a, 3), d(a, 4), i(a, 5), col(a, 6), i(a, 7));
             case "orb" -> new Orb(v(a, 0), v(a, 3), d(a, 6), i(a, 7), col(a, 8), i(a, 9));
             case "vortex" -> new Vortex(i(a, 0), d(a, 1), i(a, 2));
@@ -153,8 +153,9 @@ public final class PriestFx {
     // ───────── 메치기 바위 ─────────
     static final class Rocks extends Fx {
         final double[][] r; final double ground;
-        Rocks(Vec3d c, int n, double power, int life, int seed) {
-            super(Math.max(20, life)); ground = c.y;
+        /** groundY 를 주면 공중(c)에서 터진 조각이 그 높이까지 떨어짐 */
+        Rocks(Vec3d c, int n, double power, int life, int seed, double groundY) {
+            super(Math.max(20, life)); ground = Double.isNaN(groundY) ? c.y : groundY;
             Random rnd = new Random(seed);
             r = new double[n][];
             for (int q = 0; q < n; q++) {

@@ -20,6 +20,7 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -50,7 +51,7 @@ public final class ExecArts {
     static final String EQV = "prx1";
 
     static final JobSkills.Skill[] X_LIST = {
-            new JobSkills.Skill("흑건 연격", "연격", 3, 14, 4, "흑건으로 베고 → 막고 → 앞차기 → 주먹 (영상 2:41~2:45) · 평타 중: 마지막 주먹만 · 공중: 베기 둘"),
+            new JobSkills.Skill("흑건 연격", "연격", 3, 18, 8, "넓게 버티고 서서 양손 흑건으로 사방을 아홉 번 베어 잔해를 가루로 (영상 1:56~1:58) → 차올려 띄움 (2:02) · 맞으면 끊김 · 평타 중: 차올리기만 · 공중: 베기 둘"),
             new JobSkills.Skill("잔해 가르기", "가르기", 3, 18, 6, "흑건을 크게 내리그어 앞 3.5칸을 벰 — 날아오던 것(화살·투사체)도 가루로 (영상 1:49)"),
             new JobSkills.Skill("원호 베기", "원호", 3, 20, 7, "제자리에서 두 바퀴 원을 그리며 벰 — 둘레 3칸 (영상 1:56~1:58)"),
             new JobSkills.Skill("돌진 강타", "강타", 3, 22, 8, "흑건 쥔 주먹으로 6칸 돌진 — 맞은 적을 멀리 박아 넣음 (영상 1:59~2:01) · 평타 중: 3칸"),
@@ -120,28 +121,95 @@ public final class ExecArts {
     }
 
     // ═════════ 기본 ═════════
-    /** 2:41~2:45: 오른손 흑건 대각선 베기 → 왼팔로 막음 → 앞차기 → 오른 주먹 */
+    /** 1:56.3~1:58.1: 다리를 넓게 버티고 서서 양손 흑건으로 사방을 잇달아 크게 벰 — 벨 때마다 날아든 잔해가 가루로 터짐 (희고 푸른 큰 호 · 흑건 세 줄기 · 보랏빛 반짝)
+     *  → 2:02 오른발을 곧게 차올려 띄움. 평타 중: 차올리기만 · 공중: 베기 둘 */
+    static final int[] REND_T = {5, 9, 13, 17, 21, 25, 29, 33, 37};
+    private static final double[] REND_TILT = {55, 40, 5, 85, -50, -5, 62, -45, 8}, REND_YAW = {12, -14, 18, 0, 10, -18, 12, -10, 0}, REND_R = {1.9, 1.8, 2.1, 1.8, 1.9, 2.1, 2.3, 1.9, 2.5};
+    private static final boolean[] REND_REV = {false, true, false, false, false, true, false, true, false};
+    static final int COMBO_KICK = 43;
+    static final Hit X_REND = new Hit(0.9f, Hit.Kind.HIT, 10, 0.04, 0, 4, false, false), X_LAUNCH = new Hit(4f, Hit.Kind.AIR, 26, 0.35, 1.25, 16, false, false);
+    private static final int ARC = 0xEAFBFF, ARC_GLOW = 0x5EC4E6, DUST = 0x7A6C5E, DUST_DK = 0x4E443C, VIOLET = 0xA090FF;
+    private static final Map<UUID, Long> COMBO = new HashMap<>();
+
     static boolean combo(ServerPlayerEntity p, int m) {
         ServerWorld w = p.getServerWorld();
-        if (m == 1) {
-            Motion.play(p, "pex_punch");
-            Tasks.later(3, () -> { front(p, 3, 55, 2, X_PUNCH, null); thud(p, 0.8f); WorldFx.burst(w, p.getEyePos().add(look(p).multiply(1.6)), look(p), 0.7, WHITE, STEEL); });
-            return true;
-        }
+        if (m == 1) { Motion.play(p, "pex_combo_kick"); Tasks.later(4, () -> launchKick(p)); return true; }
         if (m == 2) {
             Motion.play(p, "pex_aircut");
             keys(p, 12, 2);
             for (int k = 0; k < 2; k++) { final int kk = k; Tasks.later(3 + k * 5, () -> { front(p, 3, 70, 3, X_CUT, null); swish(p, 1.2f + kk * 0.1f);
-                WorldFx.slash(w, p.getPos().add(0, 1, 0).add(look(p).multiply(1.2)), look(p), 2.0, 70, kk == 1, WHITE); }); }
+                WorldFx.slash(w, p.getPos().add(0, 1, 0).add(look(p).multiply(1.2)), look(p), 2.0, kk == 0 ? 50 : -40, kk == 1, ARC); }); }
             return true;
         }
         PriestSounds.voiceMaybe(p, "hx_go", 0.35f);
         Motion.play(p, "pex_combo");
-        keys(p, 10, 0);
-        Tasks.later(5, () -> { front(p, 3, 60, 3, X_CUT, null); swish(p, 1.1f); WorldFx.slash(w, p.getPos().add(0, 1.1, 0).add(look(p).multiply(1.2)), look(p), 2.2, 70, false, WHITE); });
-        Tasks.later(13, () -> { Combat.move(p, look(p).multiply(0.35)); front(p, 2.8, 45, 2, X_KICK, null); thud(p, 1.0f); });
-        Tasks.later(18, () -> { front(p, 3, 45, 2, X_PUNCH, null); thud(p, 0.8f); WorldFx.burst(w, p.getEyePos().add(look(p).multiply(1.6)), look(p), 0.8, WHITE, STEEL); });
+        keys(p, COMBO_KICK + 2, 2);   // 양손에 세 자루씩
+        long id = Combat.now();
+        COMBO.put(p.getUuid(), id);
+        for (int k = 0; k < REND_T.length; k++) { final int kk = k; Tasks.later(REND_T[k] - 1, () -> { if (comboOn(p, id)) rend(p, kk); }); }
+        Tasks.later(COMBO_KICK, () -> { if (comboOn(p, id)) { COMBO.remove(p.getUuid()); launchKick(p); } });
         return true;
+    }
+    /** 맞거나 쓰러지면 남은 베기는 끊김 */
+    private static boolean comboOn(ServerPlayerEntity p, long id) {
+        Long cur = COMBO.get(p.getUuid());
+        if (cur == null || cur != id) return false;
+        if (!p.isAlive() || p.isRemoved() || !Combat.canAct(p)) { COMBO.remove(p.getUuid()); return false; }
+        return true;
+    }
+    private static Vec3d yawed(Vec3d f, double deg) { double r = Math.toRadians(deg), c = Math.cos(r), s = Math.sin(r); return new Vec3d(f.x * c - f.z * s, 0, f.x * s + f.z * c); }
+    /** 한 번 벰: 큰 호 (희게 + 푸른 번짐) · 손 가까이 흑건 세 줄기 · 호 앞에서 잔해가 터져 가루로 */
+    private static void rend(ServerPlayerEntity p, int k) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d f = yawed(look(p), REND_YAW[k]), chest = p.getPos().add(0, 1.05, 0), o = chest.subtract(f.multiply(0.35));
+        double r = REND_R[k], tilt = REND_TILT[k];
+        boolean rev = REND_REV[k];
+        WorldFx.slash(w, o, f, r, tilt, rev, ARC);
+        WorldFx.slash(w, o, f, r + 0.12, tilt, rev, ARC_GLOW);
+        if (k == REND_T.length - 1) {   // 마지막: 두 팔을 펼쳐 둥글게 한 바퀴
+            WorldFx.slash(w, o, f.multiply(-1), r, tilt, !rev, ARC);
+            WorldFx.ring(w, chest, new Vec3d(0, 1, 0), 0.8, 3.0, 0.18, 9, ARC_GLOW);
+        }
+        keyLines(w, o, f, r * 0.55, tilt, rev);
+        // 잔해를 가루로: 호 앞쪽 (오른쪽·왼쪽으로 번갈아)
+        Vec3d side = new Vec3d(-f.z, 0, f.x).multiply((k % 2 == 0 ? 1 : -1) * 0.6);
+        Vec3d cut = o.add(f.multiply(r * 0.85)).add(side).add(0, (k % 3 - 1) * 0.35, 0);
+        fx(w, cut, "rocks:" + v(cut) + ",3,0.32,40," + seed(w) + "," + n(p.getY()));   // 공중에서 터진 조각이 발밑 높이로 떨어짐
+        WorldFx.puff(w, cut, 0.9, 14, DUST);
+        WorldFx.burst(w, cut, f, 0.55, DUST_DK, DUST);
+        if (k == 3 || k == 7) WorldFx.glint(w, o.add(f.multiply(r)).add(0, 0.4, 0), 1.1, VIOLET);
+        // 날아드는 것 (투사체) 은 베어 떨굼
+        for (ProjectileEntity pr : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(3.2), x -> x.getOwner() != p)) {
+            WorldFx.puff(w, pr.getPos(), 0.6, 10, DUST); pr.discard();
+        }
+        for (LivingEntity t : near(p, chest, 3.2)) xHit(p, t, X_REND);
+        swish(p, 1.0f + (k % 4) * 0.12f);
+        if (k % 2 == 0) PriestSounds.se(p, PriestSounds.ROCK, 0.5f, 1.3f + (k % 3) * 0.1f);
+    }
+    /** 흑건 세 자루가 긋는 가는 줄기 셋 (손 가까이, 큰 호 안쪽) */
+    private static void keyLines(ServerWorld w, Vec3d o, Vec3d f, double r, double tilt, boolean rev) {
+        Vec3d rt = new Vec3d(-f.z, 0, f.x);
+        double t = Math.toRadians(tilt);
+        Vec3d side = rt.multiply(Math.cos(t)).add(0, Math.sin(t), 0);
+        for (int j = 0; j < 3; j++) {
+            double rad = r + j * 0.13;
+            List<Vec3d> pts = new ArrayList<>();
+            for (int i = 0; i <= 10; i++) {
+                double a = Math.PI * ((rev ? 10 - i : i) / 10.0 - 0.5) * 0.85;
+                pts.add(o.add(f.multiply(Math.cos(a) * rad)).add(side.multiply(-Math.sin(a) * rad)));
+            }
+            WorldFx.path(w, pts, 0.035, 5, 0xFFFFFF, true);
+        }
+    }
+    /** 2:02: 오른발을 곧게 차올려 상대를 높이 띄움 */
+    private static void launchKick(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Vec3d f = look(p);
+        for (ProjectileEntity pr : w.getEntitiesByClass(ProjectileEntity.class, p.getBoundingBox().expand(3), x -> x.getOwner() != p)) { pr.setVelocity(f.x * 0.6, 1.4, f.z * 0.6); pr.setOwner(p); }
+        for (LivingEntity t : Combat.targets(p, 3.0, 70, 3)) { xHit(p, t, X_LAUNCH); WorldFx.lines(w, t, 12); }
+        WorldFx.kick(w, p.getPos().add(0, 1.3, 0).add(f.multiply(0.9)), f.multiply(0.4).add(0, 1, 0).normalize());
+        WorldFx.puff(w, p.getPos().add(0, 0.15, 0), 1.2, 14, DUST);
+        thud(p, 0.9f);
     }
     /** 1:49: 날아든 큰 잔해를 흑건으로 내리그어 가루로 */
     static boolean cleave(ServerPlayerEntity p) {
