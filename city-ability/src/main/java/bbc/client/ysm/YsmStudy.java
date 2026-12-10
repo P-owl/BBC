@@ -20,6 +20,8 @@ public final class YsmStudy {
     private YsmStudy() {}
 
     static boolean active, recording;
+    /** /bbcysm study filter <정규식> — 모델 자체 애니메이션 중 이름이 맞는 것만 (null = 전부) */
+    static java.util.regex.Pattern filter;
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     private static Step cur;
     private static int t;
@@ -118,7 +120,14 @@ public final class YsmStudy {
         List<String> out = new ArrayList<>();
         boolean player = top.stream().anyMatch(s -> s.equals(name) || s.startsWith("@"));
         String head = player ? "ysm play " + name + " " : "ysm play ";
-        for (String s : suggest(head)) { String a = s.replace("\"", ""); if (!a.isBlank() && !a.equals(name) && !a.startsWith("@")) out.add(a); }
+        int all = 0;
+        for (String s : suggest(head)) {
+            String a = s.replace("\"", "");
+            if (a.isBlank() || a.equals(name) || a.startsWith("@") || a.startsWith("——")) continue;
+            all++;
+            if (filter == null || filter.matcher(a).find()) out.add(a);
+        }
+        YsmProbe.LOG.info("[bbc.ysm] 관찰 애니메이션 전체 {}개 중 거른 뒤 {}개 (필터 {})", all, out.size(), filter);
         playName = head + "%a";
         YsmProbe.LOG.info("[bbc.ysm] 관찰 /ysm play 자리: {} (첫 칸 제안 {})", head, top.size() > 8 ? top.subList(0, 8) : top);
         return out;

@@ -81,6 +81,11 @@ public final class YsmProbe {
                 .then(L.apply("clear").executes(c -> { SET.clear(); ADD.clear(); say(c, "set/add 지움"); return 1; }))
                 .then(L.apply("study").executes(c -> { say(c, YsmStudy.start()); return 1; })
                     .then(L.apply("stop").executes(c -> { YsmStudy.stop(); return 1; }))
+                    .then(L.apply("filter").then(arg("regex", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                        String r = c.getArgument("regex", String.class);
+                        YsmStudy.filter = r.equals("*") ? null : java.util.regex.Pattern.compile(r);
+                        say(c, "관찰할 애니메이션 필터: " + (YsmStudy.filter == null ? "전부" : r)); return 1;
+                    })))
                     .then(L.apply("only").then(arg("model", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> { say(c, YsmStudy.start(c.getArgument("model", String.class))); return 1; }))))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
                 .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
