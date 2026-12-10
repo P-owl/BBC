@@ -67,6 +67,13 @@ public final class Commands {
                                         .suggests((c, b) -> { for (bbc.grow.Stat s : bbc.grow.Stat.values()) b.suggest(s.id); return b.buildFuture(); })
                                         .executes(c -> giveTool(c, 16))
                                         .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 64)).executes(c -> giveTool(c, IntegerArgumentType.getInteger(c, "count"))))))
+                        .then(CommandManager.literal("skin")
+                                .then(CommandManager.literal("vanilla").executes(c -> { bbc.skin.YsmSkin.clear(c.getSource().getPlayerOrThrow()); c.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("[bbc] 자기 스킨으로 되돌림"), false); return 1; }))
+                                .then(CommandManager.argument("model", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                        .then(CommandManager.argument("tex", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
+                                            bbc.skin.YsmSkin.set(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "model"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "tex"));
+                                            c.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("[bbc] YSM 외형 기록함 (접속할 때마다 이걸로 맞춤)"), false); return 1;
+                                        }))))
                         .then(CommandManager.literal("dummy").executes(c -> { bbc.combat.Combat.spawnDummy(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("pillarboss").executes(c -> { bbc.boss.Bosses.spawnWind(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("workshop").executes(c -> { bbc.item.WorkshopMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
