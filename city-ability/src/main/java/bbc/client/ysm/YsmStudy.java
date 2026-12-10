@@ -148,10 +148,13 @@ public final class YsmStudy {
             cur = STEPS.pollFirst();
             t = 0;
             if (cur == null) { finish(true); return; }
-            if (cur.start != null) try { cur.start.run(); } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 관찰 단계 오류 {}", cur.tag, e); }
-            if (cur.rec) { BUF.clear(); nSample = 0; startMs = System.currentTimeMillis(); recording = true; }
+            Step s = cur;
+            if (s.start != null) try { s.start.run(); } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 관찰 단계 오류 {}", s.tag, e); }
+            if (!active || cur == null) return;     // 마지막 단계(끝)가 관찰을 닫았음
+            if (s.rec) { BUF.clear(); nSample = 0; startMs = System.currentTimeMillis(); recording = true; }
             return;
         }
+        if (cur == null) return;
         if (cur.tick != null) cur.tick.run();
         for (int s : cur.shots) if (s == t) shot(c, cur.tag + "_" + t);
         t++;
