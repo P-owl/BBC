@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class YsmRenderMixin {
     @ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, require = 0)
     private VertexConsumerProvider bbc$ysmWindow(VertexConsumerProvider vcp, Entity entity) {
-        if (!(entity instanceof AbstractClientPlayerEntity p) || !bbc.client.ysm.YsmProbe.ON || !bbc.client.ysm.YsmProbe.ysm()) return vcp;
+        if (!(entity instanceof AbstractClientPlayerEntity p) || !bbc.client.ysm.YsmProbe.wanted()) return vcp;
         Object renderer = ((EntityRenderDispatcher) (Object) this).getRenderer(entity);
         return new bbc.client.ysm.YsmWindow(vcp, () -> bbc.client.ysm.YsmProbe.onWindow(p, renderer));
     }

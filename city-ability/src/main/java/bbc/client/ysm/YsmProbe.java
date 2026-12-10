@@ -20,6 +20,20 @@ import java.util.*;
 public final class YsmProbe {
     public static final Logger LOG = LoggerFactory.getLogger("bbc-ysm");
     public static final boolean ON = Boolean.getBoolean("bbc.ysmProbe");
+    /** 게임 안에서 /bbcysm dump 로 켬 — 다음 렌더 몇 번을 덤프 */
+    public static int armed;
+    public static boolean wanted() { return (ON || armed > 0) && ysm(); }
+
+    /** 클라이언트 명령 /bbcysm dump */
+    public static void registerCommand() {
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) ->
+            d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("bbcysm")
+                .then(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("dump").executes(c -> {
+                    armed = 2; dumps = 0; lastDump = 0;
+                    c.getSource().sendFeedback(net.minecraft.text.Text.literal("[bbc] YSM " + (ysm() ? "있음" : "없음") + " — 다음 렌더에서 뼈대를 로그로 (logs/latest.log)"));
+                    return 1;
+                }))));
+    }
     private static final String PKG = "com.elfmcys.";
     private static List<String> classNames;
     private static int dumps;
@@ -32,13 +46,14 @@ public final class YsmProbe {
     /** 렌더 창이 열린 순간 (뼈대 자세가 계산된 뒤) — 몇 번만 덤프 */
     public static void onWindow(AbstractClientPlayerEntity player, Object renderer) {
         long now = System.currentTimeMillis();
-        if (dumps >= 6 || now - lastDump < 8000) return;
+        if (dumps >= 6 || now - lastDump < 3000) return;
         lastDump = now;
         dumps++;
+        if (armed > 0) armed--;
         LOG.info("[bbc.ysm] ===== 덤프 {} : 플레이어 {} · 렌더러 {}", dumps, player.getName().getString(), renderer.getClass().getName());
         StackTraceElement[] st = Thread.currentThread().getStackTrace();
         StringBuilder sb = new StringBuilder();
-        for (int i = 2; i < Math.min(st.length, 40); i++) sb.append("\n   at ").append(st[i]);
+        for (int i = 2; i < Math.min(st.length, 45); i++) sb.append(" <- ").append(st[i].getClassName().replace("net.minecraft.client.render.", "mc.")).append('.').append(st[i].getMethodName());
         LOG.info("[bbc.ysm] 호출 경로:{}", sb);
         try { walk(player, renderer); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
     }
