@@ -10,11 +10,6 @@ base { archivesName = project.archives_base_name }
 repositories {
     maven { url = 'https://maven.kosmx.dev/' }   // playerAnimator (모션)
     mavenCentral()
-    // YSM (Yes Steve Model) 시험 촬영용 — 모드 jar 에는 안 들어감
-    exclusiveContent {
-        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
-        filter { includeGroup 'maven.modrinth' }
-    }
 }
 
 dependencies {
@@ -26,8 +21,6 @@ dependencies {
     modImplementation "dev.kosmx.player-anim:player-animation-lib-fabric:${project.player_anim_version}"
     // 팔꿈치·무릎 굽힘. MIT 라이선스라 모드 안에 같이 넣는다 (따로 설치할 필요 없음). playerAnimator 2.0.4 가 5.1 API(굽힘 위치)를 써서 5.1
     include(modImplementation("io.github.kosmx.bendy-lib:bendy-lib-fabric:${project.bendy_lib_version}"))
-    // YSM 2.6.5 (Fabric 1.21.1) — -PwithYsm 일 때 시험 실행에만 (배포 jar 에 안 들어가고, 우리 코드는 YSM 클래스를 직접 쓰지 않음)
-    if (project.hasProperty('withYsm')) modLocalRuntime "maven.modrinth:yes-steve-model:eGOUtHWJ"
 }
 
 processResources {
@@ -49,7 +42,7 @@ loom {
             client()
             name = "Shots"
             vmArg "-Dbbc.shots=${project.findProperty('shotSet') ?: 'keys'}"
-            vmArg "-Dbbc.ysmProbe=${project.hasProperty('withYsm')}"
+            vmArg "-Dbbc.ysmProbe=${project.hasProperty('withYsm')}"   // YSM jar 는 워크플로가 run-shots/mods 에 받아 둠 (개발 실행에서 로더가 이름을 바꿔 불러옴)
             programArgs "--width", "720", "--height", "405"
             runDir "run-shots"
         }

@@ -39,6 +39,12 @@ jobs:
           fi
           ls -la run-shots/config/yes_steve_model/custom
           echo "$rid" > ../ysm_release_id
+      - name: YSM 받기 (Modrinth, 2.6.5 Fabric 1.21.1 — 시험 실행의 mods 폴더에만)
+        working-directory: city-ability
+        run: |
+          mkdir -p run-shots/mods
+          curl -sL -o run-shots/mods/ysm.jar "https://cdn.modrinth.com/data/86xjpqqS/versions/eGOUtHWJ/ysm-2.6.5-fabric%2Bmc1.21.1-release.jar"
+          ls -la run-shots/mods
       - name: 게임 설정
         working-directory: city-ability
         run: |
