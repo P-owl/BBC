@@ -232,11 +232,11 @@ public class GrowthScreen extends Screen {
         Ui.inset(ctx, lx, ly, lw, lh, Ui.SLOT);
         int y0 = ly + 4, y = y0 - cardScroll;
         int top = ly + 2, bottom = ly + lh - 2;   // 이 안에 들어오는 줄만 그림 (휠로 굴림)
-        String[] heads = {"보스", "전설", "희귀", "일반"};
-        int[] order = {3, 2, 1, 0};
-        int[] cols = {0xFF55E0FF, Ui.GOLD, Ui.AQUA, Ui.WHITE};
+        String[] heads = {"유니크 · 직업", "보스", "전설", "희귀", "일반"};
+        int[] order = {4, 3, 2, 1, 0};
+        int[] cols = {0xFFE09CFF, 0xFF55E0FF, Ui.GOLD, Ui.AQUA, Ui.WHITE};
         List<Integer> flat = new ArrayList<>();
-        for (int g = 0; g < 4; g++) {
+        for (int g = 0; g < order.length; g++) {
             boolean any = false;
             for (int i = 0; i < cards.size(); i++) if (cards.get(i).getAsJsonObject().get("rarity").getAsInt() == order[g]) any = true;
             if (!any) continue;

@@ -13,6 +13,7 @@ import java.util.function.Predicate;
 /**
  * 재능 카드 (Deepwoken 탤런트). 파워가 오를 때 조건을 만족하는 카드 중 3장(인간 4장)이 나오고 1장을 고른다. 전부 패시브.
  * 등급별 확률 일반 70 · 희귀 25 · 전설 5. 보스 카드는 그 보스를 쓰러뜨려야만 나옴 (Growth.bossCard).
+ * 유니크(4) 직업 카드는 뽑기에 안 나옴 — 그 직업·갈래를 가진 동안 저절로 붙고 바꾸면 사라짐 (Growth.jobCards).
  * 효과: 뒤에 붙은 (Key, 값) 쌍은 bbc.item.Bonus 로 더해짐. 처음 14장은 각 시스템이 Growth.has 로 직접 확인.
  * ※ 이 파일은 tools/gen_talents.py 가 tools/talent_data.py 에서 만든 것 — 카드를 고칠 땐 talent_data.py 를 고치고 다시 실행.
  */
@@ -126,13 +127,43 @@ public enum Talent {
     RIPPLE_BREATH("ripple_breath", "파문의 숨", "직업", 1, "스태미나 회복 +20% · 언데드에게 +10%", "파문 계승자", e -> Growth.race(e) == Race.HAMON, Key.STAMINA_REGEN, 0.2d, Key.UNDEAD_DMG, 0.1d),
     PIERCING_EYE("piercing_eye", "꿰뚫는 눈", "직업", 1, "경직 중인 적 +10% · 등 뒤에서 +10%", "마안 보유자", e -> Growth.race(e) == Race.MYSTIC_EYES, Key.STUN_DMG, 0.1d, Key.BACK_DMG, 0.1d),
     OPEN_CIRCUIT("open_circuit", "회로 개방", "직업", 1, "기술 피해 +8% · 각성 게이지 +8%", "마술 가계의 피", e -> Growth.race(e) == Race.MAGE_BLOOD, Key.SKILL_DMG, 0.08d, Key.AWAKEN_GAIN, 0.08d),
+    TR_BASICS("tr_basics", "기본기", "직업", 4, "평타 피해 +6% · 콤보 10타 이상 피해 +6%", "수련생", e -> "trainee".equals(e.job), Key.M1_DMG, 0.06d, Key.COMBO_DMG, 0.06d),
+    TR_SWEAT("tr_sweat", "땀의 기억", "직업", 4, "스탯 경험치 +10% · 최대 스태미나 +15", "수련생", e -> "trainee".equals(e.job), Key.STAT_EXP, 0.1d, Key.STAMINA_MAX, 15.0d),
+    TR_BREAKFALL("tr_breakfall", "낙법", "직업", 4, "낙하 피해 −30% · 회피기 재사용 −8%", "수련생", e -> "trainee".equals(e.job), Key.FALL_TAKEN, 0.3d, Key.EVADE_CD, 0.08d),
+    AL_EXCHANGE("al_exchange", "등가교환", "직업", 4, "기술 피해 +12% · 최대 체력 −5% (무언가를 얻으려면 그만한 대가를)", "연금술사", e -> "alchemist".equals(e.job), Key.SKILL_DMG, 0.12d, Key.HP_PCT, -0.05d),
+    AL_DECONSTRUCT("al_deconstruct", "이해 · 분해 · 재구축", "직업", 4, "기술 재사용 −8% · 스탯 경험치 +6%", "연금술사", e -> "alchemist".equals(e.job), Key.SKILL_CD, 0.08d, Key.STAT_EXP, 0.06d),
+    AL_EARTH("al_earth", "대지를 딛고", "직업", 4, "넉백 저항 +20% · 가드 게이지 +15%", "연금술사", e -> "alchemist".equals(e.job), Key.KB_RES, 0.2d, Key.GUARD_GAUGE, 0.15d),
+    AL_CLAP("al_clap", "손뼉 연성", "직업", 4, "기술 재사용 −10% · 각성 게이지 획득 +10% (연성진 없이)", "연금술사 · 진리를 본 자", e -> "alchemist".equals(e.job) && bbc.job.Jobs.rank(e) >= 5, Key.SKILL_CD, 0.1d, Key.AWAKEN_GAIN, 0.1d),
+    AL_TOLL("al_toll", "진리의 통행료", "직업", 4, "기술 피해 +10% · 체력 30% 이하일 때 피해 +15%", "연금술사 · 진리를 본 자", e -> "alchemist".equals(e.job) && bbc.job.Jobs.rank(e) >= 5, Key.SKILL_DMG, 0.1d, Key.LOW_HP_DMG, 0.15d),
+    VM_NIGHT_LIFE("vm_night_life", "밤의 생명", "직업", 4, "밤에 주는 피해 +10% · 초당 체력 0.15 회복", "뱀파이어", e -> "vampire".equals(e.job), Key.NIGHT_DMG, 0.1d, Key.REGEN, 0.15d),
+    VM_FINGER_DRINK("vm_finger_drink", "손끝 흡혈", "직업", 4, "준 피해의 5% 회복 · 처치하면 체력 2", "뱀파이어", e -> "vampire".equals(e.job), Key.LIFESTEAL, 0.05d, Key.KILL_HEAL, 2.0d),
+    VM_BEYOND_HUMAN("vm_beyond_human", "인간을 그만둔 힘", "직업", 4, "평타 피해 +8% · 넉백 저항 +15%", "뱀파이어", e -> "vampire".equals(e.job), Key.M1_DMG, 0.08d, Key.KB_RES, 0.15d),
+    PH_BOILING("ph_boiling", "500도의 피", "직업", 4, "화염 피해 −50% · 불타는 시간 −60% · 근접 피해 15% 되돌림 (닿으면 데임)", "뱀파이어 · 기둥 속 사내 (열)", e -> bbc.job.vampire.PillarHeat.is(e), Key.FIRE_TAKEN, 0.5d, Key.BURN_TIME, 0.6d, Key.THORNS, 0.15d),
+    PH_COOL_TEARS("ph_cool_tears", "울고 나서 냉정", "직업", 4, "체력 30% 이하일 때 피해 +15% · 받는 피해 −10%", "뱀파이어 · 기둥 속 사내 (열)", e -> bbc.job.vampire.PillarHeat.is(e), Key.LOW_HP_DMG, 0.15d, Key.LOW_HP_TAKEN, 0.1d),
+    PW_WIND_MODE("pw_wind_mode", "바람을 두른 몸", "직업", 4, "이동 속도 +8% · 대시 재사용 −15%", "뱀파이어 · 기둥 속 사내 (바람)", e -> bbc.job.vampire.PillarWind.is(e), Key.SPEED, 0.08d, Key.DASH_CD, 0.15d),
+    PW_WIND_EYES("pw_wind_eyes", "바람으로 보는 눈", "직업", 4, "투사체 피해 −20% · 패링 판정 +2틱", "뱀파이어 · 기둥 속 사내 (바람)", e -> bbc.job.vampire.PillarWind.is(e), Key.PROJ_TAKEN, 0.2d, Key.PARRY_TICKS, 2.0d),
+    PL_RADIANT_BLADE("pl_radiant_blade", "휘채활도", "직업", 4, "평타 피해 +10% · 경직 중인 적에게 피해 +10%", "뱀파이어 · 기둥 속 사내 (빛)", e -> bbc.job.vampire.PillarLight.is(e), Key.M1_DMG, 0.1d, Key.STUN_DMG, 0.1d),
+    PL_SCHEMER("pl_schemer", "천재의 계략", "직업", 4, "등 뒤에서 피해 +15% · 기술 재사용 −6%", "뱀파이어 · 기둥 속 사내 (빛)", e -> bbc.job.vampire.PillarLight.is(e), Key.BACK_DMG, 0.15d, Key.SKILL_CD, 0.06d),
+    UL_PERFECT("ul_perfect", "완전한 생명", "직업", 4, "받는 피해 −8% · 초당 체력 0.3 회복", "뱀파이어 · 완전생물", e -> bbc.job.vampire.UltimateForm.is(e), Key.TAKEN, 0.08d, Key.REGEN, 0.3d),
+    UL_ALL_LIFE("ul_all_life", "모든 생물의 힘", "직업", 4, "이동 속도 +6% · 점프 +20% · 낙하 −50% · 물속 숨 +3 · 물속 이동 +50%", "뱀파이어 · 완전생물", e -> bbc.job.vampire.UltimateForm.is(e), Key.SPEED, 0.06d, Key.JUMP, 0.2d, Key.FALL_TAKEN, 0.5d, Key.OXYGEN, 3.0d, Key.WATER, 0.5d),
+    PR_FAITH("pr_faith", "신앙의 무게", "직업", 4, "언데드 · 뱀파이어에게 피해 +15% · 받는 회복 +10%", "신부", e -> "priest".equals(e.job), Key.UNDEAD_DMG, 0.15d, Key.HEAL_MUL, 0.1d),
+    PR_KEY_DRILL("pr_key_drill", "흑건 수련", "직업", 4, "기술 피해 +5% · 기술 재사용 −6%", "신부", e -> "priest".equals(e.job), Key.SKILL_DMG, 0.05d, Key.SKILL_CD, 0.06d),
+    PR_DISCIPLINE("pr_discipline", "교회의 단련", "직업", 4, "최대 스태미나 +20 · 가드 중 받는 피해 −10%", "신부", e -> "priest".equals(e.job), Key.STAMINA_MAX, 20.0d, Key.GUARD_DR, 0.1d),
+    PB_BAJI("pb_baji", "팔극권", "직업", 4, "맨손 평타 피해 +10% · 경직 중인 적에게 피해 +8%", "신부 · 체술 대행자", e -> bbc.job.priest.BodyArts.body(e) && !bbc.job.priest.BodyArts.fallen(e), Key.FIST_DMG, 0.1d, Key.STUN_DMG, 0.08d),
+    PB_COMMAND_SEALS("pb_command_seals", "예탁 영주", "직업", 4, "각성 게이지 획득 +12% · 각성 지속 +10%", "신부 · 체술 대행자", e -> bbc.job.priest.BodyArts.body(e) && !bbc.job.priest.BodyArts.fallen(e), Key.AWAKEN_GAIN, 0.12d, Key.AWAKEN_TIME, 0.1d),
+    PF_ALL_EVIL("pf_all_evil", "이 세상의 모든 악", "직업", 4, "주는 피해 +10% · 근접 피해 10% 되돌림", "신부 · 타락", e -> bbc.job.priest.BodyArts.fallen(e), Key.DMG, 0.1d, Key.THORNS, 0.1d),
+    PF_STILL_HEART("pf_still_heart", "멎은 심장", "직업", 4, "체력 30% 이하일 때 받는 피해 −15% · 피해 +12%", "신부 · 타락", e -> bbc.job.priest.BodyArts.fallen(e), Key.LOW_HP_TAKEN, 0.15d, Key.LOW_HP_DMG, 0.12d),
+    PK_SEVENTH("pk_seventh", "제7성전의 주인", "직업", 4, "기술 피해 +10% · 각성 지속 +15%", "신부 · 흑건 사수", e -> bbc.job.priest.KeyArts.keys(e), Key.SKILL_DMG, 0.1d, Key.AWAKEN_TIME, 0.15d),
+    PK_KEY_THROWER("pk_key_thrower", "흑건 투척술", "직업", 4, "기술 재사용 −10% · 공중 공격 피해 +10%", "신부 · 흑건 사수", e -> bbc.job.priest.KeyArts.keys(e), Key.SKILL_CD, 0.1d, Key.AIR_DMG, 0.1d),
+    PS_MACHINE("ps_machine", "축성된 기계 장치", "직업", 4, "최대 체력 +8% · 방어 +3 · 넉백 저항 +15%", "신부 · 의체 집행자", e -> bbc.job.priest.ExecArts.exec(e), Key.HP_PCT, 0.08d, Key.ARMOR, 3.0d, Key.KB_RES, 0.15d),
+    PS_HUMAN_HAND("ps_human_hand", "인간의 힘으로", "직업", 4, "언데드 · 뱀파이어에게 피해 +15% · 보스에게 피해 +10%", "신부 · 의체 집행자", e -> bbc.job.priest.ExecArts.exec(e), Key.UNDEAD_DMG, 0.15d, Key.BOSS_DMG, 0.1d),
     WIND_MANTLE("wind_mantle", "바람의 외투", "보스", 2, "이동 속도 +8% · 대시 재사용 −20% · 낙하 −50%", "바람의 전사 처치", e -> false, Key.SPEED, 0.08d, Key.DASH_CD, 0.2d, Key.FALL_TAKEN, 0.5d),
     VACUUM_BLADE("vacuum_blade", "진공의 칼날", "보스", 2, "평타 피해 +10% · 공중 공격 +12%", "바람의 전사 처치", e -> false, Key.M1_DMG, 0.1d, Key.AIR_DMG, 0.12d),
     STORM_HEART("storm_heart", "신사폭풍의 심장", "보스", 2, "기술 피해 +12% · 넉백 저항 +20%", "바람의 전사 처치", e -> false, Key.SKILL_DMG, 0.12d, Key.KB_RES, 0.2d),
     WARRIOR_PRIDE("warrior_pride", "전사의 긍지", "보스", 2, "보스에게 +15% · 받는 피해 −5% · 처치하면 각성 +5", "바람의 전사 처치", e -> false, Key.BOSS_DMG, 0.15d, Key.TAKEN, 0.05d, Key.KILL_AWAKEN, 5.0d);
 
     public final String id, name, group, effect, cond;
-    /** 0 일반 · 1 희귀 · 2 전설 */
+    /** 0 일반 · 1 희귀 · 2 전설 · 4 유니크 (직업 카드) */
     public final int rarity;
     public final Predicate<PlayerData.Entry> ok;
     private final Object[] bonus;
@@ -141,6 +172,8 @@ public enum Talent {
     }
 
     public boolean boss() { return "보스".equals(group); }
+    /** 유니크 직업 카드: 뽑기에 안 나오고 직업·갈래를 가진 동안만 붙음 */
+    public boolean unique() { return rarity == 4; }
 
     /** 보너스 키를 더함 (bbc.item.Bonus 가 1초마다) */
     public void addTo(EnumMap<Key, Double> m) {
@@ -153,7 +186,7 @@ public enum Talent {
 
     public static Talent byId(String id) { for (Talent t : values()) if (t.id.equals(id)) return t; return null; }
     public static final int[] WEIGHT = {70, 25, 5};
-    public Formatting color() { return boss() ? Formatting.DARK_AQUA : rarity == 2 ? Formatting.GOLD : rarity == 1 ? Formatting.AQUA : Formatting.WHITE; }
-    public Item icon() { return boss() ? Items.HEART_OF_THE_SEA : rarity == 2 ? Items.NETHER_STAR : rarity == 1 ? Items.ENCHANTED_BOOK : Items.PAPER; }
-    public String rarityName() { return boss() ? "보스" : rarity == 2 ? "전설" : rarity == 1 ? "희귀" : "일반"; }
+    public Formatting color() { return unique() ? Formatting.LIGHT_PURPLE : boss() ? Formatting.DARK_AQUA : rarity == 2 ? Formatting.GOLD : rarity == 1 ? Formatting.AQUA : Formatting.WHITE; }
+    public Item icon() { return unique() ? Items.AMETHYST_SHARD : boss() ? Items.HEART_OF_THE_SEA : rarity == 2 ? Items.NETHER_STAR : rarity == 1 ? Items.ENCHANTED_BOOK : Items.PAPER; }
+    public String rarityName() { return unique() ? "유니크" : boss() ? "보스" : rarity == 2 ? "전설" : rarity == 1 ? "희귀" : "일반"; }
 }

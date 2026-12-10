@@ -64,12 +64,21 @@ public final class Growth {
     public static Race race(PlayerData.Entry e) { return Race.byId(e.str("g.race")); }
     public static String raceSub(PlayerData.Entry e) { return e.str("g.race_sub"); }
 
+    /** 가진 카드 = 고른 카드 + 지금 직업·갈래의 유니크 직업 카드 */
     public static List<Talent> cards(PlayerData.Entry e) {
         List<Talent> l = new ArrayList<>();
-        for (String id : e.str("g.cards").split(",")) { Talent t = Talent.byId(id); if (t != null) l.add(t); }
+        for (String id : e.str("g.cards").split(",")) { Talent t = Talent.byId(id); if (t != null && !t.unique()) l.add(t); }
+        l.addAll(jobCards(e));
         return l;
     }
-    public static boolean has(PlayerData.Entry e, Talent t) { return ("," + e.str("g.cards") + ",").contains("," + t.id + ","); }
+    /** 유니크 직업 카드: 저장하지 않고 지금 직업·갈래로 정함 — 직업을 얻으면 같이 생기고, 바꾸면 사라짐 */
+    public static List<Talent> jobCards(PlayerData.Entry e) {
+        List<Talent> l = new ArrayList<>();
+        if (e == null || e.job.isEmpty()) return l;
+        for (Talent t : Talent.values()) if (t.unique() && t.ok.test(e)) l.add(t);
+        return l;
+    }
+    public static boolean has(PlayerData.Entry e, Talent t) { return t.unique() ? t.ok.test(e) : ("," + e.str("g.cards") + ",").contains("," + t.id + ","); }
     public static boolean has(LivingEntity le, Talent t) { return le instanceof ServerPlayerEntity p && has(e(p), t); }
     public static List<Talent> pick(PlayerData.Entry e) {
         List<Talent> l = new ArrayList<>();
@@ -164,7 +173,7 @@ public final class Growth {
     public static void rollCards(ServerPlayerEntity p, int minRarity) {
         PlayerData.Entry e = e(p);
         List<Talent> pool = new ArrayList<>();
-        for (Talent t : Talent.values()) if (!t.boss() && t.rarity >= minRarity && !has(e, t) && !burned(e, t) && t.ok.test(e)) pool.add(t);
+        for (Talent t : Talent.values()) if (!t.boss() && !t.unique() && t.rarity >= minRarity && !has(e, t) && !burned(e, t) && t.ok.test(e)) pool.add(t);
         int want = race(e) == Race.HUMAN ? 4 : 3;
         List<String> got = new ArrayList<>();
         var rnd = p.getRandom();

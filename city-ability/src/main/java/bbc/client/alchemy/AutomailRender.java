@@ -61,7 +61,7 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     public static void clearProsth() { PROSTH.clear(); SAW.clear(); }
     /** 정강이 톱날 (5:53.5~5:54.5: 정강이 바깥쪽을 따라 톱니 체인) — 신호 뒤 1초 */
     private static final Map<Integer, Long> SAW = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Identifier SAW_TEX = Identifier.of("bbc", "textures/entity/chainsaw.png");
+    private static final Identifier SAW_TEX = Identifier.of("bbc", "textures/entity/leg_saw.png");
 
     public static Body body(UUID id) { return BODIES.get(id); }
 
@@ -147,7 +147,14 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
     static final ModelPart PROS_BLADE = bladeUp();
     private static ModelPart bladeUp() { ModelPart b = bladePart(-1.0f, 9.6f, -2.5f, 0f, (float) Math.PI, 12f, true); return b; }
 
-    static final ModelPart SAW_R = bladePart(-2.3f, 5.6f, 0f, 0.05f, 0f, 6.6f, true), SAW_L = bladePart(2.3f, 5.6f, 0f, -0.05f, 0f, 6.6f, false);
+    // ── 의체 집행자 정강이 톱날 (받은 영상 5:53.4~5:54.6): 정강이를 앞뒤로 꿰뚫은 회녹색 가이드 바 (무릎→발끝 아래, 둥근 코) ·
+    //    그 둘레를 도는 베이지 체인 (리벳 링크) · 체인에서 비스듬히 솟은 원뿔 톱니. 큰 판 둘 + 텍스처 leg_saw.png (tools/gen_legsaw.py)
+    //    바: 두께 0.7 · 앞뒤로 정강이 밖 1.9칸씩 · 톱니 판: 두께 0 (바 바깥 톱니만 그림). 체인이 도는 모양은 프레임 둘을 번갈아
+    private static ModelPart legSaw(int barV, int teethV) {
+        return part(box(new int[]{0, barV}, -0.35f, 6.0f, -3.9f, 0.7f, 6.6f, 7.8f),
+                    box(new int[]{18, teethV}, 0f, 5.6f, -5.9f, 0f, 9.0f, 11.8f));
+    }
+    static final ModelPart SAW_A = legSaw(0, 0), SAW_B = legSaw(15, 9);
     static final ModelPart LEG_BLADE = bladePart(2.4f, 5.8f, -0.4f, -0.12f, -0.35f, 10f, false);
 
     /** 받침 + 칼몸(점점 가늘어짐) + 날 하이라이트 + 등줄 */
@@ -191,8 +198,9 @@ public class AutomailRender extends FeatureRenderer<AbstractClientPlayerEntity, 
             if (System.currentTimeMillis() - sw > bbc.client.ShotRig.msPerTick() * 20) SAW.remove(player.getId());
             else {
                 PlayerEntityModel<AbstractClientPlayerEntity> m = getContextModel();
-                drawLower(SAW_R, m.rightLeg, bbc.client.BbcClient.bend(player, "rightLeg"), 6f, SAW_TEX, matrices, vcp, light);
-                drawLower(SAW_L, m.leftLeg, bbc.client.BbcClient.bend(player, "leftLeg"), 6f, SAW_TEX, matrices, vcp, light);
+                ModelPart saw = (player.age & 1) == 0 ? SAW_A : SAW_B;   // 체인이 돎
+                drawLower(saw, m.rightLeg, bbc.client.BbcClient.bend(player, "rightLeg"), 6f, SAW_TEX, matrices, vcp, light);
+                drawLower(saw, m.leftLeg, bbc.client.BbcClient.bend(player, "leftLeg"), 6f, SAW_TEX, matrices, vcp, light);
             }
         }
         Body b = body(player.getUuid());

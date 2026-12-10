@@ -1089,3 +1089,168 @@ def _(p):
     p.ellipse(0, 0.0, 0.15, 0.15, 0.04)
     for s in (-1, 1):
         p.taper(V.curve(lambda t: (s * (0.5 + 0.6 * t), 0.2 + 0.5 * t), 0, 1, 8), 0.08)
+
+
+# ═════════ 유니크 · 직업 카드 (직접 만든 상징 조합) ═════════
+@card('tr_basics')
+def _(p): fist(p.at(-0.3, 0, 0.75)); fist(p.at(0.45, 0.05, 0.6, math.pi)); speed_lines(p, 3, -1.1, -0.85, -0.35, 0.35)
+
+
+@card('tr_sweat')
+def _(p): drops(p, [(-0.5, -0.4), (0.0, -0.7), (0.5, -0.35)], 0.3); star(p.at(0, 0.55, 0.3))
+
+
+@card('tr_breakfall')
+def _(p):
+    p.stroke(V.curve(lambda t: (-0.9 + 1.8 * t, -0.7 + 1.2 * t ** 2), 0, 1, 12), 0.06)
+    p.ellipse(0.55, 0.55, 0.32, 0.2, 0.06)
+    p.stroke([(-1.0, 0.85), (1.0, 0.85)], 0.05)
+
+
+@card('al_exchange')
+def _(p): scale(p.at(0, 0, 0.95)); p.ellipse(0, 0, 1.0, 1.0, 0.035, a0=200, a1=340)
+
+
+@card('al_deconstruct')
+def _(p):
+    p.ellipse(0, 0, 0.9, 0.9, 0.05)
+    p.outline([(0, -0.9), (0.78, 0.45), (-0.78, 0.45)], 0.05)
+    for a in (-90, 30, 150):
+        r = math.radians(a)
+        p.dot(math.cos(r) * 0.9, math.sin(r) * 0.9, 0.1)
+    p.dot(0, 0, 0.12)
+
+
+@card('al_earth')
+def _(p): mountain(p.at(0, 0.15, 0.95)); palm(p.at(0, -0.55, 0.32))
+
+
+@card('al_clap')
+def _(p):
+    palm(p.at(-0.3, 0.1, 0.7, 0.25)); palm(p.at(0.3, 0.1, 0.7, -0.25))
+    rays(p.at(0, -0.6), 7, 0.25, 0.5, -math.pi, 0)
+
+
+@card('al_toll')
+def _(p):
+    p.outline([(-0.55, 0.95), (-0.55, -0.45), (0, -0.95), (0.55, -0.45), (0.55, 0.95)], 0.07)
+    p.stroke([(0, -0.95), (0, 0.95)], 0.04)
+    p.stroke([(0.8, -0.2), (1.05, 0.1), (0.8, 0.4)], 0.05)
+    drop(p.at(0.95, 0.7, 0.3))
+
+
+@card('vm_night_life')
+def _(p): moon(p.at(-0.25, -0.1, 0.85)); heart(p.at(0.55, 0.35, 0.4), fill=True)
+
+
+@card('vm_finger_drink')
+def _(p):
+    for k, x in enumerate((-0.45, -0.15, 0.15, 0.45)):
+        p.taper([(x, 0.9), (x * 0.8, -0.25 - (0.15 if k in (1, 2) else 0))], 0.1)
+    drops(p, [(-0.35, -0.65), (0.25, -0.8)], 0.22)
+
+
+@card('vm_beyond_human')
+def _(p): mask(p.at(0, -0.05, 0.85)); fang(p.at(0, 0.75, 0.35))
+
+
+@card('ph_boiling')
+def _(p):
+    flame(p.at(0, -0.1, 0.8))
+    for x in (-0.6, 0.0, 0.6):
+        p.ellipse(x, 0.75, 0.12, 0.12, 0.04)
+
+
+@card('ph_cool_tears')
+def _(p):
+    p.ellipse(-0.35, -0.2, 0.22, 0.12, 0.05); p.ellipse(0.35, -0.2, 0.22, 0.12, 0.05)
+    drops(p, [(-0.35, 0.3), (-0.4, 0.75), (0.35, 0.35)], 0.22)
+    rays(p.at(0, -0.2), 5, 0.75, 1.0, math.pi * 1.15, math.pi * 1.85)
+
+
+@card('pw_wind_mode')
+def _(p): tornado(p.at(0.15, 0, 0.9)); speed_lines(p, 3, -1.1, -0.6, -0.4, 0.4)
+
+
+@card('pw_wind_eyes')
+def _(p):
+    p.stroke(V.curve(lambda t: (-0.9 + 1.8 * t, 0.15 * math.sin(t * math.pi)), 0, 1, 16), 0.08)
+    for k in range(3):
+        p.stroke(V.curve(lambda t: (-0.9 + 1.8 * t, -0.35 - k * 0.22 - 0.1 * math.sin(t * math.pi * 2 + k)), 0, 1, 16), 0.035)
+
+
+@card('pl_radiant_blade')
+def _(p):
+    p.poly([(-0.85, 0.75), (0.8, -0.85), (0.95, -0.7), (-0.7, 0.9)])
+    rays(p.at(0.85, -0.8), 8, 0.2, 0.45)
+
+
+@card('pl_schemer')
+def _(p): brain(p.at(0, -0.1, 0.8)); star(p.at(0.85, -0.75, 0.22))
+
+
+@card('ul_perfect')
+def _(p): sun(p.at(0, 0, 0.55)); p.ellipse(0, 0, 1.0, 1.0, 0.04)
+
+
+@card('ul_all_life')
+def _(p): wing(p.at(-0.25, -0.15, 0.7)); fish(p.at(0.55, 0.55, 0.35)); leaf(p.at(0.75, -0.45, 0.35))
+
+
+@card('pr_faith')
+def _(p): cross(p.at(0, 0, 0.85)); rays(p.at(0, 0), 10, 1.0, 1.25)
+
+
+@card('pr_key_drill')
+def _(p):
+    for a in (-0.35, 0, 0.35):
+        sword(p.at(math.sin(a) * 0.4, 0.1, 0.85, a))
+
+
+@card('pr_discipline')
+def _(p): book(p.at(0, 0.25, 0.7)); cross(p.at(0, -0.65, 0.3))
+
+
+@card('pb_baji')
+def _(p): palm(p.at(-0.15, 0, 0.85)); speed_lines(p, 3, 0.55, 1.05, -0.4, 0.4)
+
+
+@card('pb_command_seals')
+def _(p):
+    p.outline([(-0.4, 1.0), (-0.45, -0.1), (0.4, -0.1), (0.35, 1.0)], 0.06)
+    for k in range(3):
+        y = -0.35 - k * 0.25
+        p.stroke(V.curve(lambda t: (-0.55 + 1.1 * t, y - 0.12 * math.sin(t * math.pi)), 0, 1, 10), 0.06)
+
+
+@card('pf_all_evil')
+def _(p):
+    sun(p.at(0, -0.3, 0.6))
+    for x in (-0.6, -0.2, 0.25, 0.65):
+        p.taper([(x, 0.25), (x + 0.05, 0.95)], 0.09)
+
+
+@card('pf_still_heart')
+def _(p): heart(p.at(0, 0, 0.85)); p.stroke([(-0.75, 0.05), (0.75, 0.05)], 0.05)
+
+
+@card('pk_seventh')
+def _(p):
+    p.outline([(-0.95, -0.25), (0.6, -0.25), (0.95, 0), (0.6, 0.25), (-0.95, 0.25)], 0.07)
+    p.stroke([(-0.3, -0.25), (-0.3, 0.25)], 0.05); p.stroke([(0.1, -0.25), (0.1, 0.25)], 0.05)
+    cross(p.at(-0.65, -0.65, 0.22))
+
+
+@card('pk_key_thrower')
+def _(p):
+    for k in range(5):
+        a = -0.8 + k * 0.4
+        dagger(p.at(math.sin(a) * 0.55, 0.2 - math.cos(a) * 0.25, 0.7, a))
+
+
+@card('ps_machine')
+def _(p): gear(p.at(0.35, 0.2, 0.85)); fist(p.at(-0.45, -0.35, 0.5))
+
+
+@card('ps_human_hand')
+def _(p): fist(p.at(0, 0.05, 0.95)); cross(p.at(0.65, -0.7, 0.22)); rays(p.at(0.2, 0.05), 6, 0.85, 1.1, -0.9, 0.9)

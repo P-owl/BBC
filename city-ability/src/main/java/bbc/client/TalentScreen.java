@@ -86,7 +86,7 @@ public class TalentScreen extends Screen {
             default -> Items.PAPER;
         };
         ItemStack st = new ItemStack(it);
-        if (rarity == 2) st.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+        if (rarity == 2 || rarity == 4) st.set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
         return st;
     }
 
@@ -246,6 +246,7 @@ public class TalentScreen extends Screen {
     /** 등급 색: {밝은, 바탕, 어두운, 글자} — 일반 = 철, 희귀 = 다이아몬드, 전설 = 금 */
     static int[] rarityCols(int r) {
         return switch (r) {
+            case 4 -> new int[]{0xFFF2D8FF, 0xFFB65CF0, 0xFF4E1A72, 0xFFE09CFF};   // 유니크 (직업 카드) = 자수정
             case 3 -> new int[]{0xFFC8F4FF, 0xFF55C8F0, 0xFF1A5A7A, 0xFF55E0FF};   // 보스
             case 2 -> new int[]{0xFFFFFFA0, 0xFFFCDB43, 0xFF9C6A10, 0xFFFFD84A};
             case 1 -> new int[]{0xFFC8FFF8, 0xFF4AEDD9, 0xFF1A7A72, 0xFF55FFFF};
@@ -267,7 +268,7 @@ public class TalentScreen extends Screen {
             ctx.fill(x + p[0], y + p[1], x + p[0] + 2, y + p[1] + 2, c[1]);
             ctx.fill(x + p[0], y + p[1], x + p[0] + 1, y + p[1] + 1, c[0]);
         }
-        if (r == 2) {   // 전설: 테두리에 반짝이는 점
+        if (r == 2 || r == 4) {   // 전설 · 유니크: 테두리에 반짝이는 점
             Random rnd = new Random(System.currentTimeMillis() / 120);
             for (int k = 0; k < 3; k++) {
                 boolean side = rnd.nextBoolean();
@@ -295,7 +296,7 @@ public class TalentScreen extends Screen {
         Ui.tex(ctx, "card/" + id, x + 8, y + 19, 84, 52);
         if (hover && !burnHover) ctx.fill(x + 8, y + 19, x + 92, y + 71, 0x30FFFFFF);
         // 분류 · 등급
-        String gs = group, sep = " · ", rs = r == 3 ? "보스" : r == 2 ? "전설" : r == 1 ? "희귀" : "일반";
+        String gs = group, sep = " · ", rs = r == 4 ? "유니크" : r == 3 ? "보스" : r == 2 ? "전설" : r == 1 ? "희귀" : "일반";
         int tw = tr.getWidth(gs + sep + rs), tx = x + CW / 2 - tw / 2;
         ctx.drawText(tr, gs, tx, y + 75, groupCol(group), true);
         ctx.drawText(tr, sep, tx + tr.getWidth(gs), y + 75, Ui.TEXT_DIM, true);

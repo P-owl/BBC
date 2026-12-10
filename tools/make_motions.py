@@ -3445,6 +3445,10 @@ PEX_U_RAISE = G(body=_U4, rl=STAND_RL, ll=STAND_LL, look=(-24, 0), rightArm=HW("
 anim("pex_ult", 150, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_U_FLY), (12, LIN, PEX_U_FLY), (20, IO, PEX_U_LAND), (28, LIN, PEX_U_LAND),
      (36, IO, PEX_U_AIM), (40, EX, dict(PEX_U_AIM, body=(18, 10, 0), head=(-14, 2, 0))), (90, LIN, dict(PEX_U_AIM, body=(16, 10, 0))),
      (100, IO, PEX_U_RAISE), (150, LIN, dict(PEX_U_RAISE, body=(3, 0, 0)))]))
+# 철완 사출 (각성 기술, 56틱): 낮게 웅크렸다 흑건을 던짐 → 의수를 상대에게 겨눔 → 팔뚝 발사 반동 → 의수를 치켜듦
+_LA = dict(PEX_U_AIM, body=(18, 10, 0), head=(-14, 2, 0))
+anim("pex_launch", 56, seq([(0, LIN, PEX_STANCE), (4, IO, PEX_U_LAND), (8, EX, PEX_U_AIM), (13, LIN, PEX_U_AIM), (15, EX, _LA), (38, LIN, dict(_LA, body=(16, 10, 0))),
+     (46, IO, PEX_U_RAISE), (56, IO, PEX_STANCE)]))
 
 
 

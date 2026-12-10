@@ -66,7 +66,7 @@ public final class ExecArts {
             new JobSkills.Skill("톱날 질주", "톱날", 3, 20, 7, "정강이 톱날을 바닥에 박고 타고 미끄러짐 (12칸) — 꾹 누르면 스태미나가 바닥날 때까지 계속 · 벽은 타고 오름 · 닿은 적을 갈아냄 · 도중에 다른 기술로 끊어 쓸 수 있음"),
             new JobSkills.Skill("총탄 피하기", "피하기", 3, 16, 5, "바라보는 쪽 옆으로 몸을 날려 피함 — 잠깐 무적 (영상 6:03~6:06 · 위키)"),
             new JobSkills.Skill("의수 주먹", "의수", 3, 24, 9, "금속 의수로 내리꽂는 주먹 — 땅이 갈라지며 2.5칸 (영상 6:49~7:00)"),
-            new JobSkills.Skill("처단 선고", "선고", 3, 40, 90, "바라보는 상대 하나와 마주 서는 장면 (영상 6:16~7:09) — 그 상대에게만 90초 동안 주는 피해 ×2 · 받는 피해 ×0.4 · 이동 +20%"),
+            new JobSkills.Skill("철완 사출", "사출", 3, 30, 16, "흑건을 던져 상대를 띄우고 의수 팔뚝을 사슬째 쏘아 붙잡은 뒤 하늘에서 터뜨림 — 24칸 (영상 7:21~7:31)"),
     };
     static JobSkills.Skill[] list(ServerPlayerEntity p) { return Awaken.active(p) ? X_AWAKE : X_LIST; }
 
@@ -78,7 +78,7 @@ public final class ExecArts {
     static final Hit X_RAIN = new Hit(2.2f, Hit.Kind.HIT, 14, 0.05, 0, 6, false, false), X_FIRE = new Hit(3.5f, Hit.Kind.HIT, 18, 0.3, 0.1, 12, false, false);
     static final Hit X_SAW = new Hit(3f, Hit.Kind.HIT, 18, 0.2, 0.1, 12, false, false), X_SAW_TICK = new Hit(1.5f, Hit.Kind.HIT, 10, 0.05, 0, 6, false, false);
     static final Hit X_IRON = new Hit(6.5f, Hit.Kind.DOWN, 30, 0.8, 0.3, 30, true, false);
-    static final Hit X_ULT = new Hit(6f, Hit.Kind.AIR, 30, 0.1, 1.4, 40, true, false).noParry(), X_ULT_END = new Hit(16f, Hit.Kind.KNOCK, 40, 1.6, 0.8, 50, true, false).noParry();
+    static final Hit X_ARM_UP = new Hit(3.5f, Hit.Kind.AIR, 30, 0.1, 1.1, 24, true, false), X_ARM_BOOM = new Hit(8f, Hit.Kind.KNOCK, 30, 1.4, 0.6, 30, true, false);
     private static final int STEEL = 0xC8D4DC, TEAL = 0x6FB8B0, FIRE = 0xFF9A30, EMBER = 0xFF5A20, PURPLE = 0xB080FF, WHITE = 0xF2F6FA;
 
     private static boolean holy(LivingEntity t) { return PriestJob.unholy(t); }
@@ -104,7 +104,7 @@ public final class ExecArts {
             case 4 -> saw(p);
             case 5 -> dodge(p);
             case 6 -> ironFist(p);
-            case 7 -> verdict(p);
+            case 7 -> launch(p);
             default -> false;
         };
         return switch (i) {
@@ -464,6 +464,7 @@ public final class ExecArts {
     //   0~118 옆얼굴 가까이 (말함) · 120~178 상대 상반신 · 180~318 낮게 뒤에서 (크게 선 한자 너머 작게 선 상대) · 320~418 멀리 선 상대 정면 ·
     //   420~498 늘어뜨린 의수 주먹 · 500~638 고개를 숙이고 기운이 솟음 · 640~658 얼굴 · 660~738 의수 주먹을 폄 · 740~838 왼 주먹을 얼굴 옆에 쥠 ·
     //   840~892 땅을 밟음 · 893~942 낮게 웅크림 · 943~1022 일어서며 손을 얼굴 옆으로 (바람 줄기) · 1023~1060 흑건을 휘둘러 멀리 선 상대를 봄
+    static final int VERDICT_BUFF = 2400;   // 처단 선고 버프 120초 (각성기)
     static final int VERDICT = 1102;   // 영상 6:14.8~7:09.9 (첫 대사가 6:14.8 에 시작 — 6:16 에서 자르면 말이 잘려서 발치 장면부터)
     static LivingEntity verdictTarget(ServerPlayerEntity p) { LivingEntity t = PriestJob.aimed(p, 16); return t != null ? t : closest(p, 12); }
     static boolean verdict(ServerPlayerEntity p) {
@@ -503,10 +504,24 @@ public final class ExecArts {
         Tasks.later(1054, () -> swish(p, 0.9f));
         Tasks.later(VERDICT, () -> {
             if (!p.isAlive()) return;
-            Combat.duel(p, tg, 1800, 2f, 0.4f);
-            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SPEED, 1800, 0, false, false, true));
-            for (int i = 0; i < 1800; i += 20) Tasks.later(i, () -> { if (tg.isAlive() && Combat.dueling(p, tg)) WorldFx.ring(w, tg.getPos().add(0, 0.1, 0), new Vec3d(0, 1, 0), 0.8, 0.9, 0.06, 22, 0xB02030); });
-            JobSkills.bar(p, "⚖ 처단 선고 — " + tg.getName().getString() + " 에게만 90초: 주는 피해 ×2 · 받는 피해 ×0.4 · 이동 +20%", Formatting.RED);
+            Combat.duel(p, tg, VERDICT_BUFF, 2.5f, 0.3f);
+            p.setHealth(p.getMaxHealth());
+            Stamina.refill(p);
+            p.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.SPEED, VERDICT_BUFF, 1, false, false, true));
+            tg.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.GLOWING, VERDICT_BUFF, 0, false, false, true));   // 숨을 곳이 없음
+            boolean[] paid = {false};
+            for (int i = 0; i < VERDICT_BUFF; i += 20) Tasks.later(i, () -> {
+                if (paid[0]) return;
+                if (tg.isAlive() && Combat.dueling(p, tg)) { WorldFx.ring(w, tg.getPos().add(0, 0.1, 0), new Vec3d(0, 1, 0), 0.8, 0.9, 0.06, 22, 0xB02030); return; }
+                if (!tg.isAlive() && p.isAlive()) {   // 처단 완료: 기술 재사용 초기화 · 체력 30%
+                    paid[0] = true;
+                    JobSkills.resetCooldown(p.getUuid());
+                    p.heal(p.getMaxHealth() * 0.3f);
+                    WorldFx.ring(w, p.getPos().add(0, 0.1, 0), new Vec3d(0, 1, 0), 0.6, 3.5, 0.12, 14, 0xB02030);
+                    JobSkills.bar(p, "⚖ 처단 완료 — 기술 재사용 초기화 · 체력 회복", Formatting.RED);
+                } else paid[0] = true;
+            });
+            JobSkills.bar(p, "⚖ 처단 선고 — " + tg.getName().getString() + " 에게만 120초: 주는 피해 ×2.5 · 받는 피해 ×0.3 · 이동 +40% · 상대는 빛남 · 쓰러뜨리면 기술 재사용 초기화", Formatting.RED);
         });
         return true;
     }
@@ -542,78 +557,55 @@ public final class ExecArts {
             for (LivingEntity t : near(p, start.add(0, 1, 0), 5)) { Vec3d out = t.getPos().subtract(start).normalize().multiply(1.1); Combat.move(t, new Vec3d(out.x, 0.35, out.z)); }
         });
         for (int k = 0; k < 6; k++) Tasks.later(76 + k * 6, () -> WorldFx.helix(w, start, new Vec3d(0, 1, 0), 1.6, 0.9, 2, 0, 12, 0xB8C8D0, 0.05));   // 7:02~7:07 감도는 바람 줄기
-        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "⚙ 의수 해방 — 기술 5장이 바뀜 (발판 도약 · 톱날 질주 · 총탄 피하기 · 의수 주먹 · 처단 선고) · 각성기: 철완 사출", Formatting.AQUA));
+        Tasks.later(AWAKE_CUT + 2, () -> JobSkills.bar(p, "⚙ 의수 해방 — 기술 5장이 바뀜 (발판 도약 · 톱날 질주 · 총탄 피하기 · 의수 주먹 · 철완 사출) · 각성기: 처단 선고", Formatting.AQUA));
     }
     static void awakenEnd(ServerPlayerEntity p) { Motion.play(p, "#prosth:off"); }
 
-    // ═════════ 각성기 '철완 사출' (150틱, 영상 7:21~7:37) ═════════
-    //   0~24 (7:21~7:23): 뛰어오르며 흑건을 던짐 — 상대가 하늘로 떠오름
-    //   30~70 (7:28~7:30): 의수 팔을 하늘로 겨눔 → 팔뚝이 사슬째 발사돼 하늘의 상대를 붙잡음
-    //   78 (7:31.75): 하늘에서 폭발 (위키: 로켓으로 제스터를 산산조각)
-    //   90~150 (7:36~7:37): 팔이 돌아오고, 의수를 하늘로 치켜든 채 섬
-    static boolean ult(ServerPlayerEntity p) {
+    // ═════════ 각성 기술 '철완 사출' (56틱, 영상 7:21~7:37 를 컷신 없이 줄임) ═════════
+    //   0~8 흑건을 던져 상대를 띄움 · 14 의수 팔뚝이 사슬째 발사 · 24 붙잡음 · 30 하늘에서 터짐 · 40 팔이 돌아와 붙음 · 의수를 치켜듦
+    static final int LAUNCH = 56;
+    static boolean launch(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
         LivingEntity t0 = PriestJob.aimed(p, 24);
-        LivingEntity tg = t0 != null ? t0 : closest(p, 18);
-        Vec3d start = p.getPos(); float yaw = p.getYaw();
-        Vec3d at0 = tg != null ? tg.getPos() : start.add(look(p).multiply(6));
-        Vec3d sky = at0.add(0, 12, 0);
-        List<ServerPlayerEntity> vs = viewers(p, tg);
-        Combat.invuln(p, ULT_CUT + 4);
-        Combat.afterSkill(p, ULT_CUT);
-        cut(vs, "pex_ult", p, tg);
-        Motion.play(p, "pex_ult");
+        LivingEntity tg = t0 != null ? t0 : closest(p, 14);
+        if (tg == null) { JobSkills.bar(p, "철완 사출 — 붙잡을 상대가 없습니다 (바라보는 적 24칸 · 가까운 적 14칸)", Formatting.GRAY); return false; }
+        Vec3d start = p.getPos(), at0 = tg.getPos();
+        Combat.afterSkill(p, 40);
+        Motion.play(p, "pex_launch");
         PriestSounds.voice(p, "hx_flee");   // 영상 7:21 대사
         Motion.play(p, "#prosth:hold");
-        keys(p, 22, 2);
-        Vec3d[] me = {start};
-        for (int i = 0; i < ULT_CUT; i += 2) {
-            final int k = i;
-            Tasks.later(i, () -> {
-                if (!p.isAlive()) return;
-                if (k < 12) me[0] = start.add(0, k * 0.22, 0);                       // 뛰어오름
-                else if (k < 26) me[0] = start.add(0, Math.max(0, 2.6 - (k - 12) * 0.19), 0);   // 내려섬
-                else me[0] = start;
-                Vec3d tgt = tg != null ? tg.getPos() : sky;
-                Vec3d d = tgt.add(0, 1, 0).subtract(me[0].add(0, 1.5, 0));
-                float ya = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pi = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
-                p.networkHandler.requestTeleport(me[0].x, me[0].y, me[0].z, k < 26 ? yaw : ya, k < 26 ? 0 : pi);
-                p.setVelocity(0, 0, 0);
-            });
-        }
-        Tasks.later(8, () -> {   // 7:22 흑건을 던짐 (보랏빛 집중선)
-            Vec3d o = p.getEyePos(), to = tg != null ? chest(tg) : at0.add(0, 1, 0), d = to.subtract(o).normalize();
+        keys(p, 10, 2);
+        for (int i = 0; i < 40; i += 2) Tasks.later(i, () -> { if (p.isAlive() && Awaken.active(p)) p.setVelocity(0, Math.min(0, p.getVelocity().y), 0); });   // 버티고 섬
+        Tasks.later(6, () -> {   // 흑건을 던짐 (보랏빛 집중선) → 상대가 떠오름
+            Vec3d o = p.getEyePos(), to = chest(tg), d = to.subtract(o).normalize();
             for (int k = 0; k < 3; k++) fx(w, o, "keys:" + v(o) + "," + n(d.x) + "," + n(d.y + k * 0.02) + "," + n(d.z) + ",1,0," + n(o.distanceTo(to)) + ",4,-1");
             WorldFx.lines(w, p, 10);
             swish(p, 1.4f);
         });
-        if (tg != null) {
-            Tasks.later(12, () -> Combat.hit(p, tg, X_ULT));
-            for (int i = 14; i < 90; i += 2) { final int k = i; Tasks.later(i, () -> { if (tg.isAlive()) hold(tg, at0.add(0, Math.min(12, (k - 14) * 0.45), 0)); }); }   // 하늘로 떠오름
-        }
-        Tasks.later(40, () -> { Motion.play(p, "#prosth:launch"); clank(p, 0.6f); p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, SoundCategory.PLAYERS, 1.6f, 0.7f); });
-        for (int i = 40; i < 90; i += 2) {   // 사슬로 이어진 팔뚝이 날아감
+        Tasks.later(9, () -> { if (tg.isAlive()) xHit(p, tg, X_ARM_UP); });
+        for (int i = 10; i < 34; i += 2) { final int k = i; Tasks.later(i, () -> { if (tg.isAlive()) hold(tg, at0.add(0, Math.min(6, (k - 10) * 0.4), 0)); }); }
+        Tasks.later(14, () -> { Motion.play(p, "#prosth:launch"); clank(p, 0.6f); w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, SoundCategory.PLAYERS, 1.6f, 0.7f); });
+        for (int i = 14; i < 32; i += 2) {   // 사슬로 이어진 팔뚝이 날아감
             final int k = i;
             Tasks.later(i, () -> {
-                Vec3d sh = me[0].add(0, 1.4, 0), to = tg != null ? chest(tg) : sky;
-                double f = Math.min(1, (k - 40) / 26.0);
+                Vec3d sh = p.getPos().add(0, 1.4, 0), to = chest(tg);
+                double f = Math.min(1, (k - 14) / 10.0);
                 Vec3d tip = sh.add(to.subtract(sh).multiply(f));
                 WorldFx.beam(w, sh, tip, 0.12, 3, 0x6E7A80);
                 WorldFx.puff(w, tip, 0.2, 3, 0xD0D0D0);
-                if (k == 66) { WorldFx.flash(w, tip, 1.2); clank(p, 1.4f); }
+                if (k == 24) { WorldFx.flash(w, tip, 1.2); clank(p, 1.4f); }
             });
         }
-        Tasks.later(78, () -> {   // 7:31.75 하늘에서 터짐
-            Vec3d c = tg != null ? chest(tg) : sky;
-            WorldFx.flash(w, c, 6);
-            WorldFx.burst(w, c, new Vec3d(0, 1, 0), 4.5, 0xFFF4D8, FIRE);
-            WorldFx.ring(w, c, new Vec3d(0, 1, 0), 1, 7, 0.3, 16, 0xFFE0B0);
-            dim(w, c, 14, 0xFFFFFF, 0.85, 40);
-            if (tg != null) Combat.hit(p, tg, X_ULT_END);
-            for (LivingEntity t : near(p, c, 4)) if (t != tg) Combat.hit(p, t, X_ULT);
-            w.playSound(null, c.x, c.y, c.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 3f, 0.6f);
+        Tasks.later(30, () -> {   // 하늘에서 터짐
+            Vec3d c = chest(tg);
+            WorldFx.flash(w, c, 4);
+            WorldFx.burst(w, c, new Vec3d(0, 1, 0), 3.2, 0xFFF4D8, FIRE);
+            WorldFx.ring(w, c, new Vec3d(0, 1, 0), 1, 5, 0.25, 14, 0xFFE0B0);
+            if (tg.isAlive()) xHit(p, tg, X_ARM_BOOM);
+            for (LivingEntity t : near(p, c, 3)) if (t != tg) xHit(p, t, X_ARM_UP);
+            w.playSound(null, c.x, c.y, c.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 2.2f, 0.7f);
         });
-        Tasks.later(96, () -> { Motion.play(p, "#prosth:hold"); clank(p, 1.0f); });   // 팔이 돌아와 붙음
+        Tasks.later(40, () -> { Motion.play(p, Awaken.active(p) ? "#prosth:hold" : "#prosth:off"); clank(p, 1.0f); });   // 팔이 돌아와 붙음
         return true;
     }
 }

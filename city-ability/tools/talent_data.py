@@ -1,6 +1,8 @@
 """재능 카드 목록 (한곳에서 관리). gen_talents.py 가 Talent.java 를, make_card_art.py 가 카드 그림을 여기서 읽음.
-항목: (상수, id, 이름, 분류, 등급 0/1/2, 효과 문구, 조건 문구, 조건식, [(보너스 키, 값)…])
+항목: (상수, id, 이름, 분류, 등급 0/1/2 (4 = 유니크 직업 카드), 효과 문구, 조건 문구, 조건식, [(보너스 키, 값)…])
 조건식: "str>=5&end>=5", "light>=20|medium>=20", "job=alchemist", "race=beast", "power>=5", "" = 항상, "boss" = 보스 처치로만
+        직업 카드용: "style=body|fallen|keys|seal" (신부 스타일) · "vroute=heat|wind|light|ultimate" (뱀파이어 갈래) · "jrank>=5" (직업 등급)
+유니크(4): 뽑기에 안 나옴 — 그 직업(·갈래)을 가진 동안만 저절로 갖고, 직업을 바꾸면 사라짐 (Growth.jobCards). 직업 3장 + 갈래 2장
 보너스 키는 bbc.item.Bonus.Key (비율 0.1 = 10%)
 """
 
@@ -123,6 +125,50 @@ CARDS = [
     ('RIPPLE_BREATH', 'ripple_breath', '파문의 숨', '직업', 1, '스태미나 회복 +20% · 언데드에게 +10%', '파문 계승자', 'race=HAMON', [('STAMINA_REGEN', .20), ('UNDEAD_DMG', .10)]),
     ('PIERCING_EYE', 'piercing_eye', '꿰뚫는 눈', '직업', 1, '경직 중인 적 +10% · 등 뒤에서 +10%', '마안 보유자', 'race=MYSTIC_EYES', [('STUN_DMG', .10), ('BACK_DMG', .10)]),
     ('OPEN_CIRCUIT', 'open_circuit', '회로 개방', '직업', 1, '기술 피해 +8% · 각성 게이지 +8%', '마술 가계의 피', 'race=MAGE_BLOOD', [('SKILL_DMG', .08), ('AWAKEN_GAIN', .08)]),
+
+    # ═════════ 유니크 · 직업 카드 (직업 3장 + 갈래 2장 — 직업을 얻으면 같이 생기고, 바꾸면 사라짐) ═════════
+    # 수련생 (시험용 직업)
+    ('TR_BASICS', 'tr_basics', '기본기', '직업', 4, '평타 피해 +6% · 콤보 10타 이상 피해 +6%', '수련생', 'job=trainee', [('M1_DMG', .06), ('COMBO_DMG', .06)]),
+    ('TR_SWEAT', 'tr_sweat', '땀의 기억', '직업', 4, '스탯 경험치 +10% · 최대 스태미나 +15', '수련생', 'job=trainee', [('STAT_EXP', .10), ('STAMINA_MAX', 15)]),
+    ('TR_BREAKFALL', 'tr_breakfall', '낙법', '직업', 4, '낙하 피해 −30% · 회피기 재사용 −8%', '수련생', 'job=trainee', [('FALL_TAKEN', .30), ('EVADE_CD', .08)]),
+    # 연금술사 (강철의 연금술사: 등가교환 · 이해·분해·재구축 · 땅을 다루는 연성) + 진리를 본 자 (손뼉 연성 · 진리가 받아 간 통행료)
+    ('AL_EXCHANGE', 'al_exchange', '등가교환', '직업', 4, '기술 피해 +12% · 최대 체력 −5% (무언가를 얻으려면 그만한 대가를)', '연금술사', 'job=alchemist', [('SKILL_DMG', .12), ('HP_PCT', -.05)]),
+    ('AL_DECONSTRUCT', 'al_deconstruct', '이해 · 분해 · 재구축', '직업', 4, '기술 재사용 −8% · 스탯 경험치 +6%', '연금술사', 'job=alchemist', [('SKILL_CD', .08), ('STAT_EXP', .06)]),
+    ('AL_EARTH', 'al_earth', '대지를 딛고', '직업', 4, '넉백 저항 +20% · 가드 게이지 +15%', '연금술사', 'job=alchemist', [('KB_RES', .20), ('GUARD_GAUGE', .15)]),
+    ('AL_CLAP', 'al_clap', '손뼉 연성', '직업', 4, '기술 재사용 −10% · 각성 게이지 획득 +10% (연성진 없이)', '연금술사 · 진리를 본 자', 'job=alchemist&jrank>=5', [('SKILL_CD', .10), ('AWAKEN_GAIN', .10)]),
+    ('AL_TOLL', 'al_toll', '진리의 통행료', '직업', 4, '기술 피해 +10% · 체력 30% 이하일 때 피해 +15%', '연금술사 · 진리를 본 자', 'job=alchemist&jrank>=5', [('SKILL_DMG', .10), ('LOW_HP_DMG', .15)]),
+    # 뱀파이어 (석가면: 인간을 넘은 힘 · 손끝 흡혈 · 밤의 생명)
+    ('VM_NIGHT_LIFE', 'vm_night_life', '밤의 생명', '직업', 4, '밤에 주는 피해 +10% · 초당 체력 0.15 회복', '뱀파이어', 'job=vampire', [('NIGHT_DMG', .10), ('REGEN', .15)]),
+    ('VM_FINGER_DRINK', 'vm_finger_drink', '손끝 흡혈', '직업', 4, '준 피해의 5% 회복 · 처치하면 체력 2', '뱀파이어', 'job=vampire', [('LIFESTEAL', .05), ('KILL_HEAL', 2)]),
+    ('VM_BEYOND_HUMAN', 'vm_beyond_human', '인간을 그만둔 힘', '직업', 4, '평타 피해 +8% · 넉백 저항 +15%', '뱀파이어', 'job=vampire', [('M1_DMG', .08), ('KB_RES', .15)]),
+    # 기둥 속 사내 · 열 (괴염왕의 유법: 500도로 끓는 피 · 울고 나면 차가워지는 머리)
+    ('PH_BOILING', 'ph_boiling', '500도의 피', '직업', 4, '화염 피해 −50% · 불타는 시간 −60% · 근접 피해 15% 되돌림 (닿으면 데임)', '뱀파이어 · 기둥 속 사내 (열)', 'vroute=heat', [('FIRE_TAKEN', .50), ('BURN_TIME', .60), ('THORNS', .15)]),
+    ('PH_COOL_TEARS', 'ph_cool_tears', '울고 나서 냉정', '직업', 4, '체력 30% 이하일 때 피해 +15% · 받는 피해 −10%', '뱀파이어 · 기둥 속 사내 (열)', 'vroute=heat', [('LOW_HP_DMG', .15), ('LOW_HP_TAKEN', .10)]),
+    # 기둥 속 사내 · 바람 (바람의 유법 · 스스로 눈을 감고 바람으로 봄)
+    ('PW_WIND_MODE', 'pw_wind_mode', '바람을 두른 몸', '직업', 4, '이동 속도 +8% · 대시 재사용 −15%', '뱀파이어 · 기둥 속 사내 (바람)', 'vroute=wind', [('SPEED', .08), ('DASH_CD', .15)]),
+    ('PW_WIND_EYES', 'pw_wind_eyes', '바람으로 보는 눈', '직업', 4, '투사체 피해 −20% · 패링 판정 +2틱', '뱀파이어 · 기둥 속 사내 (바람)', 'vroute=wind', [('PROJ_TAKEN', .20), ('PARRY_TICKS', 2)]),
+    # 기둥 속 사내 · 빛 (휘채활도의 유법 · 무엇이든 이용하는 천재)
+    ('PL_RADIANT_BLADE', 'pl_radiant_blade', '휘채활도', '직업', 4, '평타 피해 +10% · 경직 중인 적에게 피해 +10%', '뱀파이어 · 기둥 속 사내 (빛)', 'vroute=light', [('M1_DMG', .10), ('STUN_DMG', .10)]),
+    ('PL_SCHEMER', 'pl_schemer', '천재의 계략', '직업', 4, '등 뒤에서 피해 +15% · 기술 재사용 −6%', '뱀파이어 · 기둥 속 사내 (빛)', 'vroute=light', [('BACK_DMG', .15), ('SKILL_CD', .06)]),
+    # 완전생물 (햇빛을 이겨 낸 궁극의 생물 · 모든 생물의 능력)
+    ('UL_PERFECT', 'ul_perfect', '완전한 생명', '직업', 4, '받는 피해 −8% · 초당 체력 0.3 회복', '뱀파이어 · 완전생물', 'vroute=ultimate', [('TAKEN', .08), ('REGEN', .30)]),
+    ('UL_ALL_LIFE', 'ul_all_life', '모든 생물의 힘', '직업', 4, '이동 속도 +6% · 점프 +20% · 낙하 −50% · 물속 숨 +3 · 물속 이동 +50%', '뱀파이어 · 완전생물', 'vroute=ultimate', [('SPEED', .06), ('JUMP', .20), ('FALL_TAKEN', .50), ('OXYGEN', 3), ('WATER', .50)]),
+    # 신부 (성당교회: 이단을 사냥하는 신앙 · 흑건 · 대행자 단련)
+    ('PR_FAITH', 'pr_faith', '신앙의 무게', '직업', 4, '언데드 · 뱀파이어에게 피해 +15% · 받는 회복 +10%', '신부', 'job=priest', [('UNDEAD_DMG', .15), ('HEAL_MUL', .10)]),
+    ('PR_KEY_DRILL', 'pr_key_drill', '흑건 수련', '직업', 4, '기술 피해 +5% · 기술 재사용 −6%', '신부', 'job=priest', [('SKILL_DMG', .05), ('SKILL_CD', .06)]),
+    ('PR_DISCIPLINE', 'pr_discipline', '교회의 단련', '직업', 4, '최대 스태미나 +20 · 가드 중 받는 피해 −10%', '신부', 'job=priest', [('STAMINA_MAX', 20), ('GUARD_DR', .10)]),
+    # 체술 대행자 (팔극권 · 몸에 맡겨 둔 예탁 영주)
+    ('PB_BAJI', 'pb_baji', '팔극권', '직업', 4, '맨손 평타 피해 +10% · 경직 중인 적에게 피해 +8%', '신부 · 체술 대행자', 'style=body', [('FIST_DMG', .10), ('STUN_DMG', .08)]),
+    ('PB_COMMAND_SEALS', 'pb_command_seals', '예탁 영주', '직업', 4, '각성 게이지 획득 +12% · 각성 지속 +10%', '신부 · 체술 대행자', 'style=body', [('AWAKEN_GAIN', .12), ('AWAKEN_TIME', .10)]),
+    # 타락 (이 세상의 모든 악에 젖은 몸 · 멎은 심장)
+    ('PF_ALL_EVIL', 'pf_all_evil', '이 세상의 모든 악', '직업', 4, '주는 피해 +10% · 근접 피해 10% 되돌림', '신부 · 타락', 'style=fallen', [('DMG', .10), ('THORNS', .10)]),
+    ('PF_STILL_HEART', 'pf_still_heart', '멎은 심장', '직업', 4, '체력 30% 이하일 때 받는 피해 −15% · 피해 +12%', '신부 · 타락', 'style=fallen', [('LOW_HP_TAKEN', .15), ('LOW_HP_DMG', .12)]),
+    # 흑건 사수 (제7성전의 주인 · 흑건 투척술)
+    ('PK_SEVENTH', 'pk_seventh', '제7성전의 주인', '직업', 4, '기술 피해 +10% · 각성 지속 +15%', '신부 · 흑건 사수', 'style=keys', [('SKILL_DMG', .10), ('AWAKEN_TIME', .15)]),
+    ('PK_KEY_THROWER', 'pk_key_thrower', '흑건 투척술', '직업', 4, '기술 재사용 −10% · 공중 공격 피해 +10%', '신부 · 흑건 사수', 'style=keys', [('SKILL_CD', .10), ('AIR_DMG', .10)]),
+    # 의체 집행자 (몸의 7할이 축성된 기계 장치 · 인간의 힘으로 멸함)
+    ('PS_MACHINE', 'ps_machine', '축성된 기계 장치', '직업', 4, '최대 체력 +8% · 방어 +3 · 넉백 저항 +15%', '신부 · 의체 집행자', 'style=seal', [('HP_PCT', .08), ('ARMOR', 3), ('KB_RES', .15)]),
+    ('PS_HUMAN_HAND', 'ps_human_hand', '인간의 힘으로', '직업', 4, '언데드 · 뱀파이어에게 피해 +15% · 보스에게 피해 +10%', '신부 · 의체 집행자', 'style=seal', [('UNDEAD_DMG', .15), ('BOSS_DMG', .10)]),
 
     # ═════════ 보스 (처치하면 그 보스의 카드 중 하나) ═════════
     ('WIND_MANTLE', 'wind_mantle', '바람의 외투', '보스', 2, '이동 속도 +8% · 대시 재사용 −20% · 낙하 −50%', '바람의 전사 처치', 'boss', [('SPEED', .08), ('DASH_CD', .20), ('FALL_TAKEN', .50)]),

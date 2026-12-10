@@ -144,12 +144,32 @@ public final class GrowthEvents {
                     Growth.gainEp(p, 15, "새 장소: " + b);
                 }
             }
+            // 유니크 직업 카드가 바뀌었으면 (직업을 얻음 · 갈래를 고름 · 직업을 바꿈) 알림
+            jobCardsChanged(p, e);
             // 부상이 끝나면 최대 체력 되돌림
             if (e.num("g.injury_until") > 0 && e.num("g.injury_until") <= System.currentTimeMillis()) { e.num("g.injury_until", 0); Growth.apply(p); }
             // 수인 밤눈
             if (Growth.race(e) == Race.BEAST && p.getServerWorld().isNight())
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 260, 0, true, false));
         }
+    }
+
+    private static void jobCardsChanged(ServerPlayerEntity p, PlayerData.Entry e) {
+        java.util.List<Talent> now = Growth.jobCards(e);
+        StringBuilder sb = new StringBuilder();
+        for (Talent t : now) sb.append(sb.length() > 0 ? "," : "").append(t.id);
+        String ids = sb.toString(), seen = e.str("g.jobseen");
+        if (ids.equals(seen)) return;
+        String sw = "," + seen + ",", nw = "," + ids + ",";
+        java.util.List<String> got = new java.util.ArrayList<>(), lost = new java.util.ArrayList<>();
+        for (Talent t : now) if (!sw.contains("," + t.id + ",")) got.add(t.name);
+        for (String id : seen.split(",")) { Talent t = Talent.byId(id); if (t != null && !nw.contains("," + id + ",")) lost.add(t.name); }
+        e.str("g.jobseen", ids);
+        bbc.job.Jobs.dirty(p);
+        bbc.item.Bonus.dirty(p);
+        GrowthNet.markDirty(p);
+        if (!got.isEmpty()) p.sendMessage(net.minecraft.text.Text.literal("✦ 유니크 직업 카드 " + got.size() + "장: " + String.join(" · ", got)).formatted(net.minecraft.util.Formatting.LIGHT_PURPLE), false);
+        if (!lost.isEmpty()) p.sendMessage(net.minecraft.text.Text.literal("유니크 직업 카드가 사라짐: " + String.join(" · ", lost)).formatted(net.minecraft.util.Formatting.GRAY), false);
     }
 
     // ═════════ 수련 도구 ═════════
