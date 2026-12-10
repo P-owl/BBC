@@ -72,7 +72,7 @@ public final class Commands {
                                 .then(CommandManager.argument("model", com.mojang.brigadier.arguments.StringArgumentType.word())
                                         .then(CommandManager.argument("tex", com.mojang.brigadier.arguments.StringArgumentType.word()).executes(c -> {
                                             bbc.skin.YsmSkin.set(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "model"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "tex"));
-                                            c.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("[bbc] YSM 외형 기록함 (접속할 때마다 이걸로 맞춤)"), false); return 1;
+                                            c.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("[bbc] YSM 외형 지정함 (YSM Own Skin 모드가 있으면 접속할 때마다 유지)"), false); return 1;
                                         }))))
                         .then(CommandManager.literal("dummy").executes(c -> { bbc.combat.Combat.spawnDummy(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("pillarboss").executes(c -> { bbc.boss.Bosses.spawnWind(c.getSource().getPlayerOrThrow()); return 1; }))

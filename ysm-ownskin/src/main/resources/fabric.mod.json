@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "ysm_ownskin",
+  "version": "${version}",
+  "name": "YSM Own Skin",
+  "description": "Yes Steve Model 이 처음 들어온 사람에게 기본 모델을 입히는 대신, 자기 마인크래프트 스킨으로 시작하게 합니다. 서버에만 넣으면 됩니다. 플레이어별 모델 지정(/ownskin)과 다른 모드용 API 포함.",
+  "authors": ["Plant"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.powl.ysmownskin.YsmOwnSkin"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.21.1",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "yes_steve_model": "*"
+  }
+}

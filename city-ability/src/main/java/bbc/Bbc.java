@@ -61,7 +61,6 @@ public class Bbc implements ModInitializer {
         bbc.job.priest.PriestJob.register();      // 신부 (성당교회)
 
         Tasks.register();
-        bbc.skin.YsmSkin.register();              // YSM: 기록 없는 사람은 자기 스킨으로 (기본 모델 끄기)
         Stamina.register();
         Combat.register();
         bbc.combat.MobAI.register();

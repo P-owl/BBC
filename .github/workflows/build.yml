@@ -23,6 +23,9 @@ jobs:
           - dir: duel-mod
             tag: duel-latest
             title: "무현버스 duel 모드 (최신)"
+          - dir: ysm-ownskin
+            tag: ownskin-latest
+            title: "YSM Own Skin (최신)"
     steps:
       - uses: actions/checkout@v4
 
