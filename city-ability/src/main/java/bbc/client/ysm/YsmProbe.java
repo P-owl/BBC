@@ -31,7 +31,7 @@ public final class YsmProbe {
     /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
     static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || !SET.isEmpty() || !ADD.isEmpty()); }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || !SET.isEmpty() || !ADD.isEmpty()); }
     /** /bbcysm bones · survey — 뼈 목록, 몇 초 동안 각 뼈 슬롯 값의 최소·최대 (움직이는 뼈와 그 범위만, 곡선은 남기지 않음) */
     static boolean listBones;
     static long surveyUntil;
@@ -42,7 +42,8 @@ public final class YsmProbe {
     private static final String PKG = "com.elfmcys.";
     private static List<String> classNames;
     private static int dumps;
-    private static long lastDump, lastScan;
+    private static long lastDump;
+    static long lastScan;
     private static int frame;
     /** 지금 쓰는 뼈대 (내 플레이어) */
     static Skel skel;
@@ -54,6 +55,7 @@ public final class YsmProbe {
     // ───────────────────────── 명령 ─────────────────────────
 
     public static void registerCommand() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(YsmStudy::tick);
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) -> {
             var L = (java.util.function.Function<String, com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>>)
                     net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
@@ -77,6 +79,8 @@ public final class YsmProbe {
                     say(c, "add " + ADD.keySet()); return 1;
                 })))))
                 .then(L.apply("clear").executes(c -> { SET.clear(); ADD.clear(); say(c, "set/add 지움"); return 1; }))
+                .then(L.apply("study").executes(c -> { say(c, YsmStudy.start()); return 1; })
+                    .then(L.apply("stop").executes(c -> { YsmStudy.stop(); return 1; })))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
                 .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
                     surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
@@ -194,7 +198,7 @@ public final class YsmProbe {
             try { Skel s = walk(player, renderer, true); if (player == MinecraftClient.getInstance().player && s != null) skel = s; } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
         }
         if (player != MinecraftClient.getInstance().player) return;   // 시험: 내 플레이어만
-        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || !SET.isEmpty() || !ADD.isEmpty();
+        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || !SET.isEmpty() || !ADD.isEmpty();
         if (!work) return;
         if (skel == null) {
             if (now - lastScan < 5000) return;
@@ -211,6 +215,7 @@ public final class YsmProbe {
                 if (b != null) LOG.info("[bbc.ysm] 슬롯 {} 피벗({},{},{}) 기본({},{},{}) @{} = {}", n, b.px, b.py, b.pz, b.rx, b.ry, b.rz, b.at, b.slot());
             }
         }
+        if (YsmStudy.recording) YsmStudy.sample(s);
         if (listBones) {
             listBones = false;
             LOG.info("[bbc.ysm] 뼈 전체 {}개 ─ 이름 피벗(x,y,z) 기본회전(라디안) | 지금 회전 위치 크기", s.bones.size());
