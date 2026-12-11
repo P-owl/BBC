@@ -15,7 +15,7 @@ import json, os, sys
 OUT = os.environ.get('BBC_YSM_OUT') or os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'bbc', 'ysm_motions')
 DEV = os.environ.get('BBC_YSM_DEV') == '1'   # 확인용: 5배 느린 판(_s) + 키마다 멈춘 판(_k번호)
 
-def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=(), _dev=True):
+def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=(), _dev=True, outfit=None):
     if DEV and _dev:
         k5 = [(t * 5, p) for t, p in keys]
         pr5 = dict(prop, **{'from': prop['from'] * 5, 'to': prop['to'] * 5}) if prop else None
@@ -55,6 +55,7 @@ def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=Fal
         if b in linear or b in FACE: bones[b]['lerp'] = 'linear'
     m = {'length': length, 'blend_in': blend_in, 'blend_out': blend_out, 'hold': hold, 'bones': bones}
     if prop: m['prop'] = prop
+    if outfit: m['outfit'] = outfit   # {'spec': '모델:소품=1', 'from', 'to'} — 뼈 이름은 자원 팩 쪽 데이터
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, ensure_ascii=False, indent=1)
@@ -126,4 +127,5 @@ motion('kt_piggy', 1.05, [
     (1.05, P(arms({'RightArm': [-7.5, 0, 0], 'RightForeArm': [-15, 0, 0], 'LeftArm': [-7.5, 0, 0], 'LeftForeArm': [-15, 0, 0]}, 0),
              LEGS_STAND, {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, -6, 3]}, 'Root': {'pos': [0, 0, 0]}}, MOUTH_BASE)),
 ], lag={'Head': 0.04, 'RightForeArm': 0.03, 'LeftForeArm': 0.03, 'RightHand': 0.04, 'LeftHand': 0.04, 'RightLowerLeg': 0.02, 'LeftLowerLeg': 0.02},
-   blend_in=0.06, blend_out=0.25, prop={'item': 'bbc:prop_piggy_bank', 'from': 0.0, 'to': 0.98})
+   blend_in=0.06, blend_out=0.25, prop={'item': 'bbc:prop_piggy_bank', 'from': 0.0, 'to': 0.98},
+   outfit={'spec': 'kotone:hat=1', 'from': 0.04, 'to': 1.0})   # 알바 모자가 뿅 (돈 = 알바)

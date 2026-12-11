@@ -31,7 +31,7 @@ public final class YsmProbe {
     /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
     static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.any() || varsDump || findNeedle != null || !SET.isEmpty() || !ADD.isEmpty()); }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.any() || YsmOutfit.any() || varsDump || findNeedle != null || !SET.isEmpty() || !ADD.isEmpty()); }
     /** /bbcysm vars — 다음 렌더에서 YSM 이 들고 있는 이름 → 숫자 묶음(몰랑 변수로 보이는 것)을 로그로 */
     static boolean varsDump;
     /** 다른 플레이어 뼈대 (UUID → 뼈대) */
@@ -97,7 +97,13 @@ public final class YsmProbe {
                     if (p != null) YsmMotionPlayer.handle(p.getId(), "ysm:" + c.getArgument("name", String.class));
                     return 1;
                 })))
-                .then(L.apply("reload").executes(c -> { YsmMotionPlayer.clearCache(); MinecraftClient.getInstance().reloadResources(); say(c, "모션 캐시 비우고 자원 다시 읽는 중"); return 1; }))
+                .then(L.apply("reload").executes(c -> { YsmMotionPlayer.clearCache(); YsmOutfit.clearCache(); MinecraftClient.getInstance().reloadResources(); say(c, "모션 캐시 비우고 자원 다시 읽는 중"); return 1; }))
+                .then(L.apply("outfit")
+                        .then(L.apply("capture").then(arg("model", word).then(arg("group", word).then(arg("name", word).executes(c -> {
+                            say(c, YsmOutfit.capture(skel, c.getArgument("model", String.class), c.getArgument("group", String.class), c.getArgument("name", String.class))); return 1; })))))
+                        .then(L.apply("off").executes(c -> { var p = MinecraftClient.getInstance().player; if (p != null) YsmOutfit.handle(p.getId(), "ysmfit:off"); return 1; }))
+                        .then(arg("spec", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                            var p = MinecraftClient.getInstance().player; if (p != null) YsmOutfit.handle(p.getId(), "ysmfit:" + c.getArgument("spec", String.class)); say(c, "옷 덮기 (내 화면만): " + c.getArgument("spec", String.class)); return 1; })))
                 .then(L.apply("vars").executes(c -> { varsDump = true; say(c, "다음 렌더에서 변수 묶음을 로그로"); return 1; }))
                 .then(L.apply("findstr").then(arg("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                     findNeedle = c.getArgument("text", String.class); say(c, "다음 렌더에서 '" + findNeedle + "' 를 가진 객체를 로그로"); return 1; })))
@@ -220,7 +226,7 @@ public final class YsmProbe {
         }
         boolean local = player == MinecraftClient.getInstance().player;
         if (!local) {
-            if (YsmMotionPlayer.playing(player.getId())) {
+            if (YsmMotionPlayer.playing(player.getId()) || YsmOutfit.active(player.getId())) {
                 Skel rs = REMOTE.get(player.getUuid());
                 Long last = REMOTE_SCAN.get(player.getUuid());
                 if (rs == null && (last == null || now - last > 5000)) {
@@ -229,12 +235,13 @@ public final class YsmProbe {
                     if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
                 }
                 YsmMotionPlayer.apply(player, rs);
+                YsmOutfit.apply(player, rs);
             }
             return;
         }
         if (varsDump) { varsDump = false; try { dumpVars(player, renderer); } catch (Throwable t) { LOG.warn("[bbc.ysm] 변수 덤프 실패", t); } }
         if (findNeedle != null) { String nd = findNeedle; findNeedle = null; try { findStr(player, renderer, nd); } catch (Throwable t) { LOG.warn("[bbc.ysm] 글자 찾기 실패", t); } }
-        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.playing(player.getId()) || !SET.isEmpty() || !ADD.isEmpty();
+        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.playing(player.getId()) || YsmOutfit.active(player.getId()) || !SET.isEmpty() || !ADD.isEmpty();
         if (!work) return;
         if (skel == null) {
             if (now - lastScan < 5000) return;
@@ -285,6 +292,7 @@ public final class YsmProbe {
         for (var en : SET.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] = en.getValue()[i]; }
         for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
         YsmMotionPlayer.apply(player, s);
+        YsmOutfit.apply(player, s);
     }
 
     // ───────────────────────── 찾기 ─────────────────────────

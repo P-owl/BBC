@@ -971,5 +971,10 @@
   "item": "bbc:prop_piggy_bank",
   "from": 0.0,
   "to": 0.98
+ },
+ "outfit": {
+  "spec": "kotone:hat=1",
+  "from": 0.04,
+  "to": 1.0
  }
 }

@@ -86,6 +86,11 @@ public final class Commands {
                                             long a = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "amount");
                                             for (var p : net.minecraft.command.argument.EntityArgumentType.getPlayers(c, "targets")) Money.set(p, a);
                                             ok(c, "잔고 " + Money.fmt(a) + " 로"); return 1; })))))
+                        .then(CommandManager.literal("outfit")
+                                .then(CommandManager.literal("off").executes(c -> { bbc.skin.YsmOutfits.off(c.getSource().getPlayerOrThrow()); ok(c, "옷 덮기 끔"); return 1; }))
+                                .then(CommandManager.argument("spec", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
+                                    String sp = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "spec");
+                                    bbc.skin.YsmOutfits.set(c.getSource().getPlayerOrThrow(), sp, 20 * 60); ok(c, "옷 덮기 60초: " + sp); return 1; })))
                         .then(CommandManager.literal("kotone").executes(c -> {
                             var p = c.getSource().getPlayerOrThrow();
                             bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.PIGGY_BANK));

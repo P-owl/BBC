@@ -55,6 +55,8 @@ public final class YsmMotionPlayer {
         boolean hold;
         /** 손에 드는 소품 (그 시간 동안 손 아이템을 이걸로 보여 줌 — YSM 이 손 위치에 그려 줌) */
         net.minecraft.item.ItemStack prop; float propFrom, propTo;
+        /** 모션 동안 옷 · 소품 덮기 ("kotone:hat=1") */
+        String outfitModel; Map<String, String> outfit; float outfitFrom, outfitTo;
         final Map<String, Channel[]> bones = new LinkedHashMap<>();   // [rot, pos, scl]
     }
 
@@ -95,6 +97,7 @@ public final class YsmMotionPlayer {
         else w = 1f;
         if (!m.hold && time >= m.length) { PLAYING.remove(player.getId()); return; }
         float tt = Math.min(time, m.length);
+        if (m.outfit != null && time >= m.outfitFrom && time <= m.outfitTo) YsmOutfit.apply(s, m.outfitModel, m.outfit);
         for (var en : m.bones.entrySet()) {
             YsmProbe.Bone b = s.get(en.getKey());
             if (b == null) continue;
@@ -141,6 +144,13 @@ public final class YsmMotionPlayer {
         if (o.has("blend_in")) m.blendIn = o.get("blend_in").getAsFloat();
         if (o.has("blend_out")) m.blendOut = o.get("blend_out").getAsFloat();
         if (o.has("hold")) m.hold = o.get("hold").getAsBoolean();
+        if (o.has("outfit")) {
+            JsonObject of = o.getAsJsonObject("outfit");
+            var sp = YsmOutfit.parse(of.get("spec").getAsString());
+            if (sp != null) { m.outfitModel = sp.model(); m.outfit = sp.choose(); }
+            m.outfitFrom = of.has("from") ? of.get("from").getAsFloat() : 0f;
+            m.outfitTo = of.has("to") ? of.get("to").getAsFloat() : m.length;
+        }
         if (o.has("prop")) {
             JsonObject pr = o.getAsJsonObject("prop");
             var item = net.minecraft.registry.Registries.ITEM.get(Identifier.of(pr.get("item").getAsString()));

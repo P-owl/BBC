@@ -87,6 +87,7 @@ public class BbcClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(MotionPayload.ID, (payload, ctx) -> ctx.client().execute(() -> {
             if (ctx.client().world == null) return;
             if (bbc.client.ysm.YsmMotionPlayer.handle(payload.entityId(), payload.motion())) return;   // "ysm:이름" — YSM 뼈 직접 모션
+            if (bbc.client.ysm.YsmOutfit.handle(payload.entityId(), payload.motion())) return;        // "#ysmfit:모델:옷=…" — 옷 · 소품 덮기
             if (StoneSkin.handle(payload.entityId(), payload.motion())) return;
             if (LightBladeRender.handle(payload.entityId(), payload.motion())) return;
             if (BlackKeyRender.handle(payload.entityId(), payload.motion())) return;
