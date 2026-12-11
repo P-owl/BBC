@@ -180,7 +180,7 @@ public final class YsmStudy {
             List<Step> add = new ArrayList<>();
             int[] shots = animShots <= 0 ? new int[0] : animShots == 1 ? new int[]{24} : new int[]{18, 48};
             for (String a : anims) {
-                add.add(new Step("play_" + a, 240, true, shots, () -> cmd(playName.replace("%a", a)), null));
+                add.add(new Step("play_" + a, 240, true, shots, () -> cmd(playName.replace("%a", arg(a))), null));
                 add.add(new Step("쉼", 30, false, new int[0], null, null));
             }
             add.add(new Step("모델끝", 1, false, new int[0], () -> {
@@ -446,6 +446,12 @@ public final class YsmStudy {
             out.addAll(list);
         } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 자동 완성 실패: {}", partial, e); }
         return out;
+    }
+
+    /** 명령 칸: 영문·숫자·_-.+ 만이면 그대로, 아니면 따옴표 (한자 · 공백 · # 들어간 이름) */
+    private static String arg(String a) {
+        if (a.matches("[0-9A-Za-z_.+-]+")) return a;
+        return "\"" + a.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private static String safe(String s) { return s.replaceAll("[^0-9A-Za-z가-힣._-]", "_"); }
