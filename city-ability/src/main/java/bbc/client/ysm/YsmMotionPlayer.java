@@ -77,7 +77,7 @@ public final class YsmMotionPlayer {
         Playing pl = PLAYING.get(entityId);
         if (pl == null || pl.m.prop == null) return null;
         float t = (System.nanoTime() - pl.start) / 1e9f;
-        if (t > pl.m.length + 0.5f) { PLAYING.remove(entityId); return null; }
+        if (!pl.m.hold && t > pl.m.length + 0.5f) { PLAYING.remove(entityId); return null; }
         return t >= pl.m.propFrom && t <= pl.m.propTo ? pl.m.prop : null;
     }
 

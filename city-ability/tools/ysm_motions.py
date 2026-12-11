@@ -12,9 +12,18 @@
 """
 import json, os, sys
 
-OUT = os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'bbc', 'ysm_motions')
+OUT = os.environ.get('BBC_YSM_OUT') or os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'bbc', 'ysm_motions')
+DEV = os.environ.get('BBC_YSM_DEV') == '1'   # 확인용: 5배 느린 판(_s) + 키마다 멈춘 판(_k번호)
 
-def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=()):
+def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=(), _dev=True):
+    if DEV and _dev:
+        k5 = [(t * 5, p) for t, p in keys]
+        pr5 = dict(prop, **{'from': prop['from'] * 5, 'to': prop['to'] * 5}) if prop else None
+        motion(name + '_s', length * 5, k5, {b: v * 5 for b, v in (lag or {}).items()}, blend_in * 5, blend_out * 5, hold, pr5, linear, False)
+        for i in range(1, len(keys)):
+            t = keys[i][0]
+            pri = dict(prop, **{'to': 999}) if prop else None
+            motion(f'{name}_k{i}', 60.0, keys[:i + 1], lag, blend_in, blend_out, True, pri, linear, False)
     """keys: [(시각, {뼈: {'rot':[x,y,z], 'pos':[..], 'scl':[..]}})] — 뼈가 어떤 키에 없으면 바로 앞 값 유지"""
     lag = lag or {}
     bones = {}

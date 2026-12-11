@@ -97,7 +97,7 @@ public final class YsmProbe {
                     if (p != null) YsmMotionPlayer.handle(p.getId(), "ysm:" + c.getArgument("name", String.class));
                     return 1;
                 })))
-                .then(L.apply("reload").executes(c -> { YsmMotionPlayer.clearCache(); say(c, "YSM 모션 캐시 비움"); return 1; }))
+                .then(L.apply("reload").executes(c -> { YsmMotionPlayer.clearCache(); MinecraftClient.getInstance().reloadResources(); say(c, "모션 캐시 비우고 자원 다시 읽는 중"); return 1; }))
                 .then(L.apply("vars").executes(c -> { varsDump = true; say(c, "다음 렌더에서 변수 묶음을 로그로"); return 1; }))
                 .then(L.apply("faceatlas").executes(c -> { say(c, YsmStudy.atlas()); return 1; }))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
