@@ -36,6 +36,8 @@
   "item.bbc.wind_essence": "바람의 정수",
   "block.bbc.owl_workshop": "부엉이 공방",
   "subtitles.bbc.priest_se": "신부 기술",
-  "item.bbc.prop_piggy_bank": "꿀꿀 저금통",
-  "item.bbc.prop_p_drink": "P드링크"
+  "item.bbc.prop_piggy_bank": "꿀꿀 저금통 (모션 소품)",
+  "item.bbc.prop_p_drink": "P드링크 (모션 소품)",
+  "item.bbc.piggy_bank": "꿀꿀 저금통",
+  "item.bbc.p_drink": "P드링크"
 }

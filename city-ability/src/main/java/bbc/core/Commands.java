@@ -39,6 +39,7 @@ public final class Commands {
                 .then(CommandManager.literal("grow").executes(c -> { bbc.grow.GrowthNet.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("style").executes(c -> { bbc.job.priest.StyleMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("combat").executes(c -> { CombatMode.toggle(c.getSource().getPlayerOrThrow()); return 1; }))
+                .then(CommandManager.literal("money").executes(c -> { var p = c.getSource().getPlayerOrThrow(); c.getSource().sendFeedback(() -> Text.literal("잔고 " + Money.fmt(Money.get(p))), false); return 1; }))
                 .then(CommandManager.literal("info")
                         .executes(c -> info(c, c.getSource().getPlayerOrThrow()))
                         .then(CommandManager.argument("player", EntityArgumentType.player())
@@ -74,6 +75,22 @@ public final class Commands {
                                             bbc.skin.YsmSkin.set(c.getSource().getPlayerOrThrow(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "model"), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "tex"));
                                             c.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("[bbc] YSM 외형 지정함 (YSM Own Skin 모드가 있으면 접속할 때마다 유지)"), false); return 1;
                                         }))))
+                        .then(CommandManager.literal("money")
+                                .then(CommandManager.literal("give").then(CommandManager.argument("targets", net.minecraft.command.argument.EntityArgumentType.players())
+                                        .then(CommandManager.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg()).executes(c -> {
+                                            long a = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "amount");
+                                            for (var p : net.minecraft.command.argument.EntityArgumentType.getPlayers(c, "targets")) Money.add(p, a, "관리자");
+                                            ok(c, "돈 " + Money.fmt(a) + " 줌"); return 1; }))))
+                                .then(CommandManager.literal("set").then(CommandManager.argument("targets", net.minecraft.command.argument.EntityArgumentType.players())
+                                        .then(CommandManager.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg(0)).executes(c -> {
+                                            long a = com.mojang.brigadier.arguments.LongArgumentType.getLong(c, "amount");
+                                            for (var p : net.minecraft.command.argument.EntityArgumentType.getPlayers(c, "targets")) Money.set(p, a);
+                                            ok(c, "잔고 " + Money.fmt(a) + " 로"); return 1; })))))
+                        .then(CommandManager.literal("kotone").executes(c -> {
+                            var p = c.getSource().getPlayerOrThrow();
+                            bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.PIGGY_BANK));
+                            bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.P_DRINK, 8));
+                            ok(c, "꿀꿀 저금통 · P드링크 8개"); return 1; }))
                         .then(CommandManager.literal("dummy").executes(c -> { bbc.combat.Combat.spawnDummy(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("pillarboss").executes(c -> { bbc.boss.Bosses.spawnWind(c.getSource().getPlayerOrThrow()); return 1; }))
                         .then(CommandManager.literal("workshop").executes(c -> { bbc.item.WorkshopMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))

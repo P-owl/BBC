@@ -36,6 +36,8 @@
   "item.bbc.wind_essence": "Wind Essence",
   "block.bbc.owl_workshop": "Owl Workshop",
   "subtitles.bbc.priest_se": "Priest skill",
-  "item.bbc.prop_piggy_bank": "Piggy Bank",
-  "item.bbc.prop_p_drink": "P-Drink"
+  "item.bbc.prop_piggy_bank": "Piggy Bank (motion prop)",
+  "item.bbc.prop_p_drink": "P-Drink (motion prop)",
+  "item.bbc.piggy_bank": "Piggy Bank",
+  "item.bbc.p_drink": "P-Drink"
 }

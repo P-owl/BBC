@@ -39,6 +39,9 @@ public final class BbcItems {
     // ── 모션 소품 (YSM 모델 손에 잠깐 보이는 것 — 인벤토리에 넣는 용도 아님) ──
     public static final Item PROP_PIGGY_BANK = reg("prop_piggy_bank", new Item(new Item.Settings().maxCount(1)));
     public static final Item PROP_P_DRINK = reg("prop_p_drink", new Item(new Item.Settings().maxCount(1)));
+    // ── 코토네 소품 (쓰는 것) ──
+    public static final Item PIGGY_BANK = reg("piggy_bank", new bbc.job.kotone.KotonePropItem(bbc.job.kotone.KotonePropItem.Kind.PIGGY, new Item.Settings().maxCount(1).rarity(Rarity.RARE)));
+    public static final Item P_DRINK = reg("p_drink", new bbc.job.kotone.KotonePropItem(bbc.job.kotone.KotonePropItem.Kind.DRINK, new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON)));
 
     // ── 소모품 ──
     public static final EnumMap<ConsumableItem.Kind, Item> CONSUMABLES = new EnumMap<>(ConsumableItem.Kind.class);
