@@ -36,6 +36,10 @@ public final class BbcItems {
     public static final Item CIRCUIT_BOARD = mat("circuit_board", Rarity.UNCOMMON);
     public static final Item WIND_ESSENCE = mat("wind_essence", Rarity.EPIC);
 
+    // ── 모션 소품 (YSM 모델 손에 잠깐 보이는 것 — 인벤토리에 넣는 용도 아님) ──
+    public static final Item PROP_PIGGY_BANK = reg("prop_piggy_bank", new Item(new Item.Settings().maxCount(1)));
+    public static final Item PROP_P_DRINK = reg("prop_p_drink", new Item(new Item.Settings().maxCount(1)));
+
     // ── 소모품 ──
     public static final EnumMap<ConsumableItem.Kind, Item> CONSUMABLES = new EnumMap<>(ConsumableItem.Kind.class);
     // ── 유물 · 임플란트 ──

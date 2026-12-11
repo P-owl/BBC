@@ -31,7 +31,12 @@ public final class YsmProbe {
     /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
     static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || !SET.isEmpty() || !ADD.isEmpty()); }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.any() || varsDump || !SET.isEmpty() || !ADD.isEmpty()); }
+    /** /bbcysm vars — 다음 렌더에서 YSM 이 들고 있는 이름 → 숫자 묶음(몰랑 변수로 보이는 것)을 로그로 */
+    static boolean varsDump;
+    /** 다른 플레이어 뼈대 (UUID → 뼈대) */
+    private static final Map<java.util.UUID, Skel> REMOTE = new HashMap<>();
+    private static final Map<java.util.UUID, Long> REMOTE_SCAN = new HashMap<>();
     /** /bbcysm bones · survey — 뼈 목록, 몇 초 동안 각 뼈 슬롯 값의 최소·최대 (움직이는 뼈와 그 범위만, 곡선은 남기지 않음) */
     static boolean listBones;
     static long surveyUntil;
@@ -87,6 +92,14 @@ public final class YsmProbe {
                         say(c, "관찰할 애니메이션 필터: " + (YsmStudy.filter == null ? "전부" : r)); return 1;
                     })))
                     .then(L.apply("only").then(arg("model", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> { say(c, YsmStudy.start(c.getArgument("model", String.class))); return 1; }))))
+                .then(L.apply("motion").then(arg("name", word).executes(c -> {
+                    var p = MinecraftClient.getInstance().player;
+                    if (p != null) YsmMotionPlayer.handle(p.getId(), "ysm:" + c.getArgument("name", String.class));
+                    return 1;
+                })))
+                .then(L.apply("reload").executes(c -> { YsmMotionPlayer.clearCache(); say(c, "YSM 모션 캐시 비움"); return 1; }))
+                .then(L.apply("vars").executes(c -> { varsDump = true; say(c, "다음 렌더에서 변수 묶음을 로그로"); return 1; }))
+                .then(L.apply("faceatlas").executes(c -> { say(c, YsmStudy.atlas()); return 1; }))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
                 .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
                     surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
@@ -203,8 +216,22 @@ public final class YsmProbe {
             LOG.info("[bbc.ysm] ===== 덤프 {} : 플레이어 {} · 렌더러 {}", dumps, player.getName().getString(), renderer.getClass().getName());
             try { Skel s = walk(player, renderer, true); if (player == MinecraftClient.getInstance().player && s != null) skel = s; } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
         }
-        if (player != MinecraftClient.getInstance().player) return;   // 시험: 내 플레이어만
-        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || !SET.isEmpty() || !ADD.isEmpty();
+        boolean local = player == MinecraftClient.getInstance().player;
+        if (!local) {
+            if (YsmMotionPlayer.playing(player.getId())) {
+                Skel rs = REMOTE.get(player.getUuid());
+                Long last = REMOTE_SCAN.get(player.getUuid());
+                if (rs == null && (last == null || now - last > 5000)) {
+                    REMOTE_SCAN.put(player.getUuid(), now);
+                    try { rs = walk(player, renderer, false); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
+                    if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
+                }
+                YsmMotionPlayer.apply(player, rs);
+            }
+            return;
+        }
+        if (varsDump) { varsDump = false; try { dumpVars(player, renderer); } catch (Throwable t) { LOG.warn("[bbc.ysm] 변수 덤프 실패", t); } }
+        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.playing(player.getId()) || !SET.isEmpty() || !ADD.isEmpty();
         if (!work) return;
         if (skel == null) {
             if (now - lastScan < 5000) return;
@@ -254,6 +281,7 @@ public final class YsmProbe {
         if (bridge && bbc.client.BbcClient.anim()) YsmBridge.apply(player, s);
         for (var en : SET.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] = en.getValue()[i]; }
         for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
+        YsmMotionPlayer.apply(player, s);
     }
 
     // ───────────────────────── 찾기 ─────────────────────────
@@ -429,6 +457,52 @@ public final class YsmProbe {
             }
         }
         return pick;
+    }
+
+    /** YSM 객체 안의 '문자열 → 숫자' 묶음 (몰랑 변수 · 모델 옵션으로 보이는 것) */
+    private static void dumpVars(AbstractClientPlayerEntity player, Object renderer) {
+        Deque<Object> q = new ArrayDeque<>();
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        q.add(player); q.add(renderer); seen.add(player); seen.add(renderer);
+        ClassLoader cl = renderer.getClass().getClassLoader();
+        for (String n : classNames()) {
+            try {
+                Class<?> c = Class.forName(n, false, cl);
+                for (Field fd : fields(c))
+                    if (Modifier.isStatic(fd.getModifiers()) && !fd.getType().isPrimitive() && fd.trySetAccessible()) { Object v = fd.get(null); if (v != null && seen.add(v)) q.add(v); }
+            } catch (Throwable ignored) {}
+        }
+        int nodes = 0, found = 0;
+        while (!q.isEmpty() && nodes < 150_000 && found < 40) {
+            Object v = q.poll(); nodes++;
+            Class<?> c = v.getClass();
+            if (v instanceof Map<?, ?> m) {
+                if (m.size() > 0 && m.size() <= 400) {
+                    int str = 0, num = 0;
+                    for (var en : m.entrySet()) { if (en.getKey() instanceof CharSequence) str++; if (en.getValue() instanceof Number) num++; if (str > 20) break; }
+                    if (str > 0 && num > 0) {
+                        found++;
+                        String txt = String.valueOf(m);
+                        LOG.info("[bbc.ysm] 변수 묶음 {} ({}개): {}", c.getSimpleName(), m.size(), txt.length() > 1500 ? txt.substring(0, 1500) + "…" : txt);
+                    }
+                }
+                for (Object e : m.values()) if (e != null && seen.add(e)) q.add(e);
+                for (Object e : m.keySet()) if (e != null && !(e instanceof CharSequence) && seen.add(e)) q.add(e);
+                continue;
+            }
+            if (v instanceof Collection<?> col) { int k = 0; for (Object e : col) { if (++k > 2048) break; if (e != null && seen.add(e)) q.add(e); } continue; }
+            if (c.isArray()) { if (!c.getComponentType().isPrimitive()) { int len = Math.min(Array.getLength(v), 2048); for (int i = 0; i < len; i++) { Object e = Array.get(v, i); if (e != null && seen.add(e)) q.add(e); } } continue; }
+            boolean descend = v == renderer || v == player || ysmClass(c) || c.getName().startsWith("java.util.") || c.getName().startsWith("it.unimi.");
+            if (!descend) continue;
+            for (Class<?> t = c; t != null && t != Object.class; t = t.getSuperclass())
+                for (Field fd : fields(t)) {
+                    if (Modifier.isStatic(fd.getModifiers()) || fd.getType().isPrimitive()) continue;
+                    if (v == player && !fd.getType().getName().startsWith(PKG) && !fd.getName().contains("ysm") && !ysmClass(t)) continue;
+                    if (!fd.trySetAccessible()) continue;
+                    try { Object ch = fd.get(v); if (ch != null && seen.add(ch)) q.add(ch); } catch (Throwable ignored) {}
+                }
+        }
+        LOG.info("[bbc.ysm] 변수 묶음 찾기 끝: {} 객체 · {}개", nodes, found);
     }
 
     private static String path(Object o, Map<Object, Object> parent, Map<Object, String> via) {

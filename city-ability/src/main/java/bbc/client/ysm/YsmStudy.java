@@ -66,6 +66,34 @@ public final class YsmStudy {
 
     static void stop() { if (active) finish(false); }
 
+    /** 표정 지도 (/bbcysm faceatlas): 얼굴 뼈를 하나씩 앞으로 꺼내고(위치 z +0.3 · 크기 1) 앞모습을 찍음 */
+    static String atlas() {
+        MinecraftClient c = MinecraftClient.getInstance();
+        YsmProbe.Skel s = YsmProbe.skel;
+        if (c.player == null || s == null) return "먼저 /bbcysm dump 로 뼈대를 잡으세요";
+        java.util.regex.Pattern face = java.util.regex.Pattern.compile("(?i)(mouth|eye|brow|emoji|love|hong|cute|yingcang|lid|face|xiaoshi|pupli|nunu|saihong|lian)");
+        List<String> bones = new ArrayList<>();
+        for (String n : s.bones.keySet()) if (face.matcher(n).find()) bones.add(n);
+        outDir = new File(c.runDirectory, "bbc_ysm_study");
+        outDir.mkdirs();
+        STEPS.clear();
+        STEPS.add(new Step("atlas_base", 20, false, new int[]{15}, () -> YsmProbe.SET.clear(), null));
+        for (String b : bones) {
+            STEPS.add(new Step("atlas_" + b, 18, false, new int[]{14}, () -> {
+                YsmProbe.SET.clear();
+                float[] a = new float[12]; Arrays.fill(a, Float.NaN);
+                a[5] = 0.3f; a[6] = 1f; a[7] = 1f; a[8] = 1f;
+                YsmProbe.SET.put(b, a);
+            }, null));
+        }
+        STEPS.add(new Step("끝", 1, false, new int[0], () -> { YsmProbe.SET.clear(); finish(true); }, null));
+        model = "atlas";
+        c.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+        c.options.hudHidden = true;
+        active = true; cur = null; t = 0;
+        return "표정 지도: 얼굴 뼈 " + bones.size() + "개";
+    }
+
     private static void finish(boolean done) {
         MinecraftClient c = MinecraftClient.getInstance();
         release(c);

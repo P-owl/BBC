@@ -11,6 +11,7 @@
   ],
   "client": [
     "MinecraftClientMixin",
+    "PlayerPropMixin",
     "KeyboardInputMixin",
     "LivingEntityRendererMixin",
     "CameraMixin",
