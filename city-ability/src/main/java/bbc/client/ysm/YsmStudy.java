@@ -30,7 +30,16 @@ public final class YsmStudy {
     private static final Map<String, float[][]> BUF = new LinkedHashMap<>();   // 뼈 → [채널][표본]
     private static int nSample;
     private static long startMs;
-    private static final int MAX_SAMPLES = 1200;
+    private static final int MAX_SAMPLES = 800;       // 60Hz 로 13초
+    /** 자동 관찰: config/bbc_ysm_study_auto.txt 가 있으면 월드에 들어가고 10초 뒤 시작 (끝난 모델은 done_models.txt 에 적어 이어 하기) */
+    private static int joinedTicks;
+    private static boolean auto, savedPause;
+    private static String restoreModel;
+    private static int animShots = 2;
+    // 동작이 끝났는지 (모델 자체 애니메이션은 1.5초 넘게 조용하면 다음으로)
+    private static final Map<String, float[]> PREV = new HashMap<>();
+    private static Map<String, Boolean> majorCache = new HashMap<>();
+    private static float lastActiveT = -1, lastSampleT;
 
     private record Step(String tag, int ticks, boolean rec, int[] shots, Runnable start, Runnable tick) {}
 
@@ -39,26 +48,39 @@ public final class YsmStudy {
     static String start() { return start(null); }
 
     /** only: 이 모델만 (null 이면 넣어 둔 모델 전부) */
-    static String start(String only) {
+    static String start(String only) { return start(only == null ? null : Set.of(only.toLowerCase(Locale.ROOT)), Set.of(), false); }
+
+    /** only: 이 모델들만 (null = 전부) · skip: 뺄 모델 · resume: done_models.txt 에 적힌 모델은 건너뜀 */
+    static String start(Set<String> only, Set<String> skip, boolean resume) {
         MinecraftClient c = MinecraftClient.getInstance();
         if (c.getServer() == null || c.player == null) return "싱글플레이에서만 됩니다";
         String name = c.player.getName().getString();
+        outDir = new File(c.runDirectory, "bbc_ysm_study");
+        outDir.mkdirs();
+        Set<String> done = new HashSet<>();
+        if (resume) try { for (String l : Files.readAllLines(new File(outDir, "done_models.txt").toPath(), StandardCharsets.UTF_8)) done.add(l.trim().toLowerCase(Locale.ROOT)); } catch (Exception ignored) {}
         List<String> models = new ArrayList<>();
         for (String m : suggest("ysm model set " + name + " ")) {
             String id = m.replace("\"", "");
+            String lo = id.toLowerCase(Locale.ROOT);
             if (id.contains("/") || id.equals("default")) continue;            // YSM 기본 내장 모델은 빼고 넣어 둔 것만
-            if (id.toLowerCase(Locale.ROOT).contains("closure")) continue;     // 분석 금지 조건이 있는 모델
-            if (only != null && !id.equalsIgnoreCase(only)) continue;
+            if (lo.contains("closure")) continue;                              // 분석 금지 조건이 있는 모델
+            if (only != null && !only.contains(lo)) continue;
+            if (skip.contains(lo) || done.contains(lo)) continue;
             models.add(id);
         }
-        if (models.isEmpty()) return "관찰할 모델이 없습니다 (config/yes_steve_model/custom · auth)";
-        outDir = new File(c.runDirectory, "bbc_ysm_study");
-        outDir.mkdirs();
+        if (models.isEmpty()) return "관찰할 모델이 없습니다 (config/yes_steve_model/custom · auth · 이미 끝난 모델)";
         STEPS.clear();
         for (String m : models) planModel(name, m);
+        if (restoreModel != null) STEPS.add(new Step("되돌리기", 40, false, new int[0], () -> {
+            List<String> tex = suggest("ysm model set " + name + " " + restoreModel + " ");
+            cmd("ysm model set " + name + " " + restoreModel + " " + (tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
+        }, null));
         STEPS.add(new Step("끝", 1, false, new int[0], () -> finish(true), null));
         c.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
         c.options.hudHidden = true;
+        savedPause = c.options.pauseOnLostFocus;
+        c.options.pauseOnLostFocus = false;                                    // 창이 뒤로 가도 계속
         active = true; cur = null; t = 0;
         YsmProbe.LOG.info("[bbc.ysm] 관찰 시작: 모델 {} → {}", models.size(), models);
         return "관찰 시작: 모델 " + models.size() + "개 (" + String.join(", ", models) + ") — 평평한 곳에 서 있어 주세요. 결과: bbc_ysm_study 폴더";
@@ -98,7 +120,13 @@ public final class YsmStudy {
         MinecraftClient c = MinecraftClient.getInstance();
         release(c);
         c.options.hudHidden = false;
+        if (active) c.options.pauseOnLostFocus = savedPause;
         active = false; recording = false; STEPS.clear(); cur = null;
+        if (done && auto) {
+            File f = new File(c.runDirectory, "config/bbc_ysm_study_auto.txt");
+            if (f.exists() && !f.renameTo(new File(c.runDirectory, "config/bbc_ysm_study_auto.done.txt"))) f.delete();
+        }
+        auto = false;
         if (c.player != null) c.player.sendMessage(net.minecraft.text.Text.literal("[bbc] 관찰 " + (done ? "끝" : "멈춤") + " — bbc_ysm_study 폴더"), false);
         YsmProbe.LOG.info("[bbc.ysm] 관찰 {}", done ? "끝" : "멈춤");
     }
@@ -134,10 +162,16 @@ public final class YsmStudy {
             List<String> anims = animList(name);
             YsmProbe.LOG.info("[bbc.ysm] 관찰 {} 애니메이션 {}개: {}", m, anims.size(), anims);
             List<Step> add = new ArrayList<>();
+            int[] shots = animShots <= 0 ? new int[0] : animShots == 1 ? new int[]{24} : new int[]{18, 48};
             for (String a : anims) {
-                add.add(new Step("play_" + safe(a), 200, true, new int[]{10, 30, 60, 100, 150, 195}, () -> cmd(playName.replace("%a", a)), null));
+                add.add(new Step("play_" + a, 240, true, shots, () -> cmd(playName.replace("%a", a)), null));
                 add.add(new Step("쉼", 30, false, new int[0], null, null));
             }
+            add.add(new Step("모델끝", 1, false, new int[0], () -> {
+                try { Files.writeString(new File(outDir, "done_models.txt").toPath(), m + "\n", StandardCharsets.UTF_8,
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception ignored) {}
+                YsmProbe.LOG.info("[bbc.ysm] 관찰 모델 끝: {}", m);
+            }, null));
             for (int i = add.size() - 1; i >= 0; i--) STEPS.addFirst(add.get(i));
         }, null));
     }
@@ -169,8 +203,11 @@ public final class YsmStudy {
     // ───────────────────────── 진행 (클라이언트 틱) ─────────────────────────
 
     static void tick(MinecraftClient c) {
-        if (!active) return;
+        if (!active) { autoTick(c); return; }
         if (c.player == null || c.getServer() == null) { finish(false); return; }
+        // 모델 자체 애니메이션: 움직였다가 1.5초 넘게 조용하면 끝난 것으로 보고 다음으로 (반복 동작은 끝까지)
+        if (cur != null && recording && cur.tag.startsWith("play_") && t > 40 && lastActiveT >= 0
+                && (System.nanoTime() / 1e9f - startMs / 1000f) - lastActiveT > 1.5f) t = cur.ticks;
         if (cur == null || t >= cur.ticks) {
             if (cur != null && cur.rec) { recording = false; writeStats(cur.tag); }
             cur = STEPS.pollFirst();
@@ -179,7 +216,7 @@ public final class YsmStudy {
             Step s = cur;
             if (s.start != null) try { s.start.run(); } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 관찰 단계 오류 {}", s.tag, e); }
             if (!active || cur == null) return;     // 마지막 단계(끝)가 관찰을 닫았음
-            if (s.rec) { BUF.clear(); nSample = 0; startMs = System.currentTimeMillis(); recording = true; }
+            if (s.rec) { BUF.clear(); PREV.clear(); nSample = 0; startMs = System.nanoTime() / 1_000_000L; lastActiveT = -1; lastSampleT = -1; recording = true; }
             return;
         }
         if (cur == null) return;
@@ -188,9 +225,50 @@ public final class YsmStudy {
         t++;
     }
 
-    private static void shot(MinecraftClient c, String tag) {
+    private static void autoTick(MinecraftClient c) {
+        if (c.player == null || c.getServer() == null) { joinedTicks = 0; return; }
+        if (++joinedTicks != 200) return;
+        File f = new File(c.runDirectory, "config/bbc_ysm_study_auto.txt");
+        if (!f.exists()) return;
+        Set<String> only = null, skip = new HashSet<>();
+        restoreModel = null; animShots = 2;
         try {
-            ScreenshotRecorder.saveScreenshot(c.runDirectory, "ysmstudy_" + safe(model) + "_" + safe(tag) + ".png", c.getFramebuffer(), msg -> {});
+            for (String l : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
+                l = l.trim();
+                if (l.startsWith("#") || !l.contains("=")) continue;
+                String k = l.substring(0, l.indexOf('=')).trim(), v = l.substring(l.indexOf('=') + 1).trim();
+                switch (k) {
+                    case "models" -> { if (!v.equals("*")) { only = new HashSet<>(); for (String x : v.split(",")) if (!x.isBlank()) only.add(x.trim().toLowerCase(Locale.ROOT)); } }
+                    case "exclude" -> { for (String x : v.split(",")) if (!x.isBlank()) skip.add(x.trim().toLowerCase(Locale.ROOT)); }
+                    case "filter" -> filter = v.equals("*") ? null : java.util.regex.Pattern.compile(v);
+                    case "restore" -> restoreModel = v.isBlank() ? null : v;
+                    case "shots" -> animShots = Integer.parseInt(v);
+                    default -> {}
+                }
+            }
+        } catch (Exception e) { YsmProbe.LOG.warn("[bbc.ysm] 자동 관찰 설정 오류", e); return; }
+        auto = true;
+        String r = start(only, skip, true);
+        YsmProbe.LOG.info("[bbc.ysm] 자동 관찰: {}", r);
+        c.player.sendMessage(net.minecraft.text.Text.literal("[bbc] 자동 관찰 — " + r), false);
+        if (!active) { auto = false; if (r.contains("이미 끝난")) finishAutoFile(c); }
+    }
+
+    private static void finishAutoFile(MinecraftClient c) {
+        File f = new File(c.runDirectory, "config/bbc_ysm_study_auto.txt");
+        if (f.exists() && !f.renameTo(new File(c.runDirectory, "config/bbc_ysm_study_auto.done.txt"))) f.delete();
+    }
+
+    /** 앞모습 작게 (가로 480) — bbc_ysm_study/shots */
+    private static void shot(MinecraftClient c, String tag) {
+        try (net.minecraft.client.texture.NativeImage full = ScreenshotRecorder.takeScreenshot(c.getFramebuffer())) {
+            int w = 480, h = Math.max(1, full.getHeight() * w / Math.max(1, full.getWidth()));
+            File dir = new File(outDir, "shots");
+            dir.mkdirs();
+            try (net.minecraft.client.texture.NativeImage small = new net.minecraft.client.texture.NativeImage(w, h, false)) {
+                full.resizeSubRectTo(0, 0, full.getWidth(), full.getHeight(), small);
+                small.writeTo(new File(dir, safe(model) + "__" + safe(tag) + ".png"));
+            }
         } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 스크린샷 실패", e); }
     }
 
@@ -199,11 +277,26 @@ public final class YsmStudy {
     /** 그리기 직전: 이 프레임의 뼈 슬롯 값을 잠깐 모아 둠 (단계가 끝나면 통계만 내고 버림) */
     static void sample(YsmProbe.Skel s) {
         if (!recording || nSample >= MAX_SAMPLES) return;
+        float now = (System.nanoTime() / 1_000_000L - startMs) / 1000f;
+        if (lastSampleT >= 0 && now - lastSampleT < 1f / 60f) return;       // 60Hz 로 고르게
+        float dt = lastSampleT >= 0 ? now - lastSampleT : 0;
+        lastSampleT = now;
+        boolean act = false;
         for (YsmProbe.Bone b : s.bones.values()) {
             float[][] a = BUF.computeIfAbsent(b.name, k -> new float[10][MAX_SAMPLES]);
             for (int i = 0; i < 9; i++) a[i][nSample] = b.m[b.at + i];
-            a[9][nSample] = (System.currentTimeMillis() - startMs) / 1000f;
+            a[9][nSample] = now;
+            if (majorCache.computeIfAbsent(b.name, k -> YsmCurveStats.major(YsmCurveStats.role(k)))) {
+                float[] p = PREV.get(b.name);
+                float x = b.m[b.at], y = b.m[b.at + 1], z = b.m[b.at + 2];
+                if (p != null && dt > 0) {
+                    double d = Math.sqrt((x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1]) + (z - p[2]) * (z - p[2]));
+                    if (Math.toDegrees(d) / dt > YsmCurveStats.ACTIVE_V) act = true;
+                }
+                PREV.put(b.name, new float[]{x, y, z});
+            }
         }
+        if (act) lastActiveT = now;
         nSample++;
     }
 
@@ -248,6 +341,11 @@ public final class YsmStudy {
         for (int i = 0; i < Math.min(12, rank.size()); i++) top.add(names.get((int) rank.get(i)[1]) + String.format(Locale.ROOT, "(%.0f°)", Math.toDegrees(rank.get(i)[0])));
         try { Files.writeString(new File(outDir, safe(model) + "__" + safe(phase) + ".txt").toPath(), sb.toString(), StandardCharsets.UTF_8); }
         catch (Exception e) { YsmProbe.LOG.warn("[bbc.ysm] 관찰 기록 실패", e); }
+        try {
+            String js = YsmCurveStats.analyze(model, phase.startsWith("play_") ? phase.substring(5) : phase, BUF, n);
+            if (js != null) Files.writeString(new File(outDir, safe(model) + ".jsonl").toPath(), js + "\n", StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+        } catch (Throwable e) { YsmProbe.LOG.warn("[bbc.ysm] 원리 통계 실패 {}", phase, e); }
         YsmProbe.LOG.info("[bbc.ysm] 관찰 {} {}: {}초 · 표본 {} · 움직인 뼈 {}/{} · 크게 움직인 뼈 {}", model, phase, String.format(Locale.ROOT, "%.1f", dur), n, moving, names.size(), top);
         if (phase.equals("idle")) writeBones();
         BUF.clear();
