@@ -91,7 +91,10 @@ public final class Commands {
                                 .then(CommandManager.argument("spec", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                                     String sp = com.mojang.brigadier.arguments.StringArgumentType.getString(c, "spec");
                                     bbc.skin.YsmOutfits.set(c.getSource().getPlayerOrThrow(), sp, 20 * 60); ok(c, "옷 덮기 60초: " + sp); return 1; })))
-                        .then(CommandManager.literal("kotone").executes(c -> {
+                        .then(CommandManager.literal("kotone")
+                                .then(CommandManager.literal("piggy").executes(c -> { bbc.job.kotone.KotoneProps.piggySlam(c.getSource().getPlayerOrThrow()); return 1; }))
+                                .then(CommandManager.literal("drink").executes(c -> { bbc.job.kotone.KotoneProps.drink(c.getSource().getPlayerOrThrow()); return 1; }))
+                                .executes(c -> {
                             var p = c.getSource().getPlayerOrThrow();
                             bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.PIGGY_BANK));
                             bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.P_DRINK, 8));
