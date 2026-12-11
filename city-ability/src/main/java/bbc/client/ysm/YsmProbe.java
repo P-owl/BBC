@@ -108,6 +108,7 @@ public final class YsmProbe {
                 .then(L.apply("findstr").then(arg("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                     findNeedle = c.getArgument("text", String.class); say(c, "다음 렌더에서 '" + findNeedle + "' 를 가진 객체를 로그로"); return 1; })))
                 .then(L.apply("faceatlas").executes(c -> { say(c, YsmStudy.atlas()); return 1; }))
+                .then(L.apply("animnames").executes(c -> { List<String> n = animNames(skel); LOG.info("[bbc.ysm] 애니메이션 이름 {}", n); say(c, "애니메이션 이름 " + n.size() + "개 (로그)"); return 1; }))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
                 .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
                     surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
@@ -182,6 +183,8 @@ public final class YsmProbe {
         public final Object owner;
         public final Map<String, Bone> bones;
         final String path;
+        /** 뼈 묶음 주인의 위 (엔티티 하나의 YSM 인스턴스로 보임) — 애니메이션 이름 찾기의 시작점 */
+        Object entity;
         Skel(Object owner, Map<String, Bone> bones, String path) { this.owner = owner; this.bones = bones; this.path = path; }
         public Bone get(String n) { return bones.get(n); }
     }
@@ -442,7 +445,7 @@ public final class YsmProbe {
             if (owner == null || !owners.add(owner)) continue;
             Map<String, Bone> bones = new LinkedHashMap<>();
             for (Object b : groups.get(g)) { Bone bn = bone(b); if (bn != null) bones.putIfAbsent(bn.name, bn); }
-            if (bones.size() >= 20) found.add(new Skel(owner, bones, path(g, parent, via)));
+            if (bones.size() >= 20) { Skel sk = new Skel(owner, bones, path(g, parent, via)); sk.entity = parent.get(owner); found.add(sk); }
         }
         // 가장 큰 뼈대 = 몸 전체 모델 (작은 것은 1인칭 팔 모델 등)
         Skel pick = null;
@@ -565,6 +568,49 @@ public final class YsmProbe {
             for (int i = 0; i < kids.size(); i++) { Object ch = kids.get(i); if (seen.add(ch)) { q.add(ch); parent.put(ch, v); via.put(ch, names.get(i)); } }
         }
         LOG.info("[bbc.ysm] 글자 찾기 '{}' 끝: {} 객체 · {}개", needle, nodes, found);
+    }
+
+    private static final java.util.regex.Pattern STD_ANIM = java.util.regex.Pattern.compile("^(idle|walk|run|attacked|death|extra\\d+|swing_hand|use_mainhand|sneak|jump)$");
+
+    /**
+     * 지금 입은 모델의 애니메이션 '이름'만 모음 (룰렛에 보이는 이름과 같은 것). 엔티티 인스턴스에서 출발해 인스턴스 필드만 따라가며,
+     * 기본 애니메이션 이름(idle · walk · extra0 …)이 열쇠로 들어 있는 묶음(Map)을 찾아 그 열쇠들을 돌려줌. 애니메이션 내용은 읽지 않음.
+     */
+    static List<String> animNames(Skel s) {
+        List<String> out = new ArrayList<>();
+        if (s == null) return out;
+        Object root = s.entity != null ? s.entity : s.owner;
+        Deque<Object> q = new ArrayDeque<>();
+        Map<Object, Integer> depth = new IdentityHashMap<>();
+        q.add(root); depth.put(root, 0);
+        Set<String> keys = new LinkedHashSet<>();
+        int nodes = 0, maps = 0;
+        while (!q.isEmpty() && nodes < 300_000) {
+            Object v = q.poll(); nodes++;
+            int d = depth.get(v);
+            Class<?> c = v.getClass();
+            List<Object> kids = new ArrayList<>();
+            if (v instanceof Map<?, ?> m) {
+                boolean hit = false; int k = 0;
+                for (Object key : m.keySet()) { if (++k > 4000) break; if (key instanceof String ks && STD_ANIM.matcher(ks).matches()) { hit = true; break; } }
+                if (hit) { maps++; for (Object key : m.keySet()) if (key instanceof String ks) keys.add(ks); }
+                k = 0;
+                for (Object val : m.values()) { if (++k > 4000) break; if (val != null) kids.add(val); }
+            } else if (v instanceof Collection<?> col) { int k = 0; for (Object e : col) { if (++k > 4000) break; if (e != null) kids.add(e); } }
+            else if (c.isArray()) { if (!c.getComponentType().isPrimitive()) { int len = Math.min(Array.getLength(v), 4000); for (int i = 0; i < len; i++) { Object e = Array.get(v, i); if (e != null) kids.add(e); } } }
+            else if (ysmClass(c) || c.getName().startsWith("java.util.") || c.getName().startsWith("it.unimi.") || c.getName().startsWith("com.google.common.collect.")) {
+                for (Class<?> t = c; t != null && t != Object.class; t = t.getSuperclass())
+                    for (Field fd : fields(t)) {
+                        if (Modifier.isStatic(fd.getModifiers()) || fd.getType().isPrimitive() || !fd.trySetAccessible()) continue;
+                        try { Object ch = fd.get(v); if (ch != null) kids.add(ch); } catch (Throwable ignored) {}
+                    }
+            }
+            if (d >= 8) continue;
+            for (Object ch : kids) if (!(ch instanceof String) && !depth.containsKey(ch)) { depth.put(ch, d + 1); q.add(ch); }
+        }
+        out.addAll(keys);
+        LOG.info("[bbc.ysm] 애니메이션 이름 찾기: 객체 {} · 묶음 {} · 이름 {}개", nodes, maps, out.size());
+        return out;
     }
 
     private static String describe(Object o) {

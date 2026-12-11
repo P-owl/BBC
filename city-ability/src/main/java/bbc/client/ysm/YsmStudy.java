@@ -36,6 +36,8 @@ public final class YsmStudy {
     private static boolean auto, savedPause;
     private static String restoreModel;
     private static int animShots = 2;
+    /** names=std (자동 완성에 나오는 기본 이름) · custom (모델에서 찾은 이름 중 기본 아닌 것) · all */
+    private static String namesMode = "std";
     // 동작이 끝났는지 (모델 자체 애니메이션은 1.5초 넘게 조용하면 다음으로)
     private static final Map<String, float[]> PREV = new HashMap<>();
     private static Map<String, Boolean> majorCache = new HashMap<>();
@@ -58,7 +60,7 @@ public final class YsmStudy {
         outDir = new File(c.runDirectory, "bbc_ysm_study");
         outDir.mkdirs();
         Set<String> done = new HashSet<>();
-        if (resume) try { for (String l : Files.readAllLines(new File(outDir, "done_models.txt").toPath(), StandardCharsets.UTF_8)) done.add(l.trim().toLowerCase(Locale.ROOT)); } catch (Exception ignored) {}
+        if (resume) try { for (String l : Files.readAllLines(new File(outDir, doneFile()).toPath(), StandardCharsets.UTF_8)) done.add(l.trim().toLowerCase(Locale.ROOT)); } catch (Exception ignored) {}
         List<String> models = new ArrayList<>();
         for (String m : suggest("ysm model set " + name + " ")) {
             String id = m.replace("\"", "");
@@ -148,6 +150,7 @@ public final class YsmStudy {
             YsmProbe.skel = null; YsmProbe.lastScan = 0;
         }, null));
         STEPS.add(new Step("뼈목록", 30, false, new int[0], () -> { YsmProbe.skel = null; YsmProbe.lastScan = 0; }, null));
+        if (!namesMode.equals("custom")) {
         STEPS.add(new Step("idle", 140, true, new int[]{40, 110}, null, null));
         STEPS.add(new Step("walk", 120, true, new int[]{50}, () -> MinecraftClient.getInstance().options.forwardKey.setPressed(true), YsmStudy::circle));
         STEPS.add(new Step("run", 100, true, new int[]{50}, () -> {
@@ -156,10 +159,23 @@ public final class YsmStudy {
         STEPS.add(new Step("sneak", 70, true, new int[]{40}, () -> {
             var o = MinecraftClient.getInstance().options; o.forwardKey.setPressed(false); o.sprintKey.setPressed(false); o.sneakKey.setPressed(true);
         }, null));
+        }
         // 모델 자체 애니메이션: 입힌 뒤에 목록을 받아서 이어 붙임
         STEPS.add(new Step("목록", 10, false, new int[0], () -> {
             MinecraftClient.getInstance().options.sneakKey.setPressed(false);
             List<String> anims = animList(name);
+            if (!namesMode.equals("std")) {
+                List<String> found = YsmProbe.animNames(YsmProbe.skel);
+                Set<String> std = new HashSet<>(anims);
+                List<String> extra = new ArrayList<>();
+                for (String a : found) {
+                    if (std.contains(a) || a.isBlank() || a.contains("§") || a.contains("\u8bbe\u7f6e") || a.startsWith("——")) continue;
+                    if (filter != null && !filter.matcher(a).find()) continue;
+                    extra.add(a);
+                }
+                YsmProbe.LOG.info("[bbc.ysm] 관찰 {} 모델에서 찾은 이름 {}개 중 새 이름 {}개: {}", m, found.size(), extra.size(), extra);
+                if (namesMode.equals("custom")) anims = extra; else anims.addAll(extra);
+            }
             YsmProbe.LOG.info("[bbc.ysm] 관찰 {} 애니메이션 {}개: {}", m, anims.size(), anims);
             List<Step> add = new ArrayList<>();
             int[] shots = animShots <= 0 ? new int[0] : animShots == 1 ? new int[]{24} : new int[]{18, 48};
@@ -168,7 +184,7 @@ public final class YsmStudy {
                 add.add(new Step("쉼", 30, false, new int[0], null, null));
             }
             add.add(new Step("모델끝", 1, false, new int[0], () -> {
-                try { Files.writeString(new File(outDir, "done_models.txt").toPath(), m + "\n", StandardCharsets.UTF_8,
+                try { Files.writeString(new File(outDir, doneFile()).toPath(), m + "\n", StandardCharsets.UTF_8,
                         java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception ignored) {}
                 YsmProbe.LOG.info("[bbc.ysm] 관찰 모델 끝: {}", m);
             }, null));
@@ -231,7 +247,7 @@ public final class YsmStudy {
         File f = new File(c.runDirectory, "config/bbc_ysm_study_auto.txt");
         if (!f.exists()) return;
         Set<String> only = null, skip = new HashSet<>();
-        restoreModel = null; animShots = 2;
+        restoreModel = null; animShots = 2; namesMode = "std";
         try {
             for (String l : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
                 l = l.trim();
@@ -243,6 +259,7 @@ public final class YsmStudy {
                     case "filter" -> filter = v.equals("*") ? null : java.util.regex.Pattern.compile(v);
                     case "restore" -> restoreModel = v.isBlank() ? null : v;
                     case "shots" -> animShots = Integer.parseInt(v);
+                    case "names" -> namesMode = v;
                     default -> {}
                 }
             }
@@ -253,6 +270,8 @@ public final class YsmStudy {
         c.player.sendMessage(net.minecraft.text.Text.literal("[bbc] 자동 관찰 — " + r), false);
         if (!active) { auto = false; if (r.contains("이미 끝난")) finishAutoFile(c); }
     }
+
+    private static String doneFile() { return namesMode.equals("std") ? "done_models.txt" : "done_models_" + namesMode + ".txt"; }
 
     private static void finishAutoFile(MinecraftClient c) {
         File f = new File(c.runDirectory, "config/bbc_ysm_study_auto.txt");
