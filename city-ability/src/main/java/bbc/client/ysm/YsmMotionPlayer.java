@@ -140,6 +140,10 @@ public final class YsmMotionPlayer {
         long last; boolean init; YsmProbe.Skel skel; List<FB> bones;
     }
     private static final Map<Integer, Follow> FOLLOW = new HashMap<>();
+    /** /bbcysm follow on|off|log — 켜고 끄기 (비교용), log 면 다음 모션 동안 늦음 각도를 기록 */
+    public static boolean followOn = true;
+    public static int followLog;
+    private static int followFrame;
 
     private static List<FB> pickSoft(YsmProbe.Skel s, Motion m) {
         boolean wuli = false;
@@ -166,8 +170,12 @@ public final class YsmMotionPlayer {
     }
 
     private static void follow(int id, YsmProbe.Skel s, Motion m, float t, float w) {
+        if (!followOn) return;
         Follow f = FOLLOW.computeIfAbsent(id, k -> new Follow());
-        if (f.skel != s) { f.skel = s; f.bones = pickSoft(s, m); }
+        if (f.skel != s) {
+            f.skel = s; f.bones = pickSoft(s, m);
+            if (followLog > 0) { StringBuilder sb = new StringBuilder(); for (FB fb : f.bones) sb.append(' ').append(fb.b.name).append('/').append(fb.group); YsmProbe.LOG.info("[bbc.ysm] 따라오기 뼈 {}개:{}", f.bones.size(), sb); }
+        }
         if (f.bones.isEmpty()) return;
         // 끌개 각도 (Bedrock 도) — 무리마다 x(앞뒤) · z(옆)
         float ux = rotOf(m, "UpBody", 0, t) + rotOf(m, "UpperBody", 0, t), uz = rotOf(m, "UpBody", 2, t) + rotOf(m, "UpperBody", 2, t);
@@ -186,6 +194,10 @@ public final class YsmMotionPlayer {
             f.xp[i] = x[i];
             float raw = (f.y[i] - x[i]) * P[2];
             off[i] = P[3] * (float) Math.tanh(raw / P[3]) * w;     // 부드럽게 한계
+        }
+        if (followLog > 0 && (followFrame++ % 3) == 0) {
+            followLog--;
+            YsmProbe.LOG.info(String.format(Locale.ROOT, "[bbc.ysm] 따라오기 t=%.2f 머리(%.1f,%.1f) 몸통(%.1f,%.1f) 치마(%.1f,%.1f)", t, off[0], off[1], off[2], off[3], off[4], off[5]));
         }
         for (FB fb : f.bones) {
             YsmProbe.Bone b = fb.b;

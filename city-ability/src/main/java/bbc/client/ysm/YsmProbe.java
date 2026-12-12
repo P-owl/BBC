@@ -108,6 +108,13 @@ public final class YsmProbe {
                 .then(L.apply("findstr").then(arg("text", com.mojang.brigadier.arguments.StringArgumentType.greedyString()).executes(c -> {
                     findNeedle = c.getArgument("text", String.class); say(c, "다음 렌더에서 '" + findNeedle + "' 를 가진 객체를 로그로"); return 1; })))
                 .then(L.apply("faceatlas").executes(c -> { say(c, YsmStudy.atlas()); return 1; }))
+                .then(L.apply("follow").then(arg("mode", word).executes(c -> {
+                    String md = c.getArgument("mode", String.class);
+                    if (md.equals("off")) YsmMotionPlayer.followOn = false;
+                    else if (md.equals("on")) YsmMotionPlayer.followOn = true;
+                    else if (md.equals("log")) YsmMotionPlayer.followLog = 60;
+                    say(c, "따라오기 " + (YsmMotionPlayer.followOn ? "켬" : "끔") + (YsmMotionPlayer.followLog > 0 ? " · 기록 중" : "")); return 1;
+                })))
                 .then(L.apply("animnames").executes(c -> { List<String> n = animNames(skel); LOG.info("[bbc.ysm] 애니메이션 이름 {}", n); say(c, "애니메이션 이름 " + n.size() + "개 (로그)"); return 1; }))
                 .then(L.apply("bones").executes(c -> { listBones = true; say(c, "다음 렌더에서 뼈 전체 목록을 로그로"); return 1; }))
                 .then(L.apply("survey").then(arg("sec", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 120)).executes(c -> {
