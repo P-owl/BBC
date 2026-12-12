@@ -48,6 +48,11 @@ final class Anim {
             boolean alSpear = net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString().equals("bbc:alchemy_spear");
             boolean weapon = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS) || stack.isOf(net.minecraft.item.Items.TRIDENT)
                     || alSpear || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES);
+            if ("none".equals(STANCE_BASE.get(en.getKey())) && !weapon) {   // YSM 전용 직업 (코토네): 대기 · 걷기 · 달리기는 모델 자체 애니메이션
+                if (LEGS_ON.remove(en.getKey()) != null) { ModifierLayer<IAnimation> lg = layer(pl, LEGS); if (lg != null) lg.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), null); }
+                if (!"none".equals(en.getValue())) { en.setValue("none"); ModifierLayer<IAnimation> st0 = layer(pl, STANCE); if (st0 != null) st0.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(4, Ease.INOUTSINE), null); }
+                continue;
+            }
             String want = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS) ? "stance_sword"
                     : stack.isOf(net.minecraft.item.Items.TRIDENT) || alSpear ? "stance_spear"
                     : stack.isIn(net.minecraft.registry.tag.ItemTags.AXES) ? "stance_gs" : STANCE_BASE.getOrDefault(en.getKey(), "stance");

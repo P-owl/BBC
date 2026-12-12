@@ -600,6 +600,16 @@ public final class Combat {
         return dmg;
     }
 
+    /** 경직 · 콤보 보정 없이 피해만 (코토네 호인상처럼 턴마다 들어가는 어필). 무적이면 안 들어감 */
+    public static boolean chip(LivingEntity atk, LivingEntity t, float dmg) {
+        if (t == atk || !t.isAlive() || t.isRemoved() || now < of(t).invulnUntil) return false;
+        float d = dmg * bbc.item.Bonus.dealt(atk, t, false, false);
+        if (!deal(atk, t, d)) return false;
+        Awaken.onHit(atk, t, d);
+        damageNumber((ServerWorld) t.getWorld(), t, d);
+        return true;
+    }
+
     private static boolean deal(LivingEntity atk, LivingEntity t, float dmg) {
         dmg = duelScale(atk, t, dmg);
         DamageSource src = atk instanceof PlayerEntity pl ? atk.getDamageSources().playerAttack(pl) : atk.getDamageSources().mobAttack(atk);

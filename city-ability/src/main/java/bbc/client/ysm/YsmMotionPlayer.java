@@ -106,6 +106,8 @@ public final class YsmMotionPlayer {
             if (c[0] != null) {
                 float[] r = c[0].at(tt);
                 float[] target = {b.rx + (float) Math.toRadians(-r[0]), b.ry + (float) Math.toRadians(-r[1]), b.rz + (float) Math.toRadians(r[2])};
+                // 섞는 동안은 가까운 쪽으로 (한 바퀴 돈 −360° 를 모델의 0° 와 섞을 때 거꾸로 한 바퀴 풀리지 않게)
+                if (w < 1f) for (int k = 0; k < 3; k++) { float cur = b.m[b.at + k]; target[k] = cur + (float) Math.IEEEremainder(target[k] - cur, Math.PI * 2); }
                 for (int k = 0; k < 3; k++) b.m[b.at + k] = (1 - w) * b.m[b.at + k] + w * target[k];
             }
             if (c[1] != null) {

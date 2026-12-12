@@ -52,7 +52,7 @@ public class RelicItem extends Item {
         double k = 1 + 0.15 * level(stack);
         if (!"—".equals(relic.passive)) tip.add(Text.literal("패시브: " + relic.passive).formatted(Formatting.GRAY));
         if (level(stack) > 0) tip.add(Text.literal("  (강화로 효과 ×" + Math.round(k * 100) / 100.0 + ")").formatted(Formatting.DARK_GRAY));
-        if (relic.family != Relic.Family.NONE) tip.add(Text.literal("  " + relic.family.who() + "가 쓰면 효과 ×1.3").formatted(Formatting.DARK_AQUA));
+        if (relic.family != Relic.Family.NONE && relic.family != Relic.Family.IDOL) tip.add(Text.literal("  " + relic.family.who() + "가 쓰면 효과 ×1.3").formatted(Formatting.DARK_AQUA));
         if (relic.active != null) tip.add(Text.literal("T 키: " + relic.active + " (재사용 " + relic.cooldown + "초)").formatted(Formatting.YELLOW));
         tip.add(Text.literal("우클릭: 빈 유물 칸에 장착").formatted(Formatting.DARK_GRAY));
     }

@@ -386,7 +386,17 @@ final class CombatHud {
             ctx.drawTextWithShadow(tr, t[1], x + 18, ty + 2, fade(t[2].equals("1") ? 0xFFFF8070 : 0xFFFFFFFF, f));
             tx = x - 4;
         }
-        if (!skTitle.isEmpty()) {
+        if (skTitle.contains("\n")) {   // 여러 줄 제목 (코토네: 버프 줄 + 턴·원기 줄): 오른쪽 맞춤, 아래 줄부터 위로
+            String[] ls = skTitle.split("\n");
+            for (int q = 0; q < ls.length; q++) {
+                String line = ls[ls.length - 1 - q];
+                m.push();
+                m.translate(right, ty - 10 - q * 9, 0);
+                m.scale(0.85f, 0.85f, 1);
+                ctx.drawTextWithShadow(tr, line, -tr.getWidth(line), 0, fade(q == 0 ? 0xFFFFD27A : 0xFFFFB6D9, f));
+                m.pop();
+            }
+        } else if (!skTitle.isEmpty()) {
             m.push();
             m.translate(right - w, ty - 10, 0);
             m.scale(0.85f, 0.85f, 1);

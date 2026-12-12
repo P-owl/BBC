@@ -18,7 +18,9 @@ public abstract class LivingEntityDamageMixin {
         if (self.getWorld().isClient) return;
         float m = bbc.item.Bonus.taken(self, source);
         float out = cir.getReturnValue() * m;
-        if (m != 1f) cir.setReturnValue(out);
+        float shielded = bbc.job.kotone.KotoneJob.absorb(self, out);   // 코토네 원기 방패
+        if (m != 1f || shielded != out) cir.setReturnValue(shielded);
+        out = shielded;
         bbc.item.Bonus.reflect(self, source, out);
     }
 

@@ -27,7 +27,7 @@ import net.minecraft.util.math.Vec3d;
 /**
  * 코토네 소품 기술 — 꿀꿀 저금통 내리찍기, P드링크.
  * 모션은 YSM 뼈 직접 모션(ysm:kt_piggy / ysm:kt_drink, 클라이언트 YsmMotionPlayer)이고, 손에 든 소품도 그쪽이 보여 줌.
- * 직업 본체(턴·패·버프)가 생기면 그쪽 카드에서 이 함수들을 부른다.
+ * 코토네 직업에선 카드(꿀꿀 저금통)와 P드링크 칸(5)이 이 함수들을 부른다.
  */
 public final class KotoneProps {
     private KotoneProps() {}
@@ -42,10 +42,12 @@ public final class KotoneProps {
         return (float) Math.min(PIGGY_MAX_MUL, 1 + 0.6 * Math.log10(1 + money / 100.0));
     }
 
-    public static void piggySlam(ServerPlayerEntity p) {
+    public static void piggySlam(ServerPlayerEntity p) { piggySlam(p, PIGGY_BASE * piggyMul(Money.get(p))); }
+
+    /** 피해를 정해서 (코토네 카드: 어필 → 피해) */
+    public static void piggySlam(ServerPlayerEntity p, float dmg) {
         ServerWorld w = p.getServerWorld();
         long money = Money.get(p);
-        float dmg = PIGGY_BASE * piggyMul(money);
         Motion.play(p, "ysm:kt_piggy");
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, PIGGY_HIT_TICK + 8, 3, false, false));
         w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PIG_AMBIENT, SoundCategory.PLAYERS, 1f, 1.3f);
@@ -89,11 +91,12 @@ public final class KotoneProps {
         Tasks.later(DRINK_DONE_TICK, () -> {
             if (!p.isAlive()) return;
             p.heal(6);
-            // 원기(지금은 흡수로 대신 — 직업 본체의 원기 방패가 생기면 그쪽으로)
-            p.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 20 * 20, 1, false, true));
+            Stage st = KotoneJob.stage(p);
+            if (st != null) st.addGenki(7, true);   // 코토네 무대 중: 고정 원기 +7
+            else p.addStatusEffect(new StatusEffectInstance(StatusEffects.ABSORPTION, 20 * 20, 1, false, true));
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_BURP, SoundCategory.PLAYERS, 0.7f, 1.4f);
             w.spawnParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1.6, p.getZ(), 8, 0.4, 0.3, 0.4, 0.05);
-            p.sendMessage(Text.literal("푸핫! 체력 +6 · 원기(흡수) 20초").formatted(Formatting.YELLOW), true);
+            p.sendMessage(Text.literal(st != null ? "푸핫! 체력 +6 · 원기 +7" : "푸핫! 체력 +6 · 흡수 20초").formatted(Formatting.YELLOW), true);
         });
     }
 }

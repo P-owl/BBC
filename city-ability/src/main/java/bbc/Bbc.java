@@ -56,6 +56,8 @@ public class Bbc implements ModInitializer {
         bbc.job.alchemy.AutomailSkill.register();
         bbc.job.alchemy.AlchemistJob.register();
         bbc.job.vampire.VampireJob.register();   // 석가면 뱀파이어 (직업 등록·석가면 아이템·하인)
+        Jobs.register(bbc.job.kotone.KotoneJob.INSTANCE);   // 코토네 (숨은 직업 · YSM 전용)
+        bbc.job.kotone.KotoneJob.register();
         bbc.boss.Bosses.register();               // 보스 (바람의 전사)
         bbc.item.BbcItems.register();             // 장비 등급 · 유물 · 임플란트 · 소모품 · 부엉이 공방
         bbc.job.priest.PriestJob.register();      // 신부 (성당교회)

@@ -22,6 +22,14 @@ public final class Motion {
     public static int length(String motion) {
         if (motion == null || motion.startsWith("#") || motion.equals("stop")) return 0;
         return LEN.computeIfAbsent(motion, m -> {
+            if (m.startsWith("ysm:")) {   // YSM 뼈 직접 모션: length(초), hold 면 끝없음
+                try (var in = Motion.class.getResourceAsStream("/assets/bbc/ysm_motions/" + m.substring(4) + ".json")) {
+                    if (in == null) return 0;
+                    var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                    if (o.has("hold") && o.get("hold").getAsBoolean()) return 0;
+                    return o.has("length") ? (int) Math.round(o.get("length").getAsDouble() * 20) : 0;
+                } catch (Exception ex) { return 0; }
+            }
             try (var in = Motion.class.getResourceAsStream("/assets/bbc/player_animations/" + m + ".json")) {
                 if (in == null) return 0;
                 var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();

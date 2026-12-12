@@ -60,11 +60,15 @@ public enum Relic {
     UV_LAMP("uv_lamp", "자외선 조사기", 1, Family.CITY, "언데드에게 +5%", "앞 8칸에 자외선 — 언데드 · 흡혈 계열에 큰 피해 + 실명", 30),
     CIRCUIT_BREAKER("circuit_breaker", "회로 파괴탄", 1, Family.CITY, "—", "맞힌 대상의 기술을 5초 봉인", 40),
     BALL_CROSSBOW("ball_crossbow", "쇠구슬 쇠뇌", 0, Family.CITY, "투사체 피해 −8%", "쇠구슬 세 발 (12칸)", 10),
-    MOLOTOV("molotov", "화염병", 0, Family.CITY, "—", "던진 자리 3칸에 불 (5초)", 20);
+    MOLOTOV("molotov", "화염병", 0, Family.CITY, "—", "던진 자리 3칸에 불 (5초)", 20),
+    // ── 아이돌 계열 (코토네 루트를 정하는 전용 유물: 장착한 것이 루트) ──
+    HAPPY_SOURCE("happy_source", "해피의 원천", 2, Family.IDOL, "코토네 루트 '해피 원천' — 호조 · 절호조 덱, 벚꽃 화보. 고유 카드를 쓰면 고정 원기 +5 · 호조 3턴", null, 0),
+    PIG_DREAM("pig_dream", "돼지꿈 저금통", 2, Family.IDOL, "코토네 루트 '저금통' — 호인상 덱, 알바 옷. 호인상 6 이상에서 카드를 쓰면 호인상 +3 · 한 장 더 (무대에 한 번)", null, 0),
+    AFTER_RAIN("after_rain", "비 갠 뒤의 무지개", 2, Family.IDOL, "코토네 루트 '비 갠 뒤 무지개' — 온존 · 강기 · 전력 덱, 초등 교복. 온존 2단계에서 멘탈 카드를 쓰면 열의 +4 (체력 1, 네 번)", null, 0);
 
     /** 계열: 같은 계열 직업 · 종족이 쓰면 효과 ×1.3 */
     public enum Family {
-        NONE(""), ALCHEMY("연금술"), PILLAR("파문 · 기둥의 민족"), CHURCH("성당교회"), MAGE("마술협회 · 사도"), CITY("도시");
+        NONE(""), ALCHEMY("연금술"), PILLAR("파문 · 기둥의 민족"), CHURCH("성당교회"), MAGE("마술협회 · 사도"), CITY("도시"), IDOL("아이돌");
         public final String name;
         Family(String n) { name = n; }
         public boolean affine(PlayerData.Entry e) {
@@ -75,13 +79,14 @@ public enum Relic {
                 case CHURCH -> "priest".equals(e.job) || r == bbc.grow.Race.STIGMATA;
                 case MAGE -> "mage".equals(e.job) || "apostle".equals(e.job) || r == bbc.grow.Race.MAGE_BLOOD;
                 case CITY -> "trainee".equals(e.job) || r == bbc.grow.Race.HUMAN;
+                case IDOL -> "kotone".equals(e.job);
                 default -> false;
             };
         }
         public String who() {
             return switch (this) {
                 case ALCHEMY -> "연금술사 · 호문쿨루스"; case PILLAR -> "뱀파이어 · 파문 계승자"; case CHURCH -> "신부 · 성흔자";
-                case MAGE -> "마술사 · 사도 · 마술 가계의 피"; case CITY -> "수련생 · 인간"; default -> "";
+                case MAGE -> "마술사 · 사도 · 마술 가계의 피"; case CITY -> "수련생 · 인간"; case IDOL -> "코토네"; default -> "";
             };
         }
     }

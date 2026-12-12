@@ -40,6 +40,7 @@ public final class Commands {
                 .then(CommandManager.literal("style").executes(c -> { bbc.job.priest.StyleMenu.open(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("combat").executes(c -> { CombatMode.toggle(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("money").executes(c -> { var p = c.getSource().getPlayerOrThrow(); c.getSource().sendFeedback(() -> Text.literal("잔고 " + Money.fmt(Money.get(p))), false); return 1; }))
+                .then(CommandManager.literal("kotone").executes(c -> { bbc.job.kotone.KotoneJob.describe(c.getSource().getPlayerOrThrow()); return 1; }))
                 .then(CommandManager.literal("info")
                         .executes(c -> info(c, c.getSource().getPlayerOrThrow()))
                         .then(CommandManager.argument("player", EntityArgumentType.player())
@@ -94,6 +95,9 @@ public final class Commands {
                         .then(CommandManager.literal("kotone")
                                 .then(CommandManager.literal("piggy").executes(c -> { bbc.job.kotone.KotoneProps.piggySlam(c.getSource().getPlayerOrThrow()); return 1; }))
                                 .then(CommandManager.literal("drink").executes(c -> { bbc.job.kotone.KotoneProps.drink(c.getSource().getPlayerOrThrow()); return 1; }))
+                                .then(CommandManager.literal("relic").then(CommandManager.argument("route", StringArgumentType.word())
+                                        .suggests((c, b) -> { for (String r : new String[]{"sense", "logic", "anomaly", "none"}) b.suggest(r); return b.buildFuture(); })
+                                        .executes(c -> { ok(c, bbc.job.kotone.KotoneJob.adminRoute(c.getSource().getPlayerOrThrow(), StringArgumentType.getString(c, "route"))); return 1; })))
                                 .executes(c -> {
                             var p = c.getSource().getPlayerOrThrow();
                             bbc.item.Inv.give(p, new net.minecraft.item.ItemStack(bbc.item.BbcItems.PIGGY_BANK));
