@@ -76,7 +76,7 @@ public final class YsmStudy {
         for (String m : models) planModel(name, m);
         if (restoreModel != null) STEPS.add(new Step("되돌리기", 40, false, new int[0], () -> {
             List<String> tex = suggest("ysm model set " + name + " " + restoreModel + " ");
-            cmd("ysm model set " + name + " " + restoreModel + " " + (tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
+            cmd("ysm model set " + name + " " + arg(restoreModel) + " " + arg(tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
         }, null));
         STEPS.add(new Step("끝", 1, false, new int[0], () -> finish(true), null));
         c.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
@@ -146,7 +146,7 @@ public final class YsmStudy {
             model = m;
             List<String> tex = suggest("ysm model set " + name + " " + m + " ");
             cmd("ysm model disable " + name + " false");      // 자기 스킨 모드(YSM Own Skin)가 꺼 둔 경우
-            cmd("ysm model set " + name + " " + m + " " + (tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
+            cmd("ysm model set " + name + " " + arg(m) + " " + arg(tex.isEmpty() ? "default" : tex.get(0).replace("\"", "")) + " true");
             YsmProbe.skel = null; YsmProbe.lastScan = 0;
         }, null));
         STEPS.add(new Step("뼈목록", 30, false, new int[0], () -> { YsmProbe.skel = null; YsmProbe.lastScan = 0; }, null));
