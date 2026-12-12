@@ -118,8 +118,6 @@ public final class YsmMotionPlayer {
                 for (int k = 0; k < 3; k++) b.m[b.at + 6 + k] = (1 - w) * b.m[b.at + 6 + k] + w * sc[k];
             }
         }
-    }
-
         follow(player.getId(), s, m, tt, w);
     }
 
