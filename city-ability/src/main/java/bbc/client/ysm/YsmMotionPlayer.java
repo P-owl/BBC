@@ -66,6 +66,7 @@ public final class YsmMotionPlayer {
     public static boolean handle(int entityId, String motion) {
         if (!motion.startsWith("ysm:")) return false;
         String name = motion.substring(4);
+        FOLLOW.remove(entityId);
         if (name.equals("stop")) { PLAYING.remove(entityId); return true; }
         Motion m = load(name);
         if (m != null) PLAYING.put(entityId, new Playing(m, System.nanoTime()));
@@ -95,7 +96,7 @@ public final class YsmMotionPlayer {
         if (time < m.blendIn) w = smooth(time / m.blendIn);
         else if (!m.hold && time > m.length - m.blendOut) w = smooth(Math.max(0f, (m.length - time) / m.blendOut));
         else w = 1f;
-        if (!m.hold && time >= m.length) { PLAYING.remove(player.getId()); return; }
+        if (!m.hold && time >= m.length) { PLAYING.remove(player.getId()); FOLLOW.remove(player.getId()); return; }
         float tt = Math.min(time, m.length);
         if (m.outfit != null && time >= m.outfitFrom && time <= m.outfitTo) YsmOutfit.apply(s, m.outfitModel, m.outfit);
         for (var en : m.bones.entrySet()) {
@@ -119,7 +120,111 @@ public final class YsmMotionPlayer {
         }
     }
 
+        follow(player.getId(), s, m, tt, w);
+    }
+
     private static float smooth(float x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+
+    // ───────────────────────── 2차 움직임 (머리카락 · 리본 · 치마 따라오기) ─────────────────────────
+    //  모델 물리는 우리가 덮은 자세를 모름 → 우리 모션이 돌리는 머리 · 몸통 각도를 스프링으로 늦게 따라가게 하고,
+    //  그 늦음(따라간 값 − 실제 값)을 물리 뼈에 더함. 받은 모델들 물리 뼈: 몸통보다 0.1초(6프레임) 늦게 최고 속도,
+    //  YSM second_order 흔한 값 f 2 · ζ 0.5 (머리카락), 1.5~1.8 · 0.55~0.6 (치마).
+
+    /** 무리: 0 머리 (머리카락) · 1 몸통 (리본 · 넥타이) · 2 허리 아래 (치마) — {f, ζ, 세기, 최대 각도} */
+    private static final float[][] FP = {{2.0f, 0.45f, 0.5f, 20f}, {2.2f, 0.5f, 0.5f, 12f}, {1.8f, 0.55f, 0.45f, 15f}};
+    private static final java.util.regex.Pattern WULI = java.util.regex.Pattern.compile("wuli");
+    private static final java.util.regex.Pattern SOFT = java.util.regex.Pattern.compile("hair|ponytail|mawei|skirt|qun|ribbon|sidai|lingjie|tail|cape");
+    private static final java.util.regex.Pattern NOT_SOFT = java.util.regex.Pattern.compile("eye|brow|mouth|face|pin|clip|locator");
+
+    private record FB(YsmProbe.Bone b, int group, float[] wrote) {}
+    private static final class Follow {
+        final float[] y = new float[6], yd = new float[6], xp = new float[6];
+        long last; boolean init; YsmProbe.Skel skel; List<FB> bones;
+    }
+    private static final Map<Integer, Follow> FOLLOW = new HashMap<>();
+
+    private static List<FB> pickSoft(YsmProbe.Skel s, Motion m) {
+        boolean wuli = false;
+        for (YsmProbe.Bone b : s.bones.values()) if (WULI.matcher(b.name.toLowerCase(Locale.ROOT)).find()) { wuli = true; break; }
+        YsmProbe.Bone head = s.get("Head"), upper = s.get("UpperBody"), up = s.get("UpBody");
+        float headY = head != null ? head.py : 28f;
+        float upperY = upper != null ? upper.py : up != null ? up.py + 4f : 21f;
+        List<FB> out = new ArrayList<>();
+        for (YsmProbe.Bone b : s.bones.values()) {
+            if (m.bones.containsKey(b.name)) continue;
+            String n = b.name.toLowerCase(Locale.ROOT);
+            if (NOT_SOFT.matcher(n).find()) continue;
+            if (!(wuli ? WULI.matcher(n).find() : SOFT.matcher(n).find())) continue;
+            int g = b.py >= headY - 1f ? 0 : b.py >= upperY + 1f ? 1 : 2;
+            float[] wr = new float[6]; wr[0] = Float.NaN;
+            out.add(new FB(b, g, wr));
+        }
+        return out;
+    }
+
+    private static float rotOf(Motion m, String bone, int axis, float t) {
+        Channel[] c = m.bones.get(bone);
+        return c == null || c[0] == null ? 0f : c[0].at(t)[axis];
+    }
+
+    private static void follow(int id, YsmProbe.Skel s, Motion m, float t, float w) {
+        Follow f = FOLLOW.computeIfAbsent(id, k -> new Follow());
+        if (f.skel != s) { f.skel = s; f.bones = pickSoft(s, m); }
+        if (f.bones.isEmpty()) return;
+        // 끌개 각도 (Bedrock 도) — 무리마다 x(앞뒤) · z(옆)
+        float ux = rotOf(m, "UpBody", 0, t) + rotOf(m, "UpperBody", 0, t), uz = rotOf(m, "UpBody", 2, t) + rotOf(m, "UpperBody", 2, t);
+        float[] x = {ux + rotOf(m, "Head", 0, t), uz + rotOf(m, "Head", 2, t), ux, uz, ux * 0.6f, uz * 0.6f};
+        long now = System.nanoTime();
+        float dt = f.init ? Math.max(1e-4f, Math.min(0.05f, (now - f.last) / 1e9f)) : 0f;
+        f.last = now;
+        if (!f.init) { System.arraycopy(x, 0, f.y, 0, 6); System.arraycopy(x, 0, f.xp, 0, 6); f.init = true; return; }
+        float[] off = new float[6];
+        for (int i = 0; i < 6; i++) {
+            float[] P = FP[i / 2];
+            float k1 = P[1] / ((float) Math.PI * P[0]), k2 = 1f / (float) Math.pow(2 * Math.PI * P[0], 2);
+            k2 = Math.max(k2, 1.1f * (dt * dt / 4 + dt * k1 / 2));
+            f.y[i] += dt * f.yd[i];
+            f.yd[i] += dt * (x[i] - f.y[i] - k1 * f.yd[i]) / k2;
+            f.xp[i] = x[i];
+            float raw = (f.y[i] - x[i]) * P[2];
+            off[i] = P[3] * (float) Math.tanh(raw / P[3]) * w;     // 부드럽게 한계
+        }
+        for (FB fb : f.bones) {
+            YsmProbe.Bone b = fb.b;
+            float[] wr = fb.wrote;
+            float a = b.m[b.at], bb = b.m[b.at + 1], c = b.m[b.at + 2];
+            // YSM 이 이번 프레임에 이 뼈를 다시 안 썼으면 (우리가 쓴 값 그대로) 지난 바탕값을 씀 — 덧셈이 쌓이지 않게
+            boolean stale = !Float.isNaN(wr[0]) && a == wr[0] && bb == wr[1] && c == wr[2];
+            if (stale) { a = wr[3]; bb = wr[4]; c = wr[5]; }
+            float ox = off[fb.group * 2], oz = off[fb.group * 2 + 1];
+            if (Math.abs(ox) + Math.abs(oz) < 0.05f) {
+                if (stale) { b.m[b.at] = a; b.m[b.at + 1] = bb; b.m[b.at + 2] = c; }
+                wr[0] = Float.NaN;
+                continue;
+            }
+            float[] r = preRotate(a, bb, c, (float) Math.toRadians(-ox), (float) Math.toRadians(oz));
+            b.m[b.at] = r[0]; b.m[b.at + 1] = r[1]; b.m[b.at + 2] = r[2];
+            wr[0] = r[0]; wr[1] = r[1]; wr[2] = r[2]; wr[3] = a; wr[4] = bb; wr[5] = c;
+        }
+    }
+
+    /** 슬롯 오일러 (Rz·Ry·Rx) 앞에 부모 쪽 작은 회전 (x축 ax, z축 az 라디안) 을 곱하고 다시 오일러로 */
+    static float[] preRotate(float a, float b, float c, float ax, float az) {
+        double ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
+        double[][] R = {
+                {cc * cb, cc * sb * sa - sc * ca, cc * sb * ca + sc * sa},
+                {sc * cb, sc * sb * sa + cc * ca, sc * sb * ca - cc * sa},
+                {-sb, cb * sa, cb * ca}};
+        double cx = Math.cos(ax), sx = Math.sin(ax), cz = Math.cos(az), sz = Math.sin(az);
+        double[][] Q = {{cz, -sz * cx, sz * sx}, {sz, cz * cx, -cz * sx}, {0, sx, cx}};   // Rz(az)·Rx(ax)
+        double[][] M = new double[3][3];
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) M[i][j] = Q[i][0] * R[0][j] + Q[i][1] * R[1][j] + Q[i][2] * R[2][j];
+        double nb = Math.asin(Math.max(-1, Math.min(1, -M[2][0])));
+        double na, nc;
+        if (Math.abs(Math.cos(nb)) > 1e-4) { na = Math.atan2(M[2][1], M[2][2]); nc = Math.atan2(M[1][0], M[0][0]); }
+        else { na = Math.atan2(-M[1][2], M[1][1]); nc = 0; }
+        return new float[]{(float) na, (float) nb, (float) nc};
+    }
 
     // ───────────────────────── 불러오기 ─────────────────────────
 

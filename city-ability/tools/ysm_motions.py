@@ -7,15 +7,23 @@
  4. 빠른 구간은 0.04~0.08초 간격 키, 버티는 자세는 길게 (포즈 → 포즈)
  5. 보간은 Catmull-Rom (모델 이모트 대부분), 끊어 치는 순간만 키를 촘촘히
  6. 비대칭 · 고개 기울기 · 무게 한쪽 다리 — 정면 대칭 자세 피함
+ 7. 다 쓴 뒤 motion_check 가 모델 1,620개 기준값과 견줘 경고 (큰 동작 수 · 예비동작 · 오버슈트 · 길이 · 튀는 속도)
+    — BBC_FK=<로컬 도구 폴더> 를 주면 발 미끄럼 · 소품이 머리 뚫음도 봄
 값: Bedrock 약속 (회전 도: 팔 x 음수 = 앞으로 듦, 오른팔 z 양수 = 바깥 / 왼팔 z 음수 = 바깥, 아래팔 x 음수 = 굽힘) · 위치 픽셀
 표정: 표정 뼈를 위치 z +0.25 로 앞에 꺼내면 보이고, 기본 입(Mouth5)은 z -0.275 로 숨김 (모델 이모트가 쓰는 방식)
 """
 import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import motion_check
 
 OUT = os.environ.get('BBC_YSM_OUT') or os.path.join(os.path.dirname(__file__), '..', 'src', 'main', 'resources', 'assets', 'bbc', 'ysm_motions')
 DEV = os.environ.get('BBC_YSM_DEV') == '1'   # 확인용: 5배 느린 판(_s) + 키마다 멈춘 판(_k번호)
 
-def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=(), _dev=True, outfit=None):
+RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources', 'assets')
+WARN = {}
+
+
+def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=False, prop=None, linear=(), _dev=True, outfit=None, kind='emote', allow=()):
     if DEV and _dev:
         k5 = [(t * 5, p) for t, p in keys]
         pr5 = dict(prop, **{'from': prop['from'] * 5, 'to': prop['to'] * 5}) if prop else None
@@ -60,6 +68,12 @@ def motion(name, length, keys, lag=None, blend_in=0.08, blend_out=0.18, hold=Fal
     with open(os.path.join(OUT, name + '.json'), 'w', encoding='utf-8') as f:
         json.dump(m, f, ensure_ascii=False, indent=1)
     print(name, length, 'bones', len(bones))
+    if _dev:   # 검사는 본판만
+        fk = {}
+        if prop:
+            ns, path = prop['item'].split(':')
+            fk['prop'] = os.path.join(RES, ns, 'models', 'item', path + '.json')
+        WARN[name] = motion_check.check(name, m, kind, fk, allow)
 
 # 표정 조각 (표정 뼈는 끊어서 바뀜 — 보간하면 중간에 반쯤 튀어나와 미리 감긴 눈처럼 보임)
 FACE = {'RightEyelid', 'LeftEyelid', 'Mouth13', 'Mouth5'}
@@ -104,7 +118,8 @@ motion('kt_drink', 1.55, [
               'UpBody': {'rot': [6, -2, 0]}, 'Head': {'rot': [9, 6, -4]}, 'Root': {'pos': [0, -0.4, 0]}}, MOUTH_OPEN)),
     (1.26, P({'UpBody': {'rot': [3, -2, 0]}, 'Head': {'rot': [4, 6, -6]}, 'Root': {'pos': [0, 0, 0]}}, EYES_OPEN)),
     (1.55, P({'RightArm': {'rot': [-30, -4, 12]}, 'RightForeArm': {'rot': [-60, 0, 0]}}, MOUTH_BASE)),
-], lag={'Head': 0.06, 'RightForeArm': 0.04, 'RightHand': 0.05, 'LeftForeArm': 0.05}, blend_out=0.25, prop={'item': 'bbc:prop_p_drink', 'from': 0.05, 'to': 1.5})
+], lag={'Head': 0.06, 'RightForeArm': 0.04, 'RightHand': 0.05, 'LeftForeArm': 0.05}, blend_out=0.25, prop={'item': 'bbc:prop_p_drink', 'from': 0.05, 'to': 1.5}, kind='emote',
+   allow=('오버슈트 많음',))   # 꿀꺽 되풀이 + 자세 멈출 때 Catmull-Rom 이 살짝 지나침 — 큰 동작이 7개뿐이라 비율이 큼, 느린 판으로 보고 둠
 
 # ── 꿀꿀 저금통: 배 앞으로 끌어안고 살짝 앉음 → 머리 위로 번쩍(정점에서 잠깐 멈춤) → 체중 실어 내리찍기 → 반동 ──
 # 손 위치는 뼈대 정운동학(tools 밖 kfk/ik2)으로 맞춘 값: 두 손이 저금통 양옆(간격 ≈7px)을 잡도록
@@ -118,7 +133,7 @@ def legs(l): return {k: {'rot': v} for k, v in l.items()}
 PG = {"ready_arms": {"RightArm": [-1.8, -4.4, -7.0], "RightForeArm": [-60.7, 0, 0], "LeftArm": [-1.9, 5.1, 6.4], "LeftForeArm": [-60.7, 0, 0]}, "ready_legs": {"RightLeg": [-26.3, 0, 0], "RightLowerLeg": [46.3, 0, 0], "LeftLeg": [-26.3, 0, 0], "LeftLowerLeg": [46.3, 0, 0]}, "over_arms": {"RightArm": [-142.0, 9.1, -20.7], "RightForeArm": [-30.0, 0, 0], "LeftArm": [-141.8, -12.0, 19.5], "LeftForeArm": [-30.0, 0, 0]}, "apex_arms": {"RightArm": [-151.4, 11.1, -22.1], "RightForeArm": [-30.0, 0, 0], "LeftArm": [-151.4, -11.6, 22.0], "LeftForeArm": [-30.0, 0, 0]}, "mid_arms": {"RightArm": [-114.3, 12.0, -14.0], "RightForeArm": [-20.0, 0, 0], "LeftArm": [-114.3, -12.0, 13.9], "LeftForeArm": [-20.0, 0, 0]}, "mid_legs": {"RightLeg": [-43.2, 0, 0], "RightLowerLeg": [55.0, 0, 0], "LeftLeg": [-19.1, 0, 0], "LeftLowerLeg": [54.5, 0, 0]}, "hit_arms": {"RightArm": [-60.1, -2.5, -3.2], "RightForeArm": [-0.6, 0, 0], "LeftArm": [-60.1, 2.2, 3.6], "LeftForeArm": [-0.6, 0, 0]}, "hit_legs": {"RightLeg": [-69.3, 0, 0], "RightLowerLeg": [76.8, 0, 0], "LeftLeg": [-22.0, 0, 0], "LeftLowerLeg": [78.5, 0, 0]}, "over2_arms": {"RightArm": [-63.5, -1.7, -2.0], "RightForeArm": [-1.4, 0, 0], "LeftArm": [-63.5, 1.5, 2.4], "LeftForeArm": [-1.5, 0, 0]}, "over2_legs": {"RightLeg": [-73.4, 0, 0], "RightLowerLeg": [82.0, 0, 0], "LeftLeg": [-24.2, 0, 0], "LeftLowerLeg": [83.7, 0, 0]}, "reb_arms": {"RightArm": [-54.6, -3.2, -4.6], "RightForeArm": [-0.5, 0, 0], "LeftArm": [-54.6, 3.0, 4.8], "LeftForeArm": [-0.5, 0, 0]}, "reb_legs": {"RightLeg": [-61.6, 0, 0], "RightLowerLeg": [66.4, 0, 0], "LeftLeg": [-17.4, 0, 0], "LeftLowerLeg": [68.3, 0, 0]}, "up_arms": {"RightArm": [-35.5, -3.0, -8.0], "RightForeArm": [-0.7, 0, 0], "LeftArm": [-35.6, 4.9, 6.6], "LeftForeArm": [-0.8, 0, 0]}, "up_legs": {"RightLeg": [-34.3, 0, 0], "RightLowerLeg": [40.5, 0, 0], "LeftLeg": [-17.1, 0, 0], "LeftLowerLeg": [43.5, 0, 0]}}
 # v2 (기준 통계로 고침): 1초에 큰 동작 30번 → 다리는 가볍게 앉았다 한 번만 크게 런지(발 미끄럼 없이 오른발만 내딛음),
 #  내리찍은 뒤 눌림 0.50 → 튀어오름 0.58 → 자리잡기 0.70 (오버슛), 일어나기를 1.10초까지 늘려 덜 급하게
-PG2 = {"hug_arms": {"RightArm": [-8.1, -3.9, -8.0], "RightForeArm": [-36.0, 0, 0], "LeftArm": [-8.1, 4.0, 8.0], "LeftForeArm": [-36.0, 0, 0]}, "hug_legs": {"RightLeg": [-14.1, 0, 0], "RightLowerLeg": [24.9, 0, 0], "LeftLeg": [-14.1, 0, 0], "LeftLowerLeg": [24.9, 0, 0]}, "hit_arms": {"RightArm": [-50.6, -3.4, -4.3], "RightForeArm": [-12.4, 0, 0], "LeftArm": [-50.5, 3.3, 4.4], "LeftForeArm": [-12.4, 0, 0]}, "hit_legs": {"RightLeg": [-56.1, 0, 0], "RightLowerLeg": [68.1, 0, 0], "LeftLeg": [-27.7, 0, 0], "LeftLowerLeg": [71.0, 0, 0]}, "squash_arms": {"RightArm": [-55.5, -3.3, -3.4], "RightForeArm": [-1.5, 0, 0], "LeftArm": [-55.4, 3.0, 3.7], "LeftForeArm": [-1.7, 0, 0]}, "squash_legs": {"RightLeg": [-59.3, 0, 0], "RightLowerLeg": [73.4, 0, 0], "LeftLeg": [-29.5, 0, 0], "LeftLowerLeg": [75.5, 0, 0]}, "rebound_arms": {"RightArm": [-44.0, -2.7, -3.1], "RightForeArm": [-20.0, 0, 0], "LeftArm": [-44.0, 2.6, 3.2], "LeftForeArm": [-20.0, 0, 0]}, "rebound_legs": {"RightLeg": [-49.8, 0, 0], "RightLowerLeg": [58.3, 0, 0], "LeftLeg": [-23.5, 0, 0], "LeftLowerLeg": [62.1, 0, 0]}, "settle_arms": {"RightArm": [-43.1, -2.5, -4.4], "RightForeArm": [-20.0, 0, 0], "LeftArm": [-43.1, 3.5, 3.0], "LeftForeArm": [-20.0, 0, 0]}, "settle_legs": {"RightLeg": [-53.6, 0, 0], "RightLowerLeg": [63.9, 0, 0], "LeftLeg": [-26.3, 0, 0], "LeftLowerLeg": [67.5, 0, 0]}, "recover_arms": {"RightArm": [-13.0, -3.8, -7.9], "RightForeArm": [-30.9, 0, 0], "LeftArm": [-13.0, 3.6, 8.0], "LeftForeArm": [-30.9, 0, 0]}, "recover_legs": {"RightLeg": [-41.4, 0, 0], "RightLowerLeg": [61.2, 0, 0], "LeftLeg": [-18.7, 0, 0], "LeftLowerLeg": [41.0, 0, 0]}, "mid_legs": {"RightLeg": [-48.8, 0, 0], "RightLowerLeg": [63.7, 0, 0], "LeftLeg": [-22.1, 0, 0], "LeftLowerLeg": [48.5, 0, 0]}}
+PG2 = {"hug_arms": {"RightArm": [-8.1, -3.9, -8.0], "RightForeArm": [-36.0, 0, 0], "LeftArm": [-8.1, 4.0, 8.0], "LeftForeArm": [-36.0, 0, 0]}, "hug_legs": {"RightLeg": [-14.1, 0, 0], "RightLowerLeg": [24.9, 0, 0], "LeftLeg": [-14.1, 0, 0], "LeftLowerLeg": [24.9, 0, 0]}, "hit_arms": {"RightArm": [-50.6, -3.4, -4.3], "RightForeArm": [-12.4, 0, 0], "LeftArm": [-50.5, 3.3, 4.4], "LeftForeArm": [-12.4, 0, 0]}, "hit_legs": {"RightLeg": [-56.1, 0, 0], "RightLowerLeg": [68.1, 0, 0], "LeftLeg": [-32.3, 0, 0], "LeftLowerLeg": [73.0, 0, 0]}, "squash_arms": {"RightArm": [-55.5, -3.3, -3.4], "RightForeArm": [-1.5, 0, 0], "LeftArm": [-55.4, 3.0, 3.7], "LeftForeArm": [-1.7, 0, 0]}, "squash_legs": {"RightLeg": [-59.3, 0, 0], "RightLowerLeg": [73.4, 0, 0], "LeftLeg": [-34.2, 0, 0], "LeftLowerLeg": [77.6, 0, 0]}, "rebound_arms": {"RightArm": [-44.0, -2.7, -3.1], "RightForeArm": [-20.0, 0, 0], "LeftArm": [-44.0, 2.6, 3.2], "LeftForeArm": [-20.0, 0, 0]}, "rebound_legs": {"RightLeg": [-49.9, 0, 0], "RightLowerLeg": [58.3, 0, 0], "LeftLeg": [-28.0, 0, 0], "LeftLowerLeg": [64.2, 0, 0]}, "settle_arms": {"RightArm": [-43.1, -2.5, -4.4], "RightForeArm": [-20.0, 0, 0], "LeftArm": [-43.1, 3.5, 3.0], "LeftForeArm": [-20.0, 0, 0]}, "settle_legs": {"RightLeg": [-53.6, 0, 0], "RightLowerLeg": [63.9, 0, 0], "LeftLeg": [-30.8, 0, 0], "LeftLowerLeg": [69.5, 0, 0]}, "recover_arms": {"RightArm": [-13.0, -3.8, -7.9], "RightForeArm": [-30.9, 0, 0], "LeftArm": [-13.0, 3.6, 8.0], "LeftForeArm": [-30.9, 0, 0]}, "recover_legs": {"RightLeg": [-41.4, 0, 0], "RightLowerLeg": [61.2, 0, 0], "LeftLeg": [-17.7, 0, 0], "LeftLowerLeg": [40.6, 0, 0]}, "mid_legs": {"RightLeg": [-48.8, 0, 0], "RightLowerLeg": [63.7, 0, 0], "LeftLeg": [-22.1, 0, 0], "LeftLowerLeg": [48.5, 0, 0]}}
 ARMS_IDLE = {'RightArm': [-7.5, 0, 0], 'RightForeArm': [-15, 0, 0], 'LeftArm': [-7.5, 0, 0], 'LeftForeArm': [-15, 0, 0]}
 motion('kt_piggy', 1.10, [
     (0.00, P(arms(ARMS_IDLE, 0), {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 0, 0]}, 'Root': {'pos': [0, 0, 0]}}, LEGS_STAND, EYES_OPEN, MOUTH_BASE)),
@@ -139,4 +154,6 @@ motion('kt_piggy', 1.10, [
     (1.10, P(arms(ARMS_IDLE, 0), LEGS_STAND, {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, -6, 3]}, 'Root': {'pos': [0, 0, 0]}}, MOUTH_BASE)),
 ], lag={'Head': 0.04, 'RightForeArm': 0.03, 'LeftForeArm': 0.03, 'RightHand': 0.04, 'LeftHand': 0.04},   # 다리는 시차 없음 (발 붙임)
    blend_in=0.06, blend_out=0.25, prop={'item': 'bbc:prop_piggy_bank', 'from': 0.0, 'to': 1.03},
-   outfit={'spec': 'kotone:hat=1', 'from': 0.04, 'to': 1.05})   # 알바 모자가 뿅 (돈 = 알바)
+   outfit={'spec': 'kotone:hat=1', 'from': 0.04, 'to': 1.05}, kind='combat',   # 알바 모자가 뿅 (돈 = 알바)
+   allow=('바쁨',                    # 온몸 내리찍기 — 피격 수준(초당 24)까지는 둠
+          '소품이 머리를 뚫음 0.2'))    # 머리 큰 체형이라 번쩍 든 저금통이 정수리에 얹힘 (게임에서 보고 둠)
