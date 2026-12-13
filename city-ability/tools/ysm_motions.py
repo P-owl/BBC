@@ -161,9 +161,10 @@ motion('kt_piggy', 1.10, [
 
 # ═════════ 코토네 카드 모션 (직업 본체) ═════════
 # 손 목표(얼굴 옆 브이 · 앞 손가락 총 · 얼굴 앞 박수 · 머리 위 V …)에서 팔 각도를 거꾸로 푼 값 (로컬 kt_ik — 뼈대 측정값은 저장소 밖).
-# 머리가 큰 체형이라 팔을 앞으로 높이 들면 위팔이 턱을 뚫음 → 박수는 턱 앞, 두 손 위로는 V 자로 바깥, 하늘 찌르기는 대각선.
+# 머리가 큰 체형이라 팔을 앞으로 높이 들면 위팔이 턱을 뚫음 → 두 손 위로는 V 자로 바깥, 하늘 찌르기는 대각선.
+# 정면에서 팔이 얼굴을 가리지 않게 (게임 확인): 가리키기는 앞이 아니라 옆-앞 (손 x 7.4), 박수는 가슴 앞, 까딱은 볼 옆.
 # 다리는 Root 를 내릴 때 발이 그 자리에 붙도록 푼 값 (LG['내림_앞뒤']).
-KC = {"wink_antic_R": {"RightArm": [-0.1, -22.1, 26.2], "RightForeArm": [-126.1, 0, 0]}, "wink_point_R": {"RightArm": [-80.0, 13.8, 39.6], "RightForeArm": [-10.7, 0, 0]}, "wink_hip_L": {"LeftArm": [-0.5, 76.7, -30.9], "LeftForeArm": [-67.1, 0, 0]}, "pose_peace_R": {"RightArm": [-58.8, 39.6, 21.3], "RightForeArm": [-75.9, 0, 0]}, "pose_hip_L": {"LeftArm": [48.5, 57.5, 10.0], "LeftForeArm": [-79.2, 0, 0]}, "pose_open_R": {"RightArm": [21.1, 23.5, 47.1], "RightForeArm": [-68.3, 0, 0]}, "pose_open_L": {"LeftArm": [21.1, -23.5, -47.0], "LeftForeArm": [-68.3, 0, 0]}, "touch_push_R": {"RightArm": [-37.7, 11.7, 29.5], "RightForeArm": [-69.3, 0, 0]}, "touch_push_L": {"LeftArm": [70.0, 64.8, 10.2], "LeftForeArm": [-91.5, 0, 0]}, "touch_low_R": {"RightArm": [-28.9, -36.5, 29.7], "RightForeArm": [-57.9, 0, 0]}, "touch_low_L": {"LeftArm": [-28.9, 36.5, -29.7], "LeftForeArm": [-57.9, 0, 0]}, "touch_up_R": {"RightArm": [-84.6, 46.7, 25.9], "RightForeArm": [-9.4, 0, 0]}, "touch_up_L": {"LeftArm": [-84.6, -46.7, -26.0], "LeftForeArm": [-9.4, 0, 0]}, "clap_meet_R": {"RightArm": [-72.3, -6.7, 32.9], "RightForeArm": [-44.7, 0, 0]}, "clap_meet_L": {"LeftArm": [-72.3, 6.7, -32.9], "LeftForeArm": [-44.7, 0, 0]}, "clap_apart_R": {"RightArm": [-49.8, 8.9, 22.8], "RightForeArm": [-53.7, 0, 0]}, "clap_apart_L": {"LeftArm": [-49.8, -8.9, -22.8], "LeftForeArm": [-53.7, 0, 0]}, "clap_point_R": {"RightArm": [-89.8, 23.9, 29.2], "RightForeArm": [-5.7, 0, 0]}, "clap_fist_L": {"LeftArm": [-16.7, 27.7, -26.0], "LeftForeArm": [-103.9, 0, 0]}, "m_up_R": {"RightArm": [-10.3, -7.4, 26.4], "RightForeArm": [-131.5, 0, 0]}, "m_up_L": {"LeftArm": [-10.3, 7.4, -26.4], "LeftForeArm": [-131.5, 0, 0]}, "m_down_R": {"RightArm": [2.2, -21.5, 11.4], "RightForeArm": [-100.5, 0, 0]}, "m_down_L": {"LeftArm": [2.2, 21.5, -11.4], "LeftForeArm": [-100.5, 0, 0]}, "nono_wag_R": {"RightArm": [-75.0, 23.5, 19.3], "RightForeArm": [-53.7, 0, 0]}, "nono_hip_L": {"LeftArm": [26.6, 73.1, -9.6], "LeftForeArm": [-76.3, 0, 0]}, "nono_point_R": {"RightArm": [-86.2, 17.0, 27.8], "RightForeArm": [-7.2, 0, 0]}, "stage_cross_R": {"RightArm": [-59.3, -39.6, 40.9], "RightForeArm": [-99.1, 0, 0]}, "stage_cross_L": {"LeftArm": [-48.3, 47.9, -33.2], "LeftForeArm": [-97.8, 0, 0]}, "stage_sky_R": {"RightArm": [-64.3, 56.4, 42.5], "RightForeArm": [-8.1, 0, 0]}, "stage_hip_L": {"LeftArm": [47.8, 62.7, 7.9], "LeftForeArm": [-82.2, 0, 0]}, "enc_bow_R": {"RightArm": [-32.8, -33.8, 5.9], "RightForeArm": [-33.2, 0, 0]}, "enc_bow_L": {"LeftArm": [-32.8, 33.8, -5.9], "LeftForeArm": [-33.2, 0, 0]}, "enc_coin_R": {"RightArm": [-30.2, -2.8, 16.0], "RightForeArm": [-93.7, 0, 0]}, "enc_hip_L": {"LeftArm": [22.0, 71.9, -10.1], "LeftForeArm": [-69.8, 0, 0]}, "enc_kiss_R": {"RightArm": [-54.8, 16.3, 30.0], "RightForeArm": [-109.0, 0, 0]}, "enc_open_R": {"RightArm": [-77.2, 38.1, 23.0], "RightForeArm": [-6.9, 0, 0]}, "enc_open_L": {"LeftArm": [-77.2, -38.1, -22.9], "LeftForeArm": [-6.9, 0, 0]}}
+KC = {"wink_antic_R": {"RightArm": [-0.1, -22.1, 26.2], "RightForeArm": [-126.1, 0, 0]}, "wink_point_R": {"RightArm": [-60.5, 32.5, 17.9], "RightForeArm": [-19.5, 0, 0]}, "wink_hip_L": {"LeftArm": [-0.5, 76.7, -30.9], "LeftForeArm": [-67.1, 0, 0]}, "pose_peace_R": {"RightArm": [-58.8, 39.6, 21.3], "RightForeArm": [-75.9, 0, 0]}, "pose_hip_L": {"LeftArm": [48.5, 57.5, 10.0], "LeftForeArm": [-79.2, 0, 0]}, "pose_open_R": {"RightArm": [21.1, 23.5, 47.1], "RightForeArm": [-68.3, 0, 0]}, "pose_open_L": {"LeftArm": [21.1, -23.5, -47.0], "LeftForeArm": [-68.3, 0, 0]}, "touch_push_R": {"RightArm": [-37.7, 11.7, 29.5], "RightForeArm": [-69.3, 0, 0]}, "touch_push_L": {"LeftArm": [70.0, 64.8, 10.2], "LeftForeArm": [-91.5, 0, 0]}, "touch_low_R": {"RightArm": [-28.9, -36.5, 29.7], "RightForeArm": [-57.9, 0, 0]}, "touch_low_L": {"LeftArm": [-28.9, 36.5, -29.7], "LeftForeArm": [-57.9, 0, 0]}, "touch_up_R": {"RightArm": [-84.6, 46.7, 25.9], "RightForeArm": [-9.4, 0, 0]}, "touch_up_L": {"LeftArm": [-84.6, -46.7, -26.0], "LeftForeArm": [-9.4, 0, 0]}, "clap_meet_R": {"RightArm": [-57.1, -19.6, 26.7], "RightForeArm": [-50.1, 0, 0]}, "clap_meet_L": {"LeftArm": [-57.1, 19.6, -26.7], "LeftForeArm": [-50.1, 0, 0]}, "clap_apart_R": {"RightArm": [-36.7, -0.2, 17.0], "RightForeArm": [-52.5, 0, 0]}, "clap_apart_L": {"LeftArm": [-36.7, 0.2, -17.0], "LeftForeArm": [-52.5, 0, 0]}, "clap_point_R": {"RightArm": [-61.9, 32.8, 25.7], "RightForeArm": [-16.4, 0, 0]}, "clap_fist_L": {"LeftArm": [-16.7, 27.7, -26.0], "LeftForeArm": [-103.9, 0, 0]}, "m_up_R": {"RightArm": [-10.3, -7.4, 26.4], "RightForeArm": [-131.5, 0, 0]}, "m_up_L": {"LeftArm": [-10.3, 7.4, -26.4], "LeftForeArm": [-131.5, 0, 0]}, "m_down_R": {"RightArm": [2.2, -21.5, 11.4], "RightForeArm": [-100.5, 0, 0]}, "m_down_L": {"LeftArm": [2.2, 21.5, -11.4], "LeftForeArm": [-100.5, 0, 0]}, "nono_wag_R": {"RightArm": [-51.0, 48.3, 16.3], "RightForeArm": [-79.8, 0, 0]}, "nono_hip_L": {"LeftArm": [26.6, 73.1, -9.6], "LeftForeArm": [-76.3, 0, 0]}, "nono_point_R": {"RightArm": [-68.8, 33.9, 21.8], "RightForeArm": [-12.8, 0, 0]}, "stage_cross_R": {"RightArm": [-59.3, -39.6, 40.9], "RightForeArm": [-99.1, 0, 0]}, "stage_cross_L": {"LeftArm": [-48.3, 47.9, -33.2], "LeftForeArm": [-97.8, 0, 0]}, "stage_sky_R": {"RightArm": [-64.3, 56.4, 42.5], "RightForeArm": [-8.1, 0, 0]}, "stage_hip_L": {"LeftArm": [47.8, 62.7, 7.9], "LeftForeArm": [-82.2, 0, 0]}, "enc_bow_R": {"RightArm": [-32.8, -33.8, 5.9], "RightForeArm": [-33.2, 0, 0]}, "enc_bow_L": {"LeftArm": [-32.8, 33.8, -5.9], "LeftForeArm": [-33.2, 0, 0]}, "enc_coin_R": {"RightArm": [-30.2, -2.8, 16.0], "RightForeArm": [-93.7, 0, 0]}, "enc_hip_L": {"LeftArm": [22.0, 71.9, -10.1], "LeftForeArm": [-69.8, 0, 0]}, "enc_kiss_R": {"RightArm": [-42.5, 25.2, 28.8], "RightForeArm": [-111.3, 0, 0]}, "enc_open_R": {"RightArm": [-77.2, 38.1, 23.0], "RightForeArm": [-6.9, 0, 0]}, "enc_open_L": {"LeftArm": [-77.2, -38.1, -22.9], "LeftForeArm": [-6.9, 0, 0]}}
 LG = {"-0.4_0": {"RightLeg": [-15.2, 0, 0], "RightLowerLeg": [26.8, 0, 0], "LeftLeg": [-15.2, 0, 0], "LeftLowerLeg": [26.8, 0, 0]}, "-0.6_0": {"RightLeg": [-18.5, 0, 0], "RightLowerLeg": [32.8, 0, 0], "LeftLeg": [-18.5, 0, 0], "LeftLowerLeg": [32.8, 0, 0]}, "-1.0_0": {"RightLeg": [-23.9, 0, 0], "RightLowerLeg": [42.2, 0, 0], "LeftLeg": [-23.9, 0, 0], "LeftLowerLeg": [42.2, 0, 0]}, "-1.6_0": {"RightLeg": [-30.3, 0, 0], "RightLowerLeg": [53.3, 0, 0], "LeftLeg": [-30.3, 0, 0], "LeftLowerLeg": [53.3, 0, 0]}, "-2.0_0": {"RightLeg": [-33.9, 0, 0], "RightLowerLeg": [59.5, 0, 0], "LeftLeg": [-33.9, 0, 0], "LeftLowerLeg": [59.5, 0, 0]}, "-1.0_-0.6": {"RightLeg": [-21.5, 0, 0], "RightLowerLeg": [41.9, 0, 0], "LeftLeg": [-21.5, 0, 0], "LeftLowerLeg": [41.9, 0, 0]}}
 def ik(*names):
     d = {}
@@ -171,6 +172,10 @@ def ik(*names):
         for b, v in KC[n].items(): d[b] = {'rot': v}
     return d
 def lg(k): return {b: {'rot': v} for b, v in LG[k].items()}
+def ikd(name, bone, d):
+    """푼 자세에서 조금 더 (오버슈트) — 팔을 다시 풀어도 같이 따라감"""
+    v = KC[name][bone]
+    return {bone: {'rot': [round(v[i] + d[i], 1) for i in range(3)]}}
 WRISTS0 = {'RightHand': {'rot': [0, 0, 0]}, 'LeftHand': {'rot': [0, 0, 0]}}
 IDLE_UP = P(arms(ARMS_IDLE, 0), {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 0, 0]}}, EYES_OPEN, MOUTH_BASE)   # 다리는 모델 대기 그대로
 IDLE_ALL = P(IDLE_UP, LEGS_STAND, {'Root': {'pos': [0, 0, 0]}})
@@ -184,7 +189,7 @@ motion('kt_wink', 0.62, [
     (0.09, P(ik('wink_antic_R'), {'LeftArm': {'rot': [10, 30, -14]}, 'LeftForeArm': {'rot': [-40, 0, 0]}},
              {'UpBody': {'rot': [3, 10, 2]}, 'Head': {'rot': [4, -6, 4]}})),
     (0.19, P(ik('wink_point_R', 'wink_hip_L'), {'UpBody': {'rot': [-2, -14, -3]}, 'Head': {'rot': [-4, 10, -8]}}, WINK_L, MOUTH_OPEN)),
-    (0.27, P({'RightArm': {'rot': [-85, 14, 40]}, 'RightForeArm': {'rot': [-6, 0, 0]}}, {'UpBody': {'rot': [-3, -17, -3]}, 'Head': {'rot': [-5, 11, -10]}})),
+    (0.27, P(ikd('wink_point_R', 'RightArm', [-5, 0, 2]), {'RightForeArm': {'rot': [-12, 0, 0]}}, {'UpBody': {'rot': [-3, -17, -3]}, 'Head': {'rot': [-5, 11, -10]}})),
     (0.36, P(ik('wink_point_R'), {'UpBody': {'rot': [-2, -14, -3]}, 'Head': {'rot': [-4, 10, -8]}})),
     (0.48, P({'Head': {'rot': [-3, 8, -6]}}, EYES_OPEN)),
     (0.62, P({'RightArm': {'rot': [-30, 4, 12]}, 'RightForeArm': {'rot': [-40, 0, 0]}}, {'UpBody': {'rot': [0, -4, 0]}, 'Head': {'rot': [0, 4, -2]}}, MOUTH_BASE)),
@@ -226,8 +231,8 @@ motion('kt_clap', 0.72, [
     (0.21, P(ik('clap_apart_R', 'clap_apart_L'), {'Head': {'rot': [-8, 0, -3]}})),
     (0.28, P(ik('clap_meet_R', 'clap_meet_L'), {'Head': {'rot': [-10, 0, 3]}}, EYES_OPEN)),
     (0.40, P(ik('clap_point_R', 'clap_fist_L'), {'UpBody': {'rot': [-2, -12, -2]}, 'Head': {'rot': [-3, 6, -5]}}, WINK_L)),
-    (0.47, P({'RightArm': {'rot': [-99, 24, 30]}, 'UpBody': {'rot': [-3, -15, -2]}})),
-    (0.56, P({'RightArm': {'rot': [-86, 24, 29]}, 'UpBody': {'rot': [-2, -12, -2]}})),
+    (0.47, P(ikd('clap_point_R', 'RightArm', [-9, 0, 1]), {'UpBody': {'rot': [-3, -15, -2]}})),
+    (0.56, P(ikd('clap_point_R', 'RightArm', [3, 0, 0]), {'UpBody': {'rot': [-2, -12, -2]}})),
     (0.72, P(arms(ARMS_IDLE, 0), {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 0, 0]}}, EYES_OPEN, MOUTH_BASE)),
 ], lag={'Head': 0.04, 'RightForeArm': 0.03, 'LeftForeArm': 0.03}, blend_in=0.04, blend_out=0.18, kind='combat')
 
@@ -251,7 +256,7 @@ motion('kt_nono', 0.95, [
     (0.40, P({'RightHand': {'rot': [0, 0, -18]}, 'Head': {'rot': [0, 6, 8]}})),
     (0.50, P({'RightHand': {'rot': [0, 0, 6]}, 'Head': {'rot': [0, 4, 6]}}, MOUTH_BASE)),
     (0.62, P(ik('nono_point_R'), {'RightHand': {'rot': [0, 0, 0]}, 'UpBody': {'rot': [-2, -12, -2]}, 'Head': {'rot': [-3, 6, -6]}}, WINK_L, MOUTH_OPEN)),
-    (0.70, P({'RightArm': {'rot': [-90, 17, 28]}, 'UpBody': {'rot': [-3, -14, -2]}})),
+    (0.70, P(ikd('nono_point_R', 'RightArm', [-5, 0, 1]), {'UpBody': {'rot': [-3, -14, -2]}})),
     (0.80, P(ik('nono_point_R'), {'UpBody': {'rot': [-2, -12, -2]}}, EYES_OPEN)),
     (0.95, P(arms(ARMS_IDLE, 0), {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 2, 2]}}, MOUTH_BASE)),
 ], lag={'Head': 0.04, 'RightForeArm': 0.03, 'LeftForeArm': 0.04}, blend_in=0.05, blend_out=0.2, kind='emote')
@@ -292,4 +297,5 @@ motion('kt_encore', 2.0, [
     (2.00, P(arms(ARMS_IDLE, 0), {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 0, 4]}}, MOUTH_BASE)),
 ], lag={'Head': 0.05, 'RightForeArm': 0.03, 'LeftForeArm': 0.04}, blend_in=0.06, blend_out=0.3, kind='emote',
    outfit={'spec': 'kotone:clothes=stage,crown=1,hat=0,cat=0', 'from': 0.0, 'to': 2.0},
-   allow=('큰 동작 5번', '큰 동작 4번'))   # 2초 궁극기 연출 — 인사 · 동전 · 키스 · 활짝, 네 자세라 팔이 바쁨
+   allow=('큰 동작 5번', '큰 동작 4번',   # 2초 궁극기 연출 — 인사 · 동전 · 키스 · 활짝, 네 자세라 팔이 바쁨
+          '얼굴을 가림'))                 # 손키스: 입술에 손을 대는 0.2초

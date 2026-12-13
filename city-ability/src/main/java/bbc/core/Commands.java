@@ -95,6 +95,8 @@ public final class Commands {
                         .then(CommandManager.literal("kotone")
                                 .then(CommandManager.literal("piggy").executes(c -> { bbc.job.kotone.KotoneProps.piggySlam(c.getSource().getPlayerOrThrow()); return 1; }))
                                 .then(CommandManager.literal("drink").executes(c -> { bbc.job.kotone.KotoneProps.drink(c.getSource().getPlayerOrThrow()); return 1; }))
+                                .then(CommandManager.literal("hold").executes(c -> { ok(c, bbc.job.kotone.KotoneJob.adminHold(c.getSource().getPlayerOrThrow())); return 1; }))
+                                .then(CommandManager.literal("awaken").executes(c -> { bbc.combat.Awaken.add(c.getSource().getPlayerOrThrow(), 1000); ok(c, "각성 게이지 가득"); return 1; }))
                                 .then(CommandManager.literal("relic").then(CommandManager.argument("route", StringArgumentType.word())
                                         .suggests((c, b) -> { for (String r : new String[]{"sense", "logic", "anomaly", "none"}) b.suggest(r); return b.buildFuture(); })
                                         .executes(c -> { ok(c, bbc.job.kotone.KotoneJob.adminRoute(c.getSource().getPlayerOrThrow(), StringArgumentType.getString(c, "route"))); return 1; })))

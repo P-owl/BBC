@@ -244,8 +244,8 @@ public final class YsmProbe {
                     try { rs = walk(player, renderer, false); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
                     if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
                 }
-                YsmMotionPlayer.apply(player, rs);
-                YsmOutfit.apply(player, rs);
+                YsmOutfit.apply(player, rs);          // 긴 옷(루트 · 각성) 먼저,
+                YsmMotionPlayer.apply(player, rs);    // 모션에 붙은 짧은 옷이 그 위를 덮음
             }
             return;
         }
@@ -301,8 +301,8 @@ public final class YsmProbe {
         if (bridge && bbc.client.BbcClient.anim()) YsmBridge.apply(player, s);
         for (var en : SET.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] = en.getValue()[i]; }
         for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
-        YsmMotionPlayer.apply(player, s);
-        YsmOutfit.apply(player, s);
+        YsmOutfit.apply(player, s);          // 긴 옷(루트 · 각성) 먼저,
+        YsmMotionPlayer.apply(player, s);    // 모션에 붙은 짧은 옷이 그 위를 덮음
     }
 
     // ───────────────────────── 찾기 ─────────────────────────

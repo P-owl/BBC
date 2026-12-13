@@ -201,6 +201,7 @@ public final class KotoneJob implements JobType {
                 if (s != null) {
                     long now = Combat.now();
                     if (s.nextTurnAt > 0 && now >= s.nextTurnAt) { s.nextTurnAt = -1; s.nextTurn(); }
+                    else if (HOLD.contains(p.getUuid())) s.turnAt = now;   // 시험용 멈춤
                     else if (s.nextTurnAt < 0 && !s.busy() && now - s.turnAt >= Stage.TURN_TICKS) rest(p, s, true);
                     if (s.exam && !bbc.combat.Awaken.active(p)) s.exam = false;
                 }
@@ -382,6 +383,15 @@ public final class KotoneJob implements JobType {
         if (s.costDown > 0) l.add("체력 절반 " + s.costDown);
         if (s.genkiBlock > 0) l.add("원기 무효 " + s.genkiBlock);
         return String.join(" · ", l);
+    }
+
+    private static final java.util.Set<UUID> HOLD = new java.util.HashSet<>();
+
+    /** 관리자 · 시험용: 턴 시간(5초 휴식) 멈춤 켜고 끄기 */
+    public static String adminHold(ServerPlayerEntity p) {
+        boolean on = HOLD.add(p.getUuid());
+        if (!on) HOLD.remove(p.getUuid());
+        return on ? "코토네 턴 시간 멈춤 (휴식은 4키로만)" : "코토네 턴 시간 다시 흐름";
     }
 
     /** 관리자: 루트 유물을 바로 장착 (sense · logic · anomaly · none). 무대 중이면 새 덱으로 다시 시작 */
