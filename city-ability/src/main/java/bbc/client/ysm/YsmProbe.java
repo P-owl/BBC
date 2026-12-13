@@ -242,6 +242,7 @@ public final class YsmProbe {
                 if (rs == null && (last == null || now - last > 5000)) {
                     REMOTE_SCAN.put(player.getUuid(), now);
                     try { rs = walk(player, renderer, false); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
+                    if (rs != null && !whole(rs)) { rs = null; REMOTE_SCAN.put(player.getUuid(), now - 4000); }
                     if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
                 }
                 YsmOutfit.apply(player, rs);          // 긴 옷(루트 · 각성) 먼저,
@@ -258,6 +259,11 @@ public final class YsmProbe {
             lastScan = now;
             try { skel = walk(player, renderer, false); } catch (Throwable t) { LOG.warn("[bbc.ysm] 걷기 실패", t); }
             if (skel == null) return;
+            if (!whole(skel)) {   // 1인칭 팔 모델 같은 일부 뼈대를 잡으면 옷 · 모션이 안 먹음 → 1초 뒤 다시
+                LOG.info("[bbc.ysm] 일부 뼈대만 잡힘 ({}개) — 다시 찾음", skel.bones.size());
+                skel = null; lastScan = now - 4000;
+                return;
+            }
             LOG.info("[bbc.ysm] 뼈대 잡음: {}개 · 경로 {}", skel.bones.size(), skel.path);
         }
         Skel s = skel;
@@ -383,6 +389,9 @@ public final class YsmProbe {
      * 렌더러 · 플레이어 · YSM 정적 필드에서 시작해 너비 우선으로 내려가며 뼈 모양 객체를 모은 묶음을 찾음.
      * 뼈 20개 이상을 담은 Map 을 '뼈대' 로 보고, 가장 큰 것을 고름 (1인칭 팔 모델 같은 작은 뼈대 말고 몸 전체).
      */
+    /** 몸 전체 뼈대인지 (머리 · 팔 · 다리가 다 있어야) — 1인칭 팔 모델만 잡히는 경우 거름 */
+    static boolean whole(Skel s) { return s.get("Head") != null && s.get("RightArm") != null && s.get("RightLeg") != null; }
+
     private static Skel walk(AbstractClientPlayerEntity player, Object renderer, boolean verbose) {
         long t0 = System.nanoTime();
         Deque<Object> q = new ArrayDeque<>();

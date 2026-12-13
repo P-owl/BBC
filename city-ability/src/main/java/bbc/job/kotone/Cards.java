@@ -116,8 +116,9 @@ public final class Cards {
             "앞으로 한 걸음 어필 15 (강화 20)", c -> step(c, c.v(15, 20)), "한 걸음");
     static final Card A_JUST = new Card("a_just", "저스트 어필", true, 5, false, false, "ysm:kt_wink",
             "어필 12 · 전력값 +2 (강화 16 · 3)", c -> { c.s().fullVal += c.v(2, 3); shot(c, c.v(12, 16), 4); }, "저스트 어필");
+    // 열의는 그 턴에만 (원작 '1턴 한정') — 카드 1장 = 1턴이라 이 카드 뒤에 바로 쓸 수 있게 한 장 더 (원작에 없는 조정)
     static final Card A_UNIQUE = new Card("a_unique", "새로운 빛", false, 4, true, true, "ysm:kt_mental",
-            "★◆ 온존 2단계 · 열의 +5 (강화 8)", c -> { c.s().toPreserve(2); c.s().enth += c.v(5, 8); }, "새로운 빛");
+            "★◆ 온존 2단계 · 열의 +5 · 이번 턴 한 장 더 (강화 열의 8)", c -> { c.s().toPreserve(2); c.s().enth += c.v(5, 8); c.s().uses++; }, "새로운 빛");
 
     public static List<Card> deck(Route r) {
         List<Card> d = new ArrayList<>(List.of(WINK, WINK, POSE, BREATH, TOUCH, DECLARE));

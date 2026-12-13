@@ -152,7 +152,7 @@ public final class KotoneJob implements JobType {
             s.impression += 3;
             s.uses++;
             KtFx.relic(p, KtFx.PINK);
-            JobSkills.bar(p, "🐷 돼지꿈 저금통 — 호인상 +3 · 한 장 더!", Formatting.LIGHT_PURPLE);
+            JobSkills.bar(p, "♪ 돼지꿈 저금통 — 호인상 +3 · 한 장 더!", Formatting.LIGHT_PURPLE);
         } else if (s.route == Cards.Route.ANOMALY && s.relicUses < 4 && !c.active() && s.stance == Stage.Stance.PRESERVE && s.stanceLv >= 2
                 && Stamina.spend(p, Stage.STAMINA_PER_COST)) {
             s.relicUses++;

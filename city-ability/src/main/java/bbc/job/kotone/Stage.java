@@ -135,7 +135,7 @@ public final class Stage {
         double k = c.cost();
         switch (stance) {
             case PRESERVE -> k *= stanceLv >= 2 ? 0.25 : 0.5;
-            case STRONG -> { k *= 2; if (stanceLv >= 2) k += 1; }
+            case STRONG -> k *= 2;   // 강기 1 · 2단계 모두 소비 체력 +100%
             default -> { }
         }
         if (costDown > 0) k *= 0.5;
