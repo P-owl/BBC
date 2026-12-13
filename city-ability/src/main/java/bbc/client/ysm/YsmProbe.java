@@ -61,6 +61,8 @@ public final class YsmProbe {
 
     public static void registerCommand() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(YsmStudy::tick);
+        // 월드 · 서버를 옮기면 모델 인스턴스가 새로 생김 → 잡아 둔 뼈대 버림
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, sender, client) -> { skel = null; lastScan = 0; REMOTE.clear(); REMOTE_SCAN.clear(); });
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) -> {
             var L = (java.util.function.Function<String, com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>>)
                     net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
@@ -192,6 +194,9 @@ public final class YsmProbe {
         final String path;
         /** 뼈 묶음 주인의 위 (엔티티 하나의 YSM 인스턴스로 보임) — 애니메이션 이름 찾기의 시작점 */
         Object entity;
+        /** 지난 프레임 끝에 머리 회전 x 에 써 둔 값 (1ulp 만 다름) · YSM 이 마지막으로 다시 쓴 걸 본 시각 */
+        float sentinel = Float.NaN;
+        long aliveAt = System.currentTimeMillis();
         Skel(Object owner, Map<String, Bone> bones, String path) { this.owner = owner; this.bones = bones; this.path = path; }
         public Bone get(String n) { return bones.get(n); }
     }
@@ -245,8 +250,10 @@ public final class YsmProbe {
                     if (rs != null && !whole(rs)) { rs = null; REMOTE_SCAN.put(player.getUuid(), now - 4000); }
                     if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
                 }
+                if (rs != null && !fresh(rs, now)) { REMOTE.remove(player.getUuid()); REMOTE_SCAN.put(player.getUuid(), now - 4000); return; }
                 YsmOutfit.apply(player, rs);          // 긴 옷(루트 · 각성) 먼저,
                 YsmMotionPlayer.apply(player, rs);    // 모션에 붙은 짧은 옷이 그 위를 덮음
+                if (rs != null) mark(rs);
             }
             return;
         }
@@ -267,6 +274,11 @@ public final class YsmProbe {
             LOG.info("[bbc.ysm] 뼈대 잡음: {}개 · 경로 {}", skel.bones.size(), skel.path);
         }
         Skel s = skel;
+        if (!fresh(s, now)) {
+            LOG.info("[bbc.ysm] 잡아 둔 뼈대({}개)를 YSM 이 더 안 씀 (모델이 바뀜) — 다시 찾음", s.bones.size());
+            skel = null; lastScan = now - 4000;
+            return;
+        }
         if (watch > 0 && frame++ % 10 == 0) {
             watch--;
             for (String n : new String[]{"MRoot", "Root", "AllBody", "UpBody", "UpperBody", "Head", "RightArm", "RightForeArm", "LeftArm", "RightLeg", "RightLowerLeg"}) {
@@ -309,6 +321,7 @@ public final class YsmProbe {
         for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
         YsmOutfit.apply(player, s);          // 긴 옷(루트 · 각성) 먼저,
         YsmMotionPlayer.apply(player, s);    // 모션에 붙은 짧은 옷이 그 위를 덮음
+        mark(s);
     }
 
     // ───────────────────────── 찾기 ─────────────────────────
@@ -389,6 +402,26 @@ public final class YsmProbe {
      * 렌더러 · 플레이어 · YSM 정적 필드에서 시작해 너비 우선으로 내려가며 뼈 모양 객체를 모은 묶음을 찾음.
      * 뼈 20개 이상을 담은 Map 을 '뼈대' 로 보고, 가장 큰 것을 고름 (1인칭 팔 모델 같은 작은 뼈대 말고 몸 전체).
      */
+    /**
+     * 잡아 둔 뼈대가 아직 그려지는 모델 것인지. YSM 은 살아 있는 뼈대를 매 프레임 새로 계산해 덮어쓰므로,
+     * 지난 프레임 끝에 남긴 표시(머리 회전 x 를 1ulp 올린 값)가 그대로면 아무도 안 쓰는 뼈대 —
+     * YSM 메뉴에서 모델을 바꾸거나(기본 스킨 → 코토네) 월드를 옮기면 이렇게 됨. 2.5초 넘게 그러면 다시 찾음
+     */
+    static boolean fresh(Skel s, long now) {
+        Bone h = s.get("Head");
+        if (h == null) return true;
+        if (Float.isNaN(s.sentinel) || Float.floatToRawIntBits(h.m[h.at]) != Float.floatToRawIntBits(s.sentinel)) s.aliveAt = now;
+        return now - s.aliveAt < 2500;
+    }
+
+    static void mark(Skel s) {
+        Bone h = s.get("Head");
+        if (h == null) return;
+        float v = Math.nextUp(h.m[h.at]);
+        h.m[h.at] = v;
+        s.sentinel = v;
+    }
+
     /** 몸 전체 뼈대인지 (머리 · 팔 · 다리가 다 있어야) — 1인칭 팔 모델만 잡히는 경우 거름 */
     static boolean whole(Skel s) { return s.get("Head") != null && s.get("RightArm") != null && s.get("RightLeg") != null; }
 
