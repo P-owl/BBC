@@ -292,7 +292,7 @@ def _ctrl(p, prev_res=None):
             up, lo = SIDE[sd][3:]
             a = res[up]['rot'] + [res[lo]['rot'][0]]
             s0, e, h, _ = leg_points(W['DownBody'], sd, a)
-        frame = 'world'
+        frame = 'world'; joint = not (isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest'))
         if isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest'):
             tgt = list(spec[1]); pole = list(spec[2]) if len(spec) > 2 and spec[2] is not None else None
             bpref = spec[3] if len(spec) > 3 else None
@@ -307,12 +307,12 @@ def _ctrl(p, prev_res=None):
         if frame == 'chest':   # 이 키의 몸통으로 월드 값도 같이 (다른 키가 월드 기준이면 이걸 씀)
             tw = list(tp(W['UpperBody'], tgt)); pw = list(W['UpperBody'][:3, :3] @ np.asarray(pole))
         else: tw, pw = tgt, pole
-        c[side] = {'t': tgt, 'p': pole, 'tw': tw, 'pw': pw, 'b': bpref, 'a': a, 'f': frame}
+        c[side] = {'t': tgt, 'p': pole, 'tw': tw, 'pw': pw, 'b': bpref, 'a': a, 'f': frame, 'j': joint}
     for b, d in p.extra.items(): c['x:' + b] = d
     return c, res
 
 
-def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blend_out=0.18, kind='combat', allow=(), tol=0.35, write=True, extra=None):
+def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blend_out=0.18, kind='combat', allow=(), tol=0.35, write=True, extra=None, step_lift=1.2, post=None):
     """keys: [(시각, Pose)] → 조종값(몸통 각도 · 손발 목표점)을 Catmull-Rom 으로 이어 60Hz 마다 IK → 키 맞춤 → JSON.
     손발이 공간에서 매끄러운 길로 움직이고 (오일러 각을 이으면 팔이 엉뚱하게 비틀려 돌 수 있음), 디딘 발은 그 자리.
     plant: [(시작, 끝, 'R'|'L')] — 그 시간 동안 그 발바닥을 시작 순간 자리에 붙임.
@@ -347,6 +347,26 @@ def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blen
             sides[sd] = (track(lambda c, sd=sd, kt=kt: c[sd][kt] if sd in c else None), track(lambda c, sd=sd, kp=kp: c[sd][kp] if sd in c else None),
                          track(lambda c, sd=sd: [c[sd]['b'], 0, 0] if sd in c and c[sd]['b'] is not None else None))
     xb = sorted({k for _, c in ctrls for k in c if k.startswith('x:')})
+    # 관절로 적은 팔다리 (모든 키가 각도): 각도를 이음 — 큰 휘두름에서 손 목표점을 직선으로 이으면 몸을 뚫고 IK 풀이가 뒤집힘
+    joint_of = {sd: all(c[sd].get('j') for _, c in ctrls if sd in c) for sd in sides}
+    # 관절로 적은 다리가 땅을 따라 2.5px 넘게 옮겨지면 (내딛기) 그 사이 허벅지를 들고 무릎을 굽혀 발을 띄움
+    jlift = {}
+    for sd in ('RF', 'LF'):
+        if sd not in sides or not joint_of.get(sd): continue
+        kk = sides[sd][0]
+        for (t0, a0), (t1, a1) in zip(kk, kk[1:]):
+            if a0[1] < 1.5 and a1[1] < 1.5 and math.hypot(a1[0] - a0[0], a1[2] - a0[2]) > 2.5 and t1 - t0 > 1.5 / FPS:
+                jlift.setdefault(sd, []).append((t0, t1, min(1.0, 0.25 * math.hypot(a1[0] - a0[0], a1[2] - a0[2]))))
+    jtr = {sd: (track(lambda c, sd=sd: c[sd]['a'][:3] if sd in c else None), track(lambda c, sd=sd: [c[sd]['a'][3], 0, 0] if sd in c else None))
+           for sd in sides if joint_of[sd]}
+    # 내딛기: 땅에 있던 발이 두 키 사이 2.5px 넘게 옮겨지면 그 사이에 발을 살짝 들어 올림 (땅을 끌지 않게)
+    lifts = {}
+    for sd in ('RF', 'LF'):
+        if sd not in sides: continue
+        kk = sides[sd][0]
+        for (t0, a0), (t1, a1) in zip(kk, kk[1:]):
+            if a0[1] < 1.5 and a1[1] < 1.5 and math.hypot(a1[0] - a0[0], a1[2] - a0[2]) > 2.5 and t1 > t0:
+                lifts.setdefault(sd, []).append((t0, t1, min(step_lift, 0.25 * math.hypot(a1[0] - a0[0], a1[2] - a0[2]))))
     use_look = len(fields['look']) == len(ctrls) and len(ctrls) > 0
     # 가슴 기준 목표 (가드 · 턱 옆 주먹 — 몸을 숙이거나 돌려도 얼굴 앞 자리 그대로): 모든 키가 가슴 기준일 때만
     frames = []
@@ -362,11 +382,33 @@ def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blen
         elif fields['head']: P_['Head'] = {'rot': list(at_t(fields['head'], t))}
         for sd, (tt, pp, bb) in sides.items():
             if not tt: continue
+            s1 = sd[0]
+            if joint_of.get(sd):
+                ja = list(at_t(jtr[sd][0], t)) + [at_t(jtr[sd][1], t)[0]]
+                for (t0, t1, k_) in jlift.get(sd, ()):
+                    if t0 < t < t1 and not any(ps == s1 and q0 <= t <= q1 for (q0, q1, ps) in plant):
+                        b_ = math.sin(math.pi * (t - t0) / (t1 - t0)) * k_
+                        ja[0] -= 14 * b_; ja[3] += 26 * b_
+                up, lo = SIDE[s1][3:] if sd in ('RF', 'LF') else SIDE[s1][:2]
+                if sd in ('RF', 'LF'):
+                    for (t0, t1, ps) in plant:
+                        if ps == s1 and t0 - 1e-6 <= t <= t1 + 1e-6:
+                            key = (t0, t1, ps)
+                            if key not in plant_spot:
+                                sp_ = leg_points(W['DownBody'], s1, ja)[2].copy(); sp_[1] = max(0.1, sp_[1]); plant_spot[key] = sp_
+                            ik = solve_leg(W['DownBody'], s1, plant_spot[key], None, prev=last.get(sd) or ja)
+                            sm_ = lambda x: (lambda y: y * y * (3 - 2 * y))(min(1.0, max(0.0, x)))
+                            w = (sm_((t - t0) * FPS / 4) if t0 > 1e-6 else 1.0) * (sm_((t1 - t) * FPS / 4) if t1 < length - 1e-6 else 1.0)   # 창 가장자리 4프레임 섞기
+                            ja = [x + (y - x) * w for x, y in zip(ja, ik)]
+                last[sd] = ja
+                P_[up] = {'rot': ja[:3]}; P_[lo] = {'rot': [ja[3], 0, 0]}
+                continue
             tgt = at_t(tt, t); pole = at_t(pp, t); pole = pole / (np.linalg.norm(pole) + 1e-9)
+            for (t0, t1, hgt) in lifts.get(sd, ()):
+                if t0 < t < t1: tgt = tgt + np.array([0, hgt * math.sin(math.pi * (t - t0) / (t1 - t0)), 0])
             if frame_of.get(sd) == 'chest':
                 tgt = tp(W['UpperBody'], tgt); pole = W['UpperBody'][:3, :3] @ pole
             bp = at_t(bb, t)[0] if bb and len(bb) == len(tt) else None
-            s1 = sd[0]
             if sd in ('RF', 'LF'):
                 for (t0, t1, ps) in plant:
                     if ps == s1 and t0 - 1e-6 <= t <= t1 + 1e-6:
@@ -397,6 +439,7 @@ def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blen
         for c in ('rot', 'pos'):
             if (b, c) in ch:
                 ch[(b, c)] = ysm_improve_delay(ch[(b, c)], int(round(s_ * FPS)), loop)
+    if post: post(ch, n + 1, length)
     import ysm_improve
     ysm_improve.limits(ch)
     must = sorted({t for t, _ in keys} | {min(length, t + s_) for t, _ in keys for s_ in lag.values()})

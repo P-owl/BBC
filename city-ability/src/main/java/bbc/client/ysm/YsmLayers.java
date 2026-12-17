@@ -31,7 +31,7 @@ public final class YsmLayers {
 
     private static final class State {
         final Layer[] l = {new Layer(), new Layer(), new Layer()};
-        long last;
+        double last = -1;
         boolean any() { for (Layer x : l) if (x.cur != null || x.old != null) return true; return false; }
     }
 
@@ -94,8 +94,9 @@ public final class YsmLayers {
     static void apply(AbstractClientPlayerEntity player, YsmProbe.Skel sk) {
         State s = ST.get(player.getId());
         if (s == null || sk == null) return;
-        long now = System.nanoTime();
-        float dt = s.last == 0 ? 0f : Math.min(0.1f, (now - s.last) / 1e9f);
+        // 게임 시간으로 (틱 + 틱 사이 비율) — /tick rate · freeze · step 으로 늦추거나 멈춰 한 장씩 볼 수 있고, 서버 판정 틱과 맞음
+        double now = gameSeconds();
+        float dt = s.last < 0 ? 0f : (float) Math.max(0.0, Math.min(0.1, now - s.last));
         s.last = now;
         for (int i = 0; i < 3; i++) {
             Layer L = s.l[i];
@@ -112,6 +113,12 @@ public final class YsmLayers {
     }
 
     private static void advance(Track tr, float dt) { tr.t += dt * tr.speed; }
+
+    static double gameSeconds() {
+        var c = net.minecraft.client.MinecraftClient.getInstance();
+        if (c.world == null) return System.nanoTime() / 1e9;
+        return (c.world.getTime() + (double) c.getRenderTickCounter().getTickDelta(false)) / 20.0;
+    }
 
     /** 한 번 도는 모션은 끝에서 blend_out 동안 빠짐 */
     private static float envelope(Track tr) {

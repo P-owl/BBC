@@ -447,6 +447,14 @@ Fabric 1.21.1. 코블몬 없이 단독으로 돈다. 기획은 claude.ai의 "도
 - 효과음 `priest_se.*` 6개는 `tools/make_priest_se.py` 로 직접 합성. 목소리 `priest_voice.*` 37개(타락 대사 포함 · 세례영창은 숫자 대신 영창 대사 세 구절, 영창이 10단계 6초로)는 모드에 없고 따로 받는 리소스팩에만 (영창 · 기술 · 각성기 · 처치). 한 사람은 한 번에 한 줄만 — 영창 · 각성 · 각성기 · 변신 대사는 하던 말을 끊고 바로 나오고, 평타 기합은 다른 말 중이면 생략
 - 관리자 `/bbc pick` 의 '타락한 대행자'로 바로 시험 · `/bbc admin kit` 엔 성배가 안 들어감
 
+## YSM 표준 뼈대 모션 (본인 스킨 Alex/Steve, `client/ysm/YsmLayers`)
+- **왜**: 바닐라 모델은 몸통이 한 덩어리라 비틀면 다리째 돌고, 팔꿈치 · 무릎도 덧붙인 굽힘이었음. YSM 내장 Alex/Steve(CC0, 뼈 61개 — 허리 두 마디 · 팔꿈치 · 무릎 · 발 · 눈꺼풀 · 눈썹)에 본인 스킨을 입히면 모습은 같고 뼈대만 좋아짐. 모든 플레이어가 같은 뼈대라 모션을 한 번만 만들면 됨
+- **재생**: playerAnimator 와 같은 결정(`client/Anim`)을 YSM 뼈에도 — 층 3개: 자세(되풀이, 걷기 · 달리기는 재생 속도 = 이동 속도) · 공중 다리 · 동작(평타 · 기술 · 맞기). 키가 없는 뼈는 YSM 모델 자체 애니메이션(걷기 다리 · 머리카락)이 돎. 시간은 게임 틱 기준
+- **모션 파일** `assets/bbc/ysm_motions/<playerAnimator 와 같은 이름>.json` — 만드는 순서: `tools/pa_convert.py`(1판 자동 변환) → `tools/pa_reexec.py`(2판: 옛 키 자세의 손발 자리를 목표로 매 프레임 IK, 몸 회전을 엉덩이 · 허리 · 가슴에 나눔, 디딘 발 고정, 타격 뒤 오버슈트) → `tools/remake_*.py`(손으로 다시 만든 것 — 2판이 덮어쓰지 않음)
+- **도구**: `tools/alex_author.py`(손발 목표점 · 가슴 기준 목표 · 발 고정 · lag · 검사), `tools/ysm_preview.py`(Alex 상자 미리보기), `tools/motion_check.py`(YSM 모델 1,620개 기준값), 뼈대 `tools/rig/`(CC0)
+- **게임 안 확인**: `/bbcysm act <모션>` (내 캐릭터에 틀기), `/tick freeze` · `/tick step` 으로 한 장씩, `/bbcysm layers` (끄고 켜서 비교)
+- **본인 스킨 YSM 으로 시작**: ysm-ownskin 1.2 (`start: skin_model`) — 슬림 스킨 = `misc/1_alex`, 기본 = `misc/2_steve`, 텍스처 `-`(본인 스킨). 직접: `/ysm model set <이름> "misc/1_alex" -`
+
 ## 코토네 — 숨은 직업 · YSM 모델 전용 (`job/kotone`)
 - **얻기**: 지금은 관리자 `/bbc admin job <플레이어> kotone` (스카우트 NPC · 오디션은 나중). 덱 보기 `/bbc kotone`
 - **참고**: 학원 아이돌마스터 프로듀스(레슨 카드 · 체력 · 원기 · 호조/집중/호인상/의욕/온존·강기·전력)의 구조와 수치, ABA 하츠네 미쿠의 '아이돌의 매력'(시선을 빼앗아 기술 봉인). 카드 이름은 새로 지음. 리듬 요소는 기술에 넣지 않음

@@ -18,10 +18,10 @@ TARGET = (0, 25, -40)          # 상대 얼굴 쪽 (머리가 봄)
 
 # ── 싸움 자세 (정통파: 왼발 · 왼어깨가 앞, 오른 주먹은 턱, 왼 주먹은 앞) ──
 LF, RF = (-2.4, 0.1, -3.8), (3.4, 0.1, 2.6)
-R_CHIN, L_LEAD = (3.4, 24.0, -4.8), (-1.6, 23.4, -9.8)      # 얼굴을 가리지 않게: 오른 주먹은 턱 옆, 왼 주먹은 턱 아래 앞
+R_CHIN, L_LEAD = (4.4, 23.4, -4.6), (-2.6, 22.6, -10.0)      # 얼굴을 가리지 않게 (게임 확인): 오른 주먹은 얼굴 폭 바깥 턱 옆, 왼 주먹은 턱보다 아래 앞
 POLE_R, POLE_L = (0.55, -1, 0.35), (-0.55, -1, 0.2)
 STANCE = Pose(hip=hip((0, 12, 0), (0, -1.0, 0.3)), waist=(2, 2, 0), chest=(3, 2, 0), head=('look', TARGET),
-              rh=('at', R_CHIN, POLE_R), lh=('at', L_LEAD, POLE_L), rf=('at', RF), lf=('at', LF))
+              rh=('chest', R_CHIN, POLE_R), lh=('at', L_LEAD, POLE_L), rf=('at', RF), lf=('at', LF))   # 뒷손은 가슴 기준 (몸을 돌려도 턱 옆)
 
 
 def sp(p=STANCE, **kw): return p.copy(**kw)
@@ -37,15 +37,15 @@ def want(n): return not ONLY or n in ONLY
 # ═══════════ 자세 (되풀이 2초: 숨 들이쉼 1초 — 가슴이 펴지며 살짝 솟고 주먹이 따라 듦, 무게가 앞뒤로 아주 조금) ═══════════
 if want('stance'):
     inhale = sp(hip=hip((0, 12, 0), (0, -0.6, 0.15)), chest=(1.6, 2, 0), waist=(1.6, 2, 0),
-                rh=at(add(R_CHIN, (0, 0.35, 0)), POLE_R), lh=at(add(L_LEAD, (0, 0.45, 0.1)), POLE_L))
+                rh=('chest', add(R_CHIN, (0, 0.35, 0)), POLE_R), lh=at(add(L_LEAD, (0, 0.45, 0.1)), POLE_L))
     A.build('stance', 2.0, [(0.0, STANCE), (1.0, inhale), (2.0, STANCE)], loop=True, kind='loco',
             lag={'Head': 0.12, 'RightForeArm': 0.06, 'LeftForeArm': 0.06}, blend_in=0.2, blend_out=0.2)
 
 # 걸을 땐 다리는 YSM 모델 걷기에 맡김 (발이 실제 이동과 맞음) — 위몸만: 엉덩이는 진행 방향, 돌림은 허리 · 가슴이
 if want('stance_walk'):
-    W0 = Pose(hip=None, waist=(3, 7, 0), chest=(3, 6, 0), head=('look', TARGET), rh=at(R_CHIN, POLE_R), lh=at(add(L_LEAD, (0.6, 0, 1.2)), POLE_L))
+    W0 = Pose(hip=None, waist=(3, 7, 0), chest=(3, 6, 0), head=('look', TARGET), rh=('chest', R_CHIN, POLE_R), lh=at(add(L_LEAD, (0.6, 0, 1.2)), POLE_L))
     W0.hip = hip((0, 0, 0), (0, 0, 0))
-    W1 = W0.copy(chest=(2, 7, 0), rh=at(add(R_CHIN, (0, 0.3, 0)), POLE_R), lh=at(add(L_LEAD, (0.6, 0.4, 1.2)), POLE_L))
+    W1 = W0.copy(chest=(2, 7, 0), rh=('chest', add(R_CHIN, (0, 0.3, 0)), POLE_R), lh=at(add(L_LEAD, (0.6, 0.4, 1.2)), POLE_L))
     m = A.build('stance_walk', 1.0, [(0.0, W0), (0.5, W1), (1.0, W0)], loop=True, kind='loco', blend_in=0.2, blend_out=0.2, write=False)
     m['bones'].pop('AllBody', None)          # 엉덩이 · 다리 · 몸 높이는 YSM 걷기 그대로
     A.json.dump(m, open(A.os.path.join(A.OUT, 'stance_walk.json'), 'w'), separators=(',', ':'))
@@ -61,7 +61,7 @@ def jab_like(name, end, keys, lag=None, plant=(), allow=()):
 if want('m1_1'):   # 왼손 잽: 앞발 반 발 내딛으며 왼어깨를 밀어 넣고 쭉 → 바로 가드로 (잽은 빨리 회수)
     pre = sp(hip=hip((0, 9, 0), (0, -1.3, 0.6)), chest=(4, -2, 0), lh=at(add(L_LEAD, (-0.4, -0.3, 1.6)), POLE_L))
     hit_ = sp(hip=hip((5, 18, 0), (0, -1.6, -1.2)), waist=(3, 6, 0), chest=(6, 10, 0), head=('look', (0, 24, -40)),
-              lh=at((0.8, 24.2, -20), POLE_L), rh=at(R_CHIN, POLE_R), lf=at(add(LF, (0, 0, -2.6))))
+              lh=at((0.8, 24.2, -20), POLE_L), rh=('chest', R_CHIN, POLE_R), lf=at(add(LF, (0, 0, -2.6))))
     over = sp(hit_, chest=(7, 13, 0), lh=at((1.0, 24.0, -21), POLE_L))
     rec = sp(hip=hip((2, 14, 0), (0, -1.4, -0.4)), chest=(4, 5, 0), lh=at(add(L_LEAD, (0.3, 0.2, -1.5)), POLE_L), lf=at(add(LF, (0, 0, -1.6))))
     step = sp(pre, hip=hip((2, 13, 0), (0, -1.4, -0.2)), lf=at(add(LF, (0, 0.9, -1.4))))
@@ -70,11 +70,11 @@ if want('m1_1'):   # 왼손 잽: 앞발 반 발 내딛으며 왼어깨를 밀어
                            (0.45, rec), (0.6, back), (0.8, STANCE)], plant=[(0, 0.8, 'R')])
 
 if want('m1_2'):   # 오른손 스트레이트: 오른쪽으로 꼬았다가(예비) 엉덩이 → 가슴 순으로 풀며 뒷손을 꽂음, 왼손은 턱으로
-    pre = sp(hip=hip((0, 22, 0), (0, -1.4, 1.0)), waist=(2, 6, 0), chest=(3, 8, 0), rh=at(add(R_CHIN, (0.6, -0.5, 1.4)), POLE_R))
+    pre = sp(hip=hip((0, 22, 0), (0, -1.4, 1.0)), waist=(2, 6, 0), chest=(3, 8, 0), rh=('chest', add(R_CHIN, (0.6, -0.5, 1.4)), POLE_R))
     hit_ = sp(hip=hip((8, -10, 0), (0, -1.8, -1.8)), waist=(4, -8, 0), chest=(6, -12, 0), head=('look', (0, 24, -40)),
               rh=at((0.4, 23.6, -20), POLE_R), lh=at((-1.6, 25.6, -5.4), (-0.6, -1, 0.3)), lf=at(add(LF, (0, 0, -1.2))))
     over = sp(hit_, chest=(7, -16, 0), rh=at((0.2, 23.4, -21), POLE_R))
-    rec = sp(hip=hip((3, 4, 0), (0, -1.4, -0.6)), chest=(4, -2, 0), rh=at(add(R_CHIN, (-0.6, -0.3, -2.0)), POLE_R))
+    rec = sp(hip=hip((3, 4, 0), (0, -1.4, -0.6)), chest=(4, -2, 0), rh=('chest', add(R_CHIN, (-0.6, -0.3, -2.0)), POLE_R))
     jab_like('m1_2', 0.8, [(0, STANCE), (0.10, pre), (0.20, hit_), (0.25, over), (0.33, hit_), (0.48, rec), (0.8, STANCE)],
              lag={'AllBody': 0.0, 'UpperBody': 0.017}, plant=[(0, 0.8, 'L')])
 
@@ -83,7 +83,7 @@ if want('m1_3'):   # 왼손 훅: 왼 팔꿈치를 어깨 높이로 들어 90° �
              lh=at((-6.8, 23.5, -5.5), (-1, 0.3, 0.3), -95))
     mid = sp(hip=hip((2, 10, 0), (0, -1.8, 0)), chest=(4, 2, 0), lh=at((-4.5, 24.0, -9.5), (-1, 0.5, 0.3), -95))
     hit_ = sp(hip=hip((4, -10, 0), (0, -1.8, -0.6)), waist=(3, -8, 0), chest=(5, -14, 0), head=('look', (0, 24, -40)),
-              lh=at((0.5, 24.2, -9.0), (-1, 0.5, 0.4), -90), rh=at(R_CHIN, POLE_R))
+              lh=at((0.5, 24.2, -9.0), (-1, 0.5, 0.4), -90), rh=('chest', R_CHIN, POLE_R))
     over = sp(hit_, chest=(5, -18, 0), lh=at((1.8, 24.1, -8.6), (-1, 0.5, 0.5), -90))
     rec = sp(hip=hip((2, 6, 0), (0, -1.3, 0)), chest=(4, 0, 0), lh=at(add(L_LEAD, (1.0, 0.4, 1.0)), POLE_L))
     jab_like('m1_3', 0.8, [(0, STANCE), (0.09, pre), (0.15, mid), (0.20, hit_), (0.25, over), (0.33, hit_), (0.48, rec), (0.8, STANCE)],
@@ -95,7 +95,7 @@ if want('m1_4'):   # 오른손 어퍼: 무릎을 굽혀 낮췄다가 다리를 �
     hit_ = sp(hip=hip((-3, -10, 0), (0, -0.6, -1.0)), waist=(-2, -6, 0), chest=(-2, -8, 0), head=(8, -6, 0),
               rh=at((0.8, 27.0, -10.5), (0.2, -1, 0.6)), lh=at((-1.6, 25.6, -5.4), (-0.6, -1, 0.3)))
     over = sp(hit_, hip=hip((-4, -12, 0), (0, -0.4, -1.0)), rh=at((0.6, 27.8, -10.8), (0.2, -1, 0.6)))
-    rec = sp(hip=hip((2, 4, 0), (0, -1.4, -0.2)), rh=at(add(R_CHIN, (0, 0.6, -1.5)), POLE_R))
+    rec = sp(hip=hip((2, 4, 0), (0, -1.4, -0.2)), rh=('chest', add(R_CHIN, (0, 0.6, -1.5)), POLE_R))
     jab_like('m1_4', 0.8, [(0, STANCE), (0.10, pre), (0.20, hit_), (0.25, over), (0.33, hit_), (0.48, rec), (0.8, STANCE)],
              plant=[(0, 0.8, 'R'), (0, 0.8, 'L')], allow=('얼굴을 가림',))
 

@@ -56,6 +56,15 @@ public final class YsmOwnSkin implements ModInitializer {
         public boolean allowSelfVanilla = true;
         /** 처음 들어와 자기 스킨으로 바뀔 때 "YSM 모델을 쓰려면 /ownskin ysm" 안내를 보냄 */
         public boolean notify = true;
+        /**
+         * 자기 스킨으로 시작하는 방법.
+         *  skin_model: YSM 내장 Alex(슬림 스킨) / Steve(기본 스킨) 모델에 본인 스킨을 입힘 — 모습은 바닐라와 같고 뼈대는 YSM 표준
+         *              (팔꿈치 · 무릎 · 허리 · 눈이 따로 움직임 → 도시 능력자 모드의 YSM 모션이 그대로 들어감)
+         *  vanilla:    YSM 모델을 끔 (바닐라 렌더러)
+         */
+        public String start = "skin_model";
+        /** skin_model 에 쓸 YSM 모델 · 텍스처 ('-' = 본인 스킨) */
+        public String slimModel = "misc/1_alex", classicModel = "misc/2_steve", skinTexture = "-";
     }
 
     /** 월드 폴더/ysm_ownskin.json */
@@ -112,6 +121,17 @@ public final class YsmOwnSkin implements ModInitializer {
         applyVanilla(p);
     }
 
+    /** 이 사람은 앞으로 본인 스킨을 입힌 YSM Alex/Steve 로 (기록 남김 + 바로 적용) */
+    public static void skinModel(ServerPlayerEntity p) {
+        data.records.put(key(p), new Rec(SKIN, null));
+        data.seen.add(key(p));
+        saveData();
+        applySkinModel(p);
+    }
+
+    /** 기록에서 '본인 스킨 YSM 모델' 표시 */
+    static final String SKIN = "@skin";
+
     /** 이 사람은 앞으로 이 YSM 모델로 (기록 남김 + 바로 적용) */
     public static void set(ServerPlayerEntity p, String model, String texture) {
         data.records.put(key(p), new Rec(model, texture));
@@ -157,14 +177,16 @@ public final class YsmOwnSkin implements ModInitializer {
         Rec r = data.records.get(key(p));
         if (r != null) {
             if (r.free) return;
-            if (r.model == null) applyVanilla(p); else applyModel(p, r.model, r.texture);
+            if (r.model == null) applyVanilla(p);
+            else if (SKIN.equals(r.model)) applySkinModel(p);
+            else applyModel(p, r.model, r.texture);
             return;
         }
         boolean first = data.seen.add(key(p));
         if (first) saveData();
         if (first || "always".equalsIgnoreCase(config.mode)) {
-            applyVanilla(p);
-            if (config.notify) p.sendMessage(Text.literal("[YSM Own Skin] 자기 스킨으로 시작했습니다. YSM 모델을 쓰려면 ")
+            applyStart(p);
+            if (config.notify) p.sendMessage(Text.literal("[YSM Own Skin] 자기 스킨으로 시작했습니다. 다른 YSM 모델을 쓰려면 ")
                     .append(Text.literal("/ownskin ysm").styled(st -> st.withColor(net.minecraft.util.Formatting.YELLOW)
                             .withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.SUGGEST_COMMAND, "/ownskin ysm"))))
                     .append(Text.literal(" 을 입력하세요.")), false);
@@ -173,6 +195,33 @@ public final class YsmOwnSkin implements ModInitializer {
 
     private static void applyVanilla(ServerPlayerEntity p) {
         ysmCommand("ysm model disable " + name(p) + " true");
+    }
+
+    /** 설정의 start 대로 자기 스킨 시작 */
+    private static void applyStart(ServerPlayerEntity p) {
+        if ("vanilla".equalsIgnoreCase(config.start)) applyVanilla(p); else applySkinModel(p);
+    }
+
+    /** 본인 스킨 Alex(슬림) / Steve(기본) — YSM 모델 켜고 텍스처 '-' (본인 스킨) */
+    private static void applySkinModel(ServerPlayerEntity p) {
+        String model = slim(p) ? config.slimModel : config.classicModel;
+        ysmCommand("ysm model disable " + name(p) + " false");
+        ysmCommand("ysm model set " + name(p) + " \"" + model + "\" " + config.skinTexture + " true");
+    }
+
+    /** 스킨이 슬림(Alex 팔)인지 — 접속 프로필의 textures 속성(base64 JSON)의 SKIN.metadata.model */
+    static boolean slim(ServerPlayerEntity p) {
+        try {
+            for (var prop : p.getGameProfile().getProperties().get("textures")) {
+                String js = new String(Base64.getDecoder().decode(prop.value()), StandardCharsets.UTF_8);
+                var o = com.google.gson.JsonParser.parseString(js).getAsJsonObject();
+                var skin = o.getAsJsonObject("textures").getAsJsonObject("SKIN");
+                if (skin != null && skin.has("metadata") && skin.getAsJsonObject("metadata").has("model"))
+                    return "slim".equals(skin.getAsJsonObject("metadata").get("model").getAsString());
+                return false;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     private static void applyModel(ServerPlayerEntity p, String model, String texture) {
@@ -195,6 +244,11 @@ public final class YsmOwnSkin implements ModInitializer {
                         .executes(c -> { ServerPlayerEntity p = c.getSource().getPlayerOrThrow(); vanilla(p); ok(c, p.getName().getString() + ": 자기 스킨으로"); return 1; })
                         .then(CommandManager.argument("targets", EntityArgumentType.players()).requires(s -> s.hasPermissionLevel(2))
                                 .executes(c -> { int n = 0; for (var p : EntityArgumentType.getPlayers(c, "targets")) { vanilla(p); n++; } ok(c, n + "명: 자기 스킨으로"); return n; })))
+                .then(CommandManager.literal("skin")
+                        .requires(s -> config.allowSelfVanilla || s.hasPermissionLevel(2))
+                        .executes(c -> { ServerPlayerEntity p = c.getSource().getPlayerOrThrow(); skinModel(p); ok(c, p.getName().getString() + ": 본인 스킨 YSM " + (slim(p) ? "Alex" : "Steve")); return 1; })
+                        .then(CommandManager.argument("targets", EntityArgumentType.players()).requires(s -> s.hasPermissionLevel(2))
+                                .executes(c -> { int n = 0; for (var p : EntityArgumentType.getPlayers(c, "targets")) { skinModel(p); n++; } ok(c, n + "명: 본인 스킨 YSM Alex/Steve"); return n; })))
                 .then(CommandManager.literal("ysm")
                         .requires(s -> config.allowSelfVanilla || s.hasPermissionLevel(2))
                         .executes(c -> { ServerPlayerEntity p = c.getSource().getPlayerOrThrow(); free(p); ok(c, p.getName().getString() + ": YSM 모델 켬 — YSM 메뉴에서 고르세요"); return 1; })

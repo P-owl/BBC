@@ -123,6 +123,11 @@ public final class YsmProbe {
                     surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
                     say(c, "뼈 움직임 범위 기록 " + c.getArgument("sec", Integer.class) + "초 (" + surveyTag + ")"); return 1;
                 })))
+                .then(L.apply("act").then(arg("name", word).executes(c -> {   // 시험: 내 캐릭터에 모션 틀기 (YSM 층 + playerAnimator). /tick freeze · step 과 같이 쓰면 한 장씩
+                    var p = MinecraftClient.getInstance().player;
+                    String n = c.getArgument("name", String.class);
+                    if (p != null) { if (bbc.client.BbcClient.anim()) bbc.client.BbcClient.playMotion(p, n); else YsmLayers.action(p.getId(), n); }
+                    say(c, "모션 " + n + (YsmLayers.has(n) ? " (YSM 판)" : " (YSM 판 없음)")); return 1; })))
                 .then(L.apply("layers").executes(c -> { YsmLayers.on = !YsmLayers.on; if (!YsmLayers.on) YsmLayers.clearAll(); say(c, "YSM 모션 층 " + (YsmLayers.on ? "켬" : "끔 (YSM 모델 자체 애니메이션만)")); return 1; }))
                 .then(L.apply("bridge").executes(c -> {
                     bridge = !bridge;
