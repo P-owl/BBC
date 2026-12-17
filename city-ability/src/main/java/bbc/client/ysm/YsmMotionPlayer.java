@@ -48,11 +48,28 @@ public final class YsmMotionPlayer {
                 out[k] = 0.5f * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
             return out;
         }
+
+        /** 되풀이 모션: 처음 · 끝 키가 같은 자리면 이웃을 반대편에서 가져와 이음매가 꺾이지 않게 */
+        float[] atLoop(float time, float length) {
+            int n = t.length;
+            if (n < 3 || linear || Math.abs(t[0]) > 1e-4f || Math.abs(t[n - 1] - length) > 1e-3f) return at(time);
+            if (time <= 0) return v[0];
+            if (time >= t[n - 1]) return v[n - 1];
+            int i = 0;
+            while (i < n - 2 && time > t[i + 1]) i++;
+            float u = (time - t[i]) / Math.max(1e-6f, t[i + 1] - t[i]);
+            float[] p0 = i == 0 ? v[n - 2] : v[i - 1], p1 = v[i], p2 = v[i + 1], p3 = i + 2 >= n ? v[1] : v[i + 2];
+            float u2 = u * u, u3 = u2 * u;
+            float[] out = new float[3];
+            for (int k = 0; k < 3; k++)
+                out[k] = 0.5f * ((2 * p1[k]) + (-p0[k] + p2[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * u3);
+            return out;
+        }
     }
 
     static final class Motion {
         float length, blendIn = 0.08f, blendOut = 0.15f;
-        boolean hold;
+        boolean hold, loop;
         /** 손에 드는 소품 (그 시간 동안 손 아이템을 이걸로 보여 줌 — YSM 이 손 위치에 그려 줌) */
         net.minecraft.item.ItemStack prop; float propFrom, propTo;
         /** 모션 동안 옷 · 소품 덮기 ("kotone:hat=1") */
@@ -242,11 +259,12 @@ public final class YsmMotionPlayer {
 
     static Motion load(String name) {
         if (CACHE.containsKey(name)) return CACHE.get(name);
+        if (!name.matches("[a-z0-9_]+")) { CACHE.put(name, null); return null; }
         Motion m = null;
         try {
             var res = MinecraftClient.getInstance().getResourceManager().getResource(Identifier.of("bbc", "ysm_motions/" + name + ".json"));
             if (res.isPresent()) try (var in = new InputStreamReader(res.get().getInputStream(), StandardCharsets.UTF_8)) { m = parse(JsonParser.parseReader(in).getAsJsonObject()); }
-            else YsmProbe.LOG.warn("[bbc.ysm] 모션 없음: {}", name);
+            else YsmProbe.LOG.debug("[bbc.ysm] 모션 없음: {}", name);
         } catch (Exception e) { YsmProbe.LOG.warn("[bbc.ysm] 모션 읽기 실패: {}", name, e); }
         CACHE.put(name, m);
         return m;
@@ -261,6 +279,7 @@ public final class YsmMotionPlayer {
         if (o.has("blend_in")) m.blendIn = o.get("blend_in").getAsFloat();
         if (o.has("blend_out")) m.blendOut = o.get("blend_out").getAsFloat();
         if (o.has("hold")) m.hold = o.get("hold").getAsBoolean();
+        if (o.has("loop")) m.loop = o.get("loop").getAsBoolean();
         if (o.has("outfit")) {
             JsonObject of = o.getAsJsonObject("outfit");
             var sp = YsmOutfit.parse(of.get("spec").getAsString());

@@ -31,7 +31,7 @@ public final class YsmProbe {
     /** /bbcysm set · add — 뼈 이름 → 12칸 (NaN = 손대지 않음) */
     static final Map<String, float[]> SET = new LinkedHashMap<>(), ADD = new LinkedHashMap<>();
 
-    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.any() || YsmOutfit.any() || varsDump || findNeedle != null || !SET.isEmpty() || !ADD.isEmpty()); }
+    public static boolean wanted() { return ysm() && (ON || armed > 0 || watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.any() || YsmLayers.any() || YsmOutfit.any() || varsDump || findNeedle != null || !SET.isEmpty() || !ADD.isEmpty()); }
     /** /bbcysm vars — 다음 렌더에서 YSM 이 들고 있는 이름 → 숫자 묶음(몰랑 변수로 보이는 것)을 로그로 */
     static boolean varsDump;
     /** 다른 플레이어 뼈대 (UUID → 뼈대) */
@@ -62,7 +62,7 @@ public final class YsmProbe {
     public static void registerCommand() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(YsmStudy::tick);
         // 월드 · 서버를 옮기면 모델 인스턴스가 새로 생김 → 잡아 둔 뼈대 버림
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, sender, client) -> { skel = null; lastScan = 0; REMOTE.clear(); REMOTE_SCAN.clear(); });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, sender, client) -> { skel = null; lastScan = 0; REMOTE.clear(); REMOTE_SCAN.clear(); YsmLayers.clearAll(); });
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, reg) -> {
             var L = (java.util.function.Function<String, com.mojang.brigadier.builder.LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>>)
                     net.fabricmc.fabric.api.client.command.v2.ClientCommandManager::literal;
@@ -123,6 +123,7 @@ public final class YsmProbe {
                     surveyUntil = System.currentTimeMillis() + 1000L * c.getArgument("sec", Integer.class); SURVEY.clear(); surveyTag = "s" + (++surveyNo);
                     say(c, "뼈 움직임 범위 기록 " + c.getArgument("sec", Integer.class) + "초 (" + surveyTag + ")"); return 1;
                 })))
+                .then(L.apply("layers").executes(c -> { YsmLayers.on = !YsmLayers.on; if (!YsmLayers.on) YsmLayers.clearAll(); say(c, "YSM 모션 층 " + (YsmLayers.on ? "켬" : "끔 (YSM 모델 자체 애니메이션만)")); return 1; }))
                 .then(L.apply("bridge").executes(c -> {
                     bridge = !bridge;
                     if (!bridge && skel != null && bbc.client.BbcClient.anim()) YsmBridge.release(skel);
@@ -241,7 +242,7 @@ public final class YsmProbe {
         }
         boolean local = player == MinecraftClient.getInstance().player;
         if (!local) {
-            if (YsmMotionPlayer.playing(player.getId()) || YsmOutfit.active(player.getId())) {
+            if (YsmMotionPlayer.playing(player.getId()) || YsmLayers.active(player.getId()) || YsmOutfit.active(player.getId())) {
                 Skel rs = REMOTE.get(player.getUuid());
                 Long last = REMOTE_SCAN.get(player.getUuid());
                 if (rs == null && (last == null || now - last > 5000)) {
@@ -251,6 +252,7 @@ public final class YsmProbe {
                     if (rs != null) { REMOTE.put(player.getUuid(), rs); LOG.info("[bbc.ysm] {} 뼈대 잡음: {}개 · 경로 {}", player.getName().getString(), rs.bones.size(), rs.path); }
                 }
                 if (rs != null && !fresh(rs, now)) { REMOTE.remove(player.getUuid()); REMOTE_SCAN.put(player.getUuid(), now - 4000); return; }
+                YsmLayers.apply(player, rs);          // 우리 전투 모션 (자세 · 다리 · 동작 층)
                 YsmOutfit.apply(player, rs);          // 긴 옷(루트 · 각성) 먼저,
                 YsmMotionPlayer.apply(player, rs);    // 모션에 붙은 짧은 옷이 그 위를 덮음
                 if (rs != null) mark(rs);
@@ -259,7 +261,7 @@ public final class YsmProbe {
         }
         if (varsDump) { varsDump = false; try { dumpVars(player, renderer); } catch (Throwable t) { LOG.warn("[bbc.ysm] 변수 덤프 실패", t); } }
         if (findNeedle != null) { String nd = findNeedle; findNeedle = null; try { findStr(player, renderer, nd); } catch (Throwable t) { LOG.warn("[bbc.ysm] 글자 찾기 실패", t); } }
-        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.playing(player.getId()) || YsmOutfit.active(player.getId()) || !SET.isEmpty() || !ADD.isEmpty();
+        boolean work = watch > 0 || bridge || listBones || surveyUntil > 0 || YsmStudy.active || YsmMotionPlayer.playing(player.getId()) || YsmLayers.active(player.getId()) || YsmOutfit.active(player.getId()) || !SET.isEmpty() || !ADD.isEmpty();
         if (!work) return;
         if (skel == null) {
             if (now - lastScan < 5000) return;
@@ -317,6 +319,7 @@ public final class YsmProbe {
             }
         }
         if (bridge && bbc.client.BbcClient.anim()) YsmBridge.apply(player, s);
+        else YsmLayers.apply(player, s);
         for (var en : SET.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] = en.getValue()[i]; }
         for (var en : ADD.entrySet()) { Bone b = s.get(en.getKey()); if (b != null) for (int i = 0; i < 12; i++) if (!Float.isNaN(en.getValue()[i])) b.m[b.at + i] += en.getValue()[i]; }
         YsmOutfit.apply(player, s);          // 긴 옷(루트 · 각성) 먼저,

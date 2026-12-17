@@ -43,12 +43,13 @@ final class Anim {
         var it = STANCE_ON.entrySet().iterator();
         while (it.hasNext()) {
             var en = it.next();
-            if (!(c.world.getEntityById(en.getKey()) instanceof AbstractClientPlayerEntity pl)) { LEGS_ON.remove(en.getKey()); GROUND_AT.remove(en.getKey()); it.remove(); continue; }
+            if (!(c.world.getEntityById(en.getKey()) instanceof AbstractClientPlayerEntity pl)) { LEGS_ON.remove(en.getKey()); GROUND_AT.remove(en.getKey()); bbc.client.ysm.YsmLayers.clear(en.getKey()); it.remove(); continue; }
             var stack = pl.getMainHandStack();
             boolean alSpear = net.minecraft.registry.Registries.ITEM.getId(stack.getItem()).toString().equals("bbc:alchemy_spear");
             boolean weapon = stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS) || stack.isOf(net.minecraft.item.Items.TRIDENT)
                     || alSpear || stack.isIn(net.minecraft.registry.tag.ItemTags.AXES);
             if ("none".equals(STANCE_BASE.get(en.getKey())) && !weapon) {   // YSM 전용 직업 (코토네): 대기 · 걷기 · 달리기는 모델 자체 애니메이션
+                bbc.client.ysm.YsmLayers.base(en.getKey(), null, 1f); bbc.client.ysm.YsmLayers.legs(en.getKey(), null);
                 if (LEGS_ON.remove(en.getKey()) != null) { ModifierLayer<IAnimation> lg = layer(pl, LEGS); if (lg != null) lg.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), null); }
                 if (!"none".equals(en.getValue())) { en.setValue("none"); ModifierLayer<IAnimation> st0 = layer(pl, STANCE); if (st0 != null) st0.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(4, Ease.INOUTSINE), null); }
                 continue;
@@ -89,6 +90,9 @@ final class Anim {
                         : walking ? (float) Math.max(0.5, Math.min(1.6, sp / WALK_SPEED)) : 1f;
                 sm.speed = (running || walking) && want.equals(en.getValue()) ? sm.speed * 0.6f + target * 0.4f : target;
             }
+            // YSM 표준 뼈대에도 같은 층 (판이 있으면 YSM 뼈로 직접)
+            bbc.client.ysm.YsmLayers.legs(id, legs);
+            bbc.client.ysm.YsmLayers.base(id, want, sm != null ? sm.speed : 1f);
             if (!java.util.Objects.equals(legs, LEGS_ON.get(id))) {
                 if (legs == null) LEGS_ON.remove(id); else LEGS_ON.put(id, legs);
                 ModifierLayer<IAnimation> lg = layer(pl, LEGS);
@@ -187,11 +191,13 @@ final class Anim {
             }
             else {
                 STANCE_ON.remove(player.getId());
+                bbc.client.ysm.YsmLayers.base(player.getId(), null, 1f); bbc.client.ysm.YsmLayers.legs(player.getId(), null);
                 if (st != null) st.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(5, Ease.INOUTSINE), null);
                 if (LEGS_ON.remove(player.getId()) != null) { ModifierLayer<IAnimation> lg = layer(player, LEGS); if (lg != null) lg.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(3, Ease.INOUTSINE), null); }
             }
             return;
         }
+        if (!motion.startsWith("#")) bbc.client.ysm.YsmLayers.action(player.getId(), motion);
         ModifierLayer<IAnimation> layer = layer(player, LAYER);
         if (layer == null) return;
         if (motion.equals("stop")) {
