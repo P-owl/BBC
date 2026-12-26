@@ -171,19 +171,34 @@ final class KotoneFx {
         }
         /** 도 레 미 솔 라 … (다섯 음계 오르내림) */
         static final float[] SCALE = {0.749f, 0.841f, 0.944f, 1.122f, 1.26f, 1.498f, 1.26f, 1.122f};
-        void lines(VertexConsumer vc, Matrix4f m, float width, float al, boolean core) {
+        float k(int i, int end) {
+            float tail = Math.min(1f, (i + 1 - (pts.size() >= KEEP ? delta : 0)) / 9f), head = Math.min(1f, (end - i) / 4f);
+            return Math.max(0, tail) * Math.max(0, head);
+        }
+        /** 가운데가 밝고 가장자리로 옅어지는 띠. 마디마다 굵기 · 밝기가 이어짐 (edge = 가장자리 밝기 비율) */
+        void lines(VertexConsumer vc, Matrix4f m, float width, float al, boolean core, float edge) {
             for (int q = 0; q < 3; q++) for (int s = -1; s <= 1; s += 2) {
                 int end = pts.size() - 1 - (idle > 0 ? 0 : 3 - q);
                 float[] c = core ? W : q == 1 ? YELLOW : PINK;
-                for (int i = 0; i < end; i++) {
-                    Vec3d[] a = pts.get(i), b = pts.get(i + 1);
-                    float tail = Math.min(1f, (i + 1 - (pts.size() >= KEEP ? delta : 0)) / 9f), head = Math.min(1f, (end - i) / 4f), k = Math.max(0, tail) * head;
-                    ribbon(vc, m, a[0].add(a[1].multiply(s * OFF[q])), b[0].add(b[1].multiply(s * OFF[q])), width * (0.35f + 0.65f * k), c[0], c[1], c[2], al * k);
+                Vec3d pa = null, pl = null, pr = null;
+                float ka = 0;
+                for (int i = 0; i <= end && i < pts.size(); i++) {
+                    Vec3d[] t = pts.get(i), t0 = pts.get(Math.max(0, i - 1)), t1 = pts.get(Math.min(pts.size() - 1, i + 1));
+                    Vec3d at = t[0].add(t[1].multiply(s * OFF[q])), dir = t1[0].subtract(t0[0]), sd = dir.crossProduct(at.subtract(cam));
+                    sd = sd.lengthSquared() < 1e-9 ? t[1].normalize() : sd.normalize();
+                    float kk = k(i, end);
+                    double w = width * (0.35 + 0.65 * kk) / 2;
+                    Vec3d l = at.subtract(sd.multiply(w)), r = at.add(sd.multiply(w));
+                    if (pa != null) {
+                        quad(vc, m, pl, pa, at, l, c[0], c[1], c[2], al * ka * edge, al * ka, al * kk, al * kk * edge);
+                        quad(vc, m, pa, pr, r, at, c[0], c[1], c[2], al * ka, al * ka * edge, al * kk * edge, al * kk);
+                    }
+                    pa = at; pl = l; pr = r; ka = kk;
                 }
             }
         }
-        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.13f, 0.85f, false); }
-        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.42f, 0.38f, false); lines(vc, m, 0.07f, 0.8f, true); }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.14f, 0.9f, false, 0.8f); }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.6f, 0.6f, false, 0f); lines(vc, m, 0.09f, 0.8f, true, 0.3f); }
     }
     /** 네온 음표: 퐁 커지며 나타나 천천히 돌며 떠 있다가 사라짐 */
     static final class Note extends UltimateFx.Fx {
