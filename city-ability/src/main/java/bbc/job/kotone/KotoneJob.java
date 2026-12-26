@@ -68,6 +68,7 @@ public final class KotoneJob implements JobType {
     }
     /** 대기 · 걷기 · 달리기는 YSM 모델 자체 애니메이션 (싸움 자세를 덮지 않음) */
     @Override public String stance() { return "none"; }
+    @Override public bbc.move.Travel.Kit travel() { return KotoneTravel.INSTANCE; }
     @Override public String ultimateName() { return "앙코르는 유료예요♪"; }
     @Override public boolean quietAwaken(ServerPlayerEntity p, PlayerData.Entry e) { return true; }
 

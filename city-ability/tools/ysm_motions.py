@@ -223,6 +223,17 @@ motion('kt_touch', 0.72, [
     (0.72, P(arms(ARMS_IDLE, 0), LEGS_STAND, {'UpBody': {'rot': [0, 0, 0]}, 'Head': {'rot': [0, 0, 0]}, 'Root': {'pos': [0, 0, 0]}}, MOUTH_BASE)),
 ], lag={'Head': 0.04, 'RightForeArm': 0.03, 'LeftForeArm': 0.03}, blend_in=0.04, blend_out=0.18, kind='combat')
 
+# ── 오선 대시: 몸을 살짝 숙이고 두 팔을 뒤로 벌린 채 멈춤 (다리는 모델 자체 달리기) → 끝나면 그 자세에서 풀림 ──
+DASH = P({'RightArm': {'rot': [46, 0, 36]}, 'RightForeArm': {'rot': [-16, 0, 0]}, 'LeftArm': {'rot': [46, 0, -36]}, 'LeftForeArm': {'rot': [-16, 0, 0]}},
+         {'UpBody': {'rot': [22, 0, 0]}, 'Head': {'rot': [-16, 0, 0]}}, EYES_OPEN)
+motion('kt_dash', 0.4, [
+    (0.00, P({'RightArm': {'rot': [10, 0, 14]}, 'RightForeArm': {'rot': [-40, 0, 0]}, 'LeftArm': {'rot': [10, 0, -14]}, 'LeftForeArm': {'rot': [-40, 0, 0]}}, {'UpBody': {'rot': [8, 0, 0]}, 'Head': {'rot': [-4, 0, 0]}}, EYES_OPEN)),
+    (0.14, P(DASH, {'RightArm': {'rot': [52, 0, 41]}, 'LeftArm': {'rot': [52, 0, -41]}, 'UpBody': {'rot': [25, 0, 0]}, 'Head': {'rot': [-18, 0, 0]}}, MOUTH_OPEN)),
+    (0.26, DASH), (0.40, DASH),
+], blend_in=0.05, blend_out=0.2, hold=True, kind='combat', allow=('예비', '오버슈트', '바쁨'))
+motion('kt_dash_end', 0.32, [(0.00, DASH), (0.32, P(DASH, {'UpBody': {'rot': [16, 0, 0]}, 'Head': {'rot': [-10, 0, 0]}}, MOUTH_BASE))],
+       blend_in=0.001, blend_out=0.28, kind='combat', allow=('예비', '오버슈트', '바쁨'))
+
 # ── 박수: 턱 앞에서 짝 · 짝 → 오른손으로 관객 가리키며 윙크 (0.40초에 하트) ──
 motion('kt_clap', 0.72, [
     (0.00, IDLE_ALL),

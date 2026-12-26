@@ -144,7 +144,7 @@ public final class AlchemyTravel implements Travel.Kit {
     // ───────── 기둥 질주 ─────────
     private void ride(ServerPlayerEntity p, Travel.State s) {
         s.to("ride");
-        Travel.signal(p, "ride:0");
+        Travel.signal(p, "ride");
         Motion.play(p, "mv_al_ride");
         JobSkills.bar(p, "기둥 질주 — Space 도약 · V / Shift 멈추기 · S 감속", Formatting.AQUA);
     }

@@ -76,6 +76,7 @@ public final class PriestJob implements JobType {
     @Override public boolean selectable() { return false; }
     @Override public Stat skillStat() { return Stat.INT; }
     @Override public String stance() { return "stance_pr"; }
+    @Override public bbc.move.Travel.Kit travel() { return PriestTravel.INSTANCE; }
     @Override public String guardMotion() { return "guard_pr"; }
     @Override public String ultimateName() { return "최후의 세례"; }
     @Override public String ultimateName(PlayerData.Entry e) { return BodyArts.fallen(e) ? "흑심 범람" : BodyArts.body(e) ? (BodyArts.mud(e) ? "최후의 일격 (버팀 뒤)" : "진각 붕권") : KeyArts.keys(e) ? "하늘의 탄두" : ExecArts.exec(e) ? "처단 선고" : "최후의 세례"; }

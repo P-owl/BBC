@@ -134,6 +134,87 @@ final class KotoneFx {
         }
     }
 
+    // ───────── 오선 대시 ─────────
+    /**
+     * 달리는 몸 뒤에 좌우 세 줄씩 남는 빛나는 선: 처음엔 몸 가운데에서 벌어지며 시작해 지나온 길을 따라 휨. 바깥 줄일수록 몸에 가깝게 앞서고,
+     * 몸 쪽 끝은 가늘고 옅게 시작해 밝아졌다가 뒤에서 사라짐. 3틱마다 옆에서 음표가 튀어나와 그 자리에 남음
+     */
+    static final class Staff extends UltimateFx.Fx {
+        static final double[] OFF = {0.95, 1.4, 1.9};
+        static final int KEEP = 28;
+        static final float[] YELLOW = {1f, 0.82f, 0.25f};
+        final int id; final List<Vec3d[]> pts = new ArrayList<>(); final Random r = new Random(); int n, idle; Vec3d last;
+        Staff(int id) { super(2400); this.id = id; }
+        @Override void tick(ClientWorld w) {
+            var e = w.getEntityById(id);
+            if (e != null && TravelClient.running(id) && idle == 0) {
+                Vec3d p = e.getPos();
+                if (last != null && p.squaredDistanceTo(last) > 0.0025) {
+                    Vec3d d = p.subtract(last).multiply(1, 0, 1);
+                    d = d.lengthSquared() < 1e-6 ? Vec3d.fromPolar(0, e.getYaw()) : d.normalize();
+                    double open = Math.min(1, n / 4.0);
+                    pts.add(new Vec3d[]{p.add(0, 0.14, 0), new Vec3d(-d.z, 0, d.x).multiply(0.25 + 0.75 * Math.sin(open * Math.PI / 2))});
+                    if (pts.size() > KEEP) pts.remove(0);
+                    if (n % 3 == 1) {
+                        int s = n % 2 == 0 ? 1 : -1;
+                        add(new Note(p.add(new Vec3d(-d.z, 0, d.x).multiply(s * (1.3 + r.nextDouble() * 1.4))).add(0, 0.5 + r.nextDouble() * 1.5, 0), r));
+                    }
+                    if (n % 4 == 0) w.playSound(p.x, p.y, p.z, net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_CHIME.value(), net.minecraft.sound.SoundCategory.PLAYERS, 0.35f, SCALE[(n / 4) % SCALE.length], false);
+                    n++;
+                }
+                last = p;
+            } else {   // 멈춤: 뒤에서부터 빠르게 사라짐
+                idle++;
+                for (int i = 0; i < 2 && !pts.isEmpty(); i++) pts.remove(0);
+                if (pts.isEmpty()) age = ttl;
+            }
+        }
+        /** 도 레 미 솔 라 … (다섯 음계 오르내림) */
+        static final float[] SCALE = {0.749f, 0.841f, 0.944f, 1.122f, 1.26f, 1.498f, 1.26f, 1.122f};
+        void lines(VertexConsumer vc, Matrix4f m, float width, float al, boolean core) {
+            for (int q = 0; q < 3; q++) for (int s = -1; s <= 1; s += 2) {
+                int end = pts.size() - 1 - (idle > 0 ? 0 : 3 - q);
+                float[] c = core ? W : q == 1 ? YELLOW : PINK;
+                for (int i = 0; i < end; i++) {
+                    Vec3d[] a = pts.get(i), b = pts.get(i + 1);
+                    float tail = Math.min(1f, (i + 1 - (pts.size() >= KEEP ? delta : 0)) / 9f), head = Math.min(1f, (end - i) / 4f), k = Math.max(0, tail) * head;
+                    ribbon(vc, m, a[0].add(a[1].multiply(s * OFF[q])), b[0].add(b[1].multiply(s * OFF[q])), width * (0.35f + 0.65f * k), c[0], c[1], c[2], al * k);
+                }
+            }
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.13f, 0.85f, false); }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) { lines(vc, m, 0.42f, 0.38f, false); lines(vc, m, 0.07f, 0.8f, true); }
+    }
+    /** 네온 음표: 퐁 커지며 나타나 천천히 돌며 떠 있다가 사라짐 */
+    static final class Note extends UltimateFx.Fx {
+        static final float[][] COL = {{0.35f, 1f, 0.25f}, {1f, 0.93f, 0.15f}, {1f, 0.25f, 0.95f}, {0.2f, 0.9f, 1f}, {1f, 0.5f, 0.15f}, {0.4f, 0.5f, 1f}};
+        final Vec3d c; final float[] col; final double size, a0, spin, roll;
+        Note(Vec3d c, Random r) { super(20 + r.nextInt(8)); this.c = c; col = COL[r.nextInt(COL.length)]; size = 0.5 + r.nextDouble() * 0.35; a0 = r.nextDouble() * 6.283; spin = (r.nextDouble() - 0.5) * 0.35; roll = (r.nextDouble() - 0.5) * 1.0; }
+        void draw(VertexConsumer vc, Matrix4f m, double grow, float[] cc, float al) {
+            float t = age + delta, k = Math.min(1f, (ttl - t) / 8f);
+            if (k <= 0) return;
+            double s = size * (t < 2 ? 0.6 * t : t < 4 ? 1.2 - 0.1 * (t - 2) : 1), an = a0 + spin * t, cr = Math.cos(roll + 0.15 * Math.sin(t * 0.4)), sr = Math.sin(roll + 0.15 * Math.sin(t * 0.4));
+            Vec3d x0 = new Vec3d(Math.cos(an), 0, Math.sin(an)), y0 = new Vec3d(0, 1, 0), x = x0.multiply(cr).add(y0.multiply(sr)).multiply(s), y = y0.multiply(cr).subtract(x0.multiply(sr)).multiply(s), o = c.add(0, 0.025 * t, 0);
+            float a = al * k;
+            Vec3d prev = null;
+            for (int i = 0; i <= 14; i++) {   // 머리: 기울어진 타원
+                double q = Math.PI * 2 * i / 14, ex = Math.cos(q) * (0.30 + grow), ey = Math.sin(q) * (0.20 + grow);
+                Vec3d p = o.add(x.multiply(ex * 0.93 - ey * 0.36)).add(y.multiply(ex * 0.36 + ey * 0.93));
+                if (prev != null) quad(vc, m, o, prev, p, p, cc[0], cc[1], cc[2], a, a, a, a);
+                prev = p;
+            }
+            bar(vc, m, o, x, y, 0.25, 0.08, 0.25, 1.15, 0.045 + grow, cc, a);   // 기둥
+            bar(vc, m, o, x, y, 0.25, 1.13, 0.50, 0.92, 0.075 + grow, cc, a);   // 꼬리
+            bar(vc, m, o, x, y, 0.50, 0.92, 0.56, 0.62, 0.055 + grow, cc, a);
+        }
+        static void bar(VertexConsumer vc, Matrix4f m, Vec3d o, Vec3d x, Vec3d y, double x0, double y0, double x1, double y1, double w, float[] c, float a) {
+            double dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w;
+            quad(vc, m, o.add(x.multiply(x0 + nx)).add(y.multiply(y0 + ny)), o.add(x.multiply(x0 - nx)).add(y.multiply(y0 - ny)), o.add(x.multiply(x1 - nx)).add(y.multiply(y1 - ny)), o.add(x.multiply(x1 + nx)).add(y.multiply(y1 + ny)), c[0], c[1], c[2], a, a, a, a);
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) { draw(vc, m, 0, col, 0.95f); }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) { draw(vc, m, 0.09, col, 0.28f); draw(vc, m, 0.04, col, 0.3f); }
+    }
+
     // ───────── 스포트라이트 ─────────
     static final class Spot extends UltimateFx.Fx {
         final Vec3d c; final double r;

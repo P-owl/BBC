@@ -37,8 +37,6 @@ public final class Travel {
         /** 이동 중 키 입력 (PRESS · RELEASE · JUMP · STOP) */
         void key(ServerPlayerEntity p, State s, int key);
         void tick(ServerPlayerEntity p, State s);
-        /** 새 한 걸음 (wall = 벽을 오르는 걸음) */
-        default void step(ServerPlayerEntity p, State s, boolean wall) {}
         /** 끊길 때 (맞음 · 기술 사용 · 죽음 · 나감) 뒷정리 */
         void cut(ServerPlayerEntity p, State s);
     }
@@ -62,6 +60,8 @@ public final class Travel {
 
     public static State get(ServerPlayerEntity p) { return NOW.get(p.getUuid()); }
     public static boolean active(ServerPlayerEntity p) { return NOW.containsKey(p.getUuid()); }
+    /** 전투 중이면 재사용이 긺 (도망 전용이 되지 않게) */
+    public static void rest(ServerPlayerEntity p, int ticks) { cooldown(p, bbc.combat.CombatTag.tagged(p) ? Math.max(ticks, 200) : ticks); }
     public static State begin(ServerPlayerEntity p, Kit kit, String mode) {
         State s = new State(kit, mode);
         NOW.put(p.getUuid(), s);
@@ -70,7 +70,7 @@ public final class Travel {
     }
     /** 이동 끝 (클라이언트도 손을 뗌) */
     public static void end(ServerPlayerEntity p) {
-        if (NOW.remove(p.getUuid()) != null) signal(p, "off");
+        if (NOW.remove(p.getUuid()) != null) { signal(p, "off"); stepUp(p, false); }
     }
     /** 끊음 — 직업 뒷정리까지 */
     public static void cut(ServerPlayerEntity p) {
@@ -79,15 +79,25 @@ public final class Travel {
         end(p);
         s.kit.cut(p, s);
     }
+    private static final net.minecraft.util.Identifier STEP_ID = net.minecraft.util.Identifier.of("bbc", "travel_step");
+    /** 달리는 동안 한 칸 턱을 그냥 넘게 */
+    public static void stepUp(ServerPlayerEntity p, boolean on) {
+        var a = p.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_STEP_HEIGHT);
+        if (a == null) return;
+        a.removeModifier(STEP_ID);
+        if (on) a.addTemporaryModifier(new net.minecraft.entity.attribute.EntityAttributeModifier(STEP_ID, 0.6, net.minecraft.entity.attribute.EntityAttributeModifier.Operation.ADD_VALUE));
+    }
+    /** 달리기 시작 (client/TravelClient.run): 빠르기 칸/틱 · 뛰어넘는 높이 · 0 자국 없음 1 오선 */
+    public static void run(ServerPlayerEntity p, double speed, double jump, int trail) {
+        stepUp(p, true);
+        signal(p, String.format(java.util.Locale.ROOT, "run:%.3f,%.1f,%d", speed, jump, trail));
+    }
     public static void signal(ServerPlayerEntity p, String msg) { Motion.play(p, "#mv:" + msg); }
 
-    /** 한 걸음: 본인은 이미 그렸으니 보고 있는 다른 사람에게만 전함 */
+    /** 디딜 기둥 하나: 본인은 이미 그렸으니 보고 있는 다른 사람에게만 전함 */
     public static void step(ServerPlayerEntity p, bbc.net.StepPayload s) {
         if (!active(p) || !Double.isFinite(s.x() + s.z() + s.top() + s.base()) || p.squaredDistanceTo(s.x(), s.top(), s.z()) > 20 * 20 || s.top() - s.base() > 64 || s.top() < s.base()) return;
-        State st = NOW.get(p.getUuid());
-        if (!st.mode.equals("ride")) return;
-        st.kit.step(p, st, s.wall());
-        var pkt = new bbc.net.MotionPayload(p.getId(), String.format(java.util.Locale.ROOT, "#mv:step:%.2f,%.2f,%.2f,%.2f,%d", s.x(), s.top(), s.z(), s.base(), s.wall() ? 1 : 0));
+        var pkt = new bbc.net.MotionPayload(p.getId(), String.format(java.util.Locale.ROOT, "#mv:step:%.2f,%.2f,%.2f,%.2f", s.x(), s.top(), s.z(), s.base()));
         for (ServerPlayerEntity o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p))
             if (o != p && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.MotionPayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pkt);
     }
@@ -106,7 +116,7 @@ public final class Travel {
         if (key != PRESS && key != PRESS_SNEAK) return;
         JobType jt = Jobs.type(Jobs.entry(p));
         Kit kit = jt == null ? null : jt.travel();
-        if (kit == null) { JobSkills.bar(p, "아직 이동기가 없는 직업입니다", Formatting.GRAY); return; }
+        if (kit == null) { return; }
         if (!p.isAlive() || p.isSpectator() || p.hasVehicle() || p.isFallFlying() || p.getAbilities().flying || Combat.busy(p)) return;
         if (left(p) > 0) { JobSkills.bar(p, "이동기 재사용 " + (left(p) / 20 + 1) + "초", Formatting.GRAY); return; }
         kit.start(p, key == PRESS_SNEAK);
