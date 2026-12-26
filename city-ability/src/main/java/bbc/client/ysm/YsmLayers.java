@@ -102,7 +102,7 @@ public final class YsmLayers {
             Layer L = s.l[i];
             if (L.fade < 1f) L.fade = Math.min(1f, L.fade + dt / L.fadeLen);
             if (L.fade >= 1f) L.old = null;
-            if (L.old != null) { advance(L.old, dt); write(sk, L.old, (1f - smooth(L.fade)) * envelope(L.old)); }
+            if (L.old != null) { advance(L.old, dt); write(sk, L.old, (L.cur != null ? 1f : 1f - smooth(L.fade)) * envelope(L.old)); }   // 새 동작이 위에 덮이는 중이면 그대로 둠 (둘 다 줄이면 이어지는 타 사이에 대기 자세가 25% 비침)
             if (L.cur != null) {
                 advance(L.cur, dt);
                 if (!L.cur.m.loop && !L.cur.m.hold && L.cur.t >= L.cur.m.length) { L.cur = null; continue; }

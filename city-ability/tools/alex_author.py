@@ -179,6 +179,12 @@ def solve_leg(Wdown, side, target, pole=None, prev=None):
     return _solve_chain(_leg_pts_R, Wdown, side, target, pole, prev, (0.5, 155), np.array([0, -1.0, 0]), 0.8, 0.8, 1)
 
 
+def shoulder(W, side):
+    """어깨(위팔 피벗)의 월드 자리"""
+    up = SIDE[side][0]
+    return tp(W['Arm'], piv(up))
+
+
 def look_at(Wupper, target, roll=0.0):
     """머리가 target(월드)을 보게 하는 Head 값 (가슴 기준)"""
     Wh = Wupper @ local('AllHead') @ local('MHead')
@@ -224,10 +230,13 @@ def resolve(p, prev=None, feet=None):
     for side, spec in (('R', p.rh), ('L', p.lh)):
         up, lo = SIDE[side][:2]
         if spec is None: continue
-        if isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest'):
+        if isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest', 'sh'):
             tg = spec[1]; pl = spec[2] if len(spec) > 2 else None
             if spec[0] == 'chest':
                 tg = tp(W['UpperBody'], tg)
+                if pl is not None: pl = W['UpperBody'][:3, :3] @ np.asarray(pl, float)
+            elif spec[0] == 'sh':
+                tg = shoulder(W, side) + W['UpperBody'][:3, :3] @ np.asarray(tg, float)
                 if pl is not None: pl = W['UpperBody'][:3, :3] @ np.asarray(pl, float)
             a = solve_arm(W['Arm'], side, tg, pl, bend_pref=spec[3] if len(spec) > 3 else None,
                           prev=(pv.get(up, {}).get('rot', [None])[:3] + [pv.get(lo, {}).get('rot', [None])[0]]) if up in pv and lo in pv else None)
@@ -292,11 +301,11 @@ def _ctrl(p, prev_res=None):
             up, lo = SIDE[sd][3:]
             a = res[up]['rot'] + [res[lo]['rot'][0]]
             s0, e, h, _ = leg_points(W['DownBody'], sd, a)
-        frame = 'world'; joint = not (isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest'))
-        if isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest'):
+        frame = 'world'; joint = not (isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest', 'sh'))
+        if isinstance(spec, tuple) and spec and spec[0] in ('at', 'chest', 'sh'):
             tgt = list(spec[1]); pole = list(spec[2]) if len(spec) > 2 and spec[2] is not None else None
             bpref = spec[3] if len(spec) > 3 else None
-            if spec[0] == 'chest': frame = 'chest'
+            if spec[0] in ('chest', 'sh'): frame = spec[0]
         else:
             tgt = list(h); pole = None; bpref = a[3]
         if pole is None:
@@ -306,6 +315,8 @@ def _ctrl(p, prev_res=None):
         pole = list(np.asarray(pole, float) / np.linalg.norm(pole))
         if frame == 'chest':   # 이 키의 몸통으로 월드 값도 같이 (다른 키가 월드 기준이면 이걸 씀)
             tw = list(tp(W['UpperBody'], tgt)); pw = list(W['UpperBody'][:3, :3] @ np.asarray(pole))
+        elif frame == 'sh':    # 어깨에서 가슴 방향 기준으로 얼마나 (팔 길이 ≈ 9.5px 안)
+            tw = list(shoulder(W, side) + W['UpperBody'][:3, :3] @ np.asarray(tgt, float)); pw = list(W['UpperBody'][:3, :3] @ np.asarray(pole))
         else: tw, pw = tgt, pole
         c[side] = {'t': tgt, 'p': pole, 'tw': tw, 'pw': pw, 'b': bpref, 'a': a, 'f': frame, 'j': joint}
     for b, d in p.extra.items(): c['x:' + b] = d
@@ -339,11 +350,14 @@ def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blen
     fields = {}
     for f in ('hip_rot', 'hip_pos', 'waist', 'chest', 'arm', 'head', 'look'):
         fields[f] = track(lambda c, f=f: c.get(f))
-    frame_of = {sd: ('chest' if all(c.get(sd, {}).get('f') == 'chest' for _, c in ctrls if sd in c) else 'world') for sd in ('R', 'L', 'RF', 'LF')}
+    def _fr(sd):
+        fs = {c[sd].get('f') for _, c in ctrls if sd in c}
+        return fs.pop() if len(fs) == 1 and fs <= {'chest', 'sh'} else 'world'
+    frame_of = {sd: _fr(sd) for sd in ('R', 'L', 'RF', 'LF')}
     sides = {}
     for sd in ('R', 'L', 'RF', 'LF'):
         if any(sd in c for _, c in ctrls):
-            kt, kp = ('t', 'p') if frame_of[sd] == 'chest' else ('tw', 'pw')
+            kt, kp = ('t', 'p') if frame_of[sd] in ('chest', 'sh') else ('tw', 'pw')
             sides[sd] = (track(lambda c, sd=sd, kt=kt: c[sd][kt] if sd in c else None), track(lambda c, sd=sd, kp=kp: c[sd][kp] if sd in c else None),
                          track(lambda c, sd=sd: [c[sd]['b'], 0, 0] if sd in c and c[sd]['b'] is not None else None))
     xb = sorted({k for _, c in ctrls for k in c if k.startswith('x:')})
@@ -408,6 +422,10 @@ def build(name, length, keys, lag=None, plant=(), loop=False, blend_in=0.1, blen
                 if t0 < t < t1: tgt = tgt + np.array([0, hgt * math.sin(math.pi * (t - t0) / (t1 - t0)), 0])
             if frame_of.get(sd) == 'chest':
                 tgt = tp(W['UpperBody'], tgt); pole = W['UpperBody'][:3, :3] @ pole
+            elif frame_of.get(sd) == 'sh':
+                r_ = at_t([(tq, [float(np.linalg.norm(v)), 0, 0]) for tq, v in tt], t)[0]   # 어깨를 중심으로 호를 그림 (직선이면 휘두르는 중간에 팔이 접힘)
+                tgt = tgt * (r_ / max(1e-6, float(np.linalg.norm(tgt))))
+                tgt = shoulder(W, sd[0]) + W['UpperBody'][:3, :3] @ tgt; pole = W['UpperBody'][:3, :3] @ pole
             bp = at_t(bb, t)[0] if bb and len(bb) == len(tt) else None
             if sd in ('RF', 'LF'):
                 for (t0, t1, ps) in plant:
