@@ -223,7 +223,7 @@ public final class VampireJob implements JobType {
     public static int stage(PlayerData.Entry e) { return is(e) ? Math.max(1, (int) e.num(P + "rank")) : 0; }
 
     // ═════════ 평타 ═════════
-    /** 무릎 → 낮게 휘두르기 → 가슴 높이 돌려차기 → 왼손바닥 얼리기 → 두 손 밀어 터뜨리기 (5타 선딜 6). 공중은 팔꿈치 · 무릎 · 내려 휘두르기(vm_a1~3), 슬램은 두 팔을 들었다 내려찍기 */
+    /** 무릎 → 내려치기 → 왼발 돌려차기 → 오른손바닥 얼리기 → 두 손 밀어 터뜨리기 (5타 선딜 6). 공중은 팔꿈치 · 무릎 · 내려 휘두르기(vm_a1~3), 슬램은 두 팔을 들었다 내려찍기 */
     private static final bbc.combat.Weapon.M1Profile M1 = new bbc.combat.Weapon.M1Profile(5, 4, 2, 1.05f, 0.3, "vm_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1() { return M1; }
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { var e = Jobs.entry(p); return PillarHeat.is(e) ? PillarHeat.M1 : PillarWind.is(e) ? PillarWind.M1 : PillarLight.is(e) || UltimateForm.is(e) ? PillarLight.M1 : M1; }
@@ -247,15 +247,15 @@ public final class VampireJob implements JobType {
             case "vm_1" -> {   // 무릎: 흰 섬광 크게
                 if (t != null) dioHit(w, c, fw, 1.1f, Fx.Sfx.MEKYAN, true);
             }
-            case "vm_2" -> {   // 낮게 휘두르기: 주황 섬광
-                Fx.slash(w, p, 2.2, 50, false, Fx.GOLD);
+            case "vm_2" -> {   // 머리 위에서 내려치기: 주황 섬광
+                Fx.slash(w, p, 2.2, 68, false, Fx.GOLD);
                 if (t != null) dioHit(w, c, fw, 1.0f, null, false);
             }
-            case "vm_3" -> {   // 가슴 높이 돌려차기: 가로 궤적 + 흰 섬광
-                Fx.slash(w, p, 2.5, 8, false, Fx.GOLD);
+            case "vm_3" -> {   // 왼발 돌려차기 (왼쪽 → 오른쪽): 가로 궤적 + 흰 섬광
+                Fx.slash(w, p, 2.5, 8, true, Fx.GOLD);
                 if (t != null) dioHit(w, c, fw, 1.2f, Fx.Sfx.GOOA, true);
             }
-            case "vm_4" -> {   // 왼손바닥으로 얼림: 서리가 퍼짐
+            case "vm_4" -> {   // 오른손바닥으로 얼림: 서리가 퍼짐
                 if (t != null) {
                     dioHit(w, c, fw, 0.8f, Fx.Sfx.PIKIN, false);
                     w.spawnParticles(net.minecraft.particle.ParticleTypes.SNOWFLAKE, c.x, c.y, c.z, 26, 0.35, 0.6, 0.35, 0.06);
