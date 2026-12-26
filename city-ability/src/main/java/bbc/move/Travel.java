@@ -79,6 +79,14 @@ public final class Travel {
     }
     public static void signal(ServerPlayerEntity p, String msg) { Motion.play(p, "#mv:" + msg); }
 
+    /** 디딜 기둥 하나: 본인은 이미 그렸으니 보고 있는 다른 사람에게만 전함 */
+    public static void step(ServerPlayerEntity p, bbc.net.StepPayload s) {
+        if (!active(p) || !Double.isFinite(s.x() + s.z() + s.top() + s.base()) || p.squaredDistanceTo(s.x(), s.top(), s.z()) > 20 * 20 || s.top() - s.base() > 64 || s.top() < s.base()) return;
+        var pkt = new bbc.net.MotionPayload(p.getId(), String.format(java.util.Locale.ROOT, "#mv:step:%.2f,%.2f,%.2f,%.2f", s.x(), s.top(), s.z(), s.base()));
+        for (ServerPlayerEntity o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p))
+            if (o != p && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.MotionPayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pkt);
+    }
+
     public static void cooldown(ServerPlayerEntity p, int ticks) { READY.put(p.getUuid(), Combat.now() + ticks); }
     public static int left(ServerPlayerEntity p) { return (int) Math.max(0, READY.getOrDefault(p.getUuid(), 0L) - Combat.now()); }
 

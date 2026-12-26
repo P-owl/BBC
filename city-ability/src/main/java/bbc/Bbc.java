@@ -38,6 +38,9 @@ public class Bbc implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(bbc.net.FxPayload.ID, bbc.net.FxPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(bbc.net.CutscenePayload.ID, bbc.net.CutscenePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(bbc.net.WorldFxPayload.ID, bbc.net.WorldFxPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(bbc.net.StepPayload.ID, bbc.net.StepPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(bbc.net.StepPayload.ID,
+                (payload, ctx) -> ctx.server().execute(() -> bbc.move.Travel.step(ctx.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(KeyPayload.ID,
                 (payload, ctx) -> ctx.server().execute(() -> CombatMode.onKey(ctx.player(), payload.action())));
 

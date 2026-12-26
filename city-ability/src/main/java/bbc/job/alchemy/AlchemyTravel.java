@@ -29,7 +29,7 @@ import java.util.Locale;
 /**
  * 연금술사 이동기: 땅을 짚어 연성한 바위로 몸을 옮김. 손뼉 → 한 손 짚기(5틱) 뒤에 갈림
  *  · 톡 (5틱 안에 뗌)   = 대도약: 발밑 기둥이 비스듬히 솟아 보는 쪽으로 쏘아 올림 (27~31칸, 위를 볼수록 높이 (최고 18칸))
- *  · 꾹 (계속 누름)     = 발판 질주: 바위판을 타고 땅 위를 달림. 턱 · 벽 5칸까지 타고 오르고 틈 · 물을 건넘. 한 번 타면 손을 떼도 계속,
+ *  · 꾹 (계속 누름)     = 기둥 질주: 발 디딜 자리마다 기둥이 하나씩 솟고, 그걸 딛고 뛰어 나감 (6틱에 5칸). 벽 앞에선 점점 높은 기둥으로 26칸까지 오르고 틈 · 물도 건넘. 한 번 달리면 손을 떼도 계속,
  *                         다시 V 나 Shift = 내림 · Space = 그대로 대도약 · S = 감속
  *  · Shift + 꾹         = 승천 발판: 발밑 기둥이 솟는 동안 올라감 (최대 24칸). 떼면 멈추고 기둥이 12초 남음 (다른 사람도 올라설 수 있음)
  * 전투 중(CombatTag)에는 대도약만 되고 재사용이 길어짐 (도망 전용이 되지 않게). 누구에게 맞으면 끊김
@@ -81,13 +81,6 @@ public final class AlchemyTravel implements Travel.Kit {
             }
             case "ride" -> {
                 if (CombatTag.tagged(p) || !Stamina.spend(p, RIDE_COST)) { dismount(p); return; }
-                Double g = AlchemyFx.ground(w, p.getPos());
-                if (g != null && s.age() % 2 == 0 && p.getY() - g < 5) {   // 지나온 땅이 판째로 솟았다 가라앉음
-                    double h = Math.max(0.25, p.getY() - g - 0.5);
-                    AlchemyFx.display(w, ROCK, p.getX(), g, p.getZ(), 1.5f, (float) h, 1.5f, 0, 7, 3);
-                    w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, w.getBlockState(BlockPos.ofFloored(p.getX(), g - 0.5, p.getZ()))), p.getX(), g + 0.1, p.getZ(), 8, 0.7, 0.1, 0.7, 0.15);
-                }
-                if (s.age() % 5 == 0) w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_DEEPSLATE_STEP, SoundCategory.PLAYERS, 1.0f, 0.6f);
             }
             case "rise" -> {
                 if (!Stamina.spend(p, RISE_COST) || p.getY() >= s.top - 0.05 || s.age() > 90) { top(p, s, Math.min(s.top, Math.ceil(p.getY() - 0.05))); return; }
@@ -116,7 +109,6 @@ public final class AlchemyTravel implements Travel.Kit {
     public void cut(ServerPlayerEntity p, Travel.State s) {
         String m = Motion.last(p);
         if (m != null && m.startsWith("mv_al_")) Motion.play(p, "stop");   // 맞는 모션 · 기술 모션이 이미 덮었으면 그대로
-        if (s.mode.equals("ride")) crumble(p);
         if (s.mode.equals("rise")) column(p, s, Math.floor(p.getY() + 0.05));
     }
 
@@ -149,25 +141,16 @@ public final class AlchemyTravel implements Travel.Kit {
         w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 1.4f, 0.6f);
     }
 
-    // ───────── 발판 질주 ─────────
+    // ───────── 기둥 질주 ─────────
     private void ride(ServerPlayerEntity p, Travel.State s) {
         s.to("ride");
         Travel.signal(p, "ride");
         Motion.play(p, "mv_al_ride");
-        ServerWorld w = p.getServerWorld();
-        Fx.debris(w, p.getPos(), 8, 1.0);
-        w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 1.3f, 0.6f);
-        JobSkills.bar(p, "발판 질주 — Space 도약 · V / Shift 내리기 · S 감속", Formatting.AQUA);
+        JobSkills.bar(p, "기둥 질주 — Space 도약 · V / Shift 멈추기 · S 감속", Formatting.AQUA);
     }
     private void dismount(ServerPlayerEntity p) {
         Travel.end(p);
         Motion.play(p, "stop");
-        crumble(p);
-    }
-    private static void crumble(ServerPlayerEntity p) {
-        ServerWorld w = p.getServerWorld();
-        w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, ROCK), p.getX(), p.getY() - 0.2, p.getZ(), 40, 1.0, 0.15, 1.0, 0.12);
-        w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_STONE_BREAK, SoundCategory.PLAYERS, 1.2f, 0.6f);
     }
 
     // ───────── 승천 발판 ─────────

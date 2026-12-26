@@ -31,15 +31,20 @@ import java.util.Map;
 /**
  * 이동기 (bbc.move.Travel) 의 클라이언트 쪽.
  *  - 내 몸: 매 틱 속도를 직접 정함 (바닐라는 정한 속도만큼 움직인 뒤 중력을 더하므로, 매 틱 덮으면 중력 없이 그대로 움직임)
- *  - 그림: 타고 있는 바위판 · 솟는 기둥을 몸 위치에 붙여 그림 (서버 디스플레이로 따라오게 하면 몇 틱씩 밀림)
+ *  - 그림: 디딜 자리마다 솟는 기둥(기둥 질주) · 몸을 밀어 올리는 기둥(승천) — 서버 디스플레이는 몇 틱씩 밀려서 여기서 바로 그림
  */
 public final class TravelClient {
     private TravelClient() {}
 
-    private static final class St { String mode; int age; double a, b; Vec3d v = Vec3d.ZERO; float yaw; }
+    private static final class St { String mode; int age; double a, b; Vec3d v = Vec3d.ZERO; Vec3d from, to; double arc; int hop, blocked; }
+    /** 디딤 기둥: 솟아올라(6틱) 잠깐 버티다 가라앉음 */
+    private static final class Step { double x, top, z, base; float yaw; int age; }
+    private static final java.util.List<Step> STEPS = new java.util.ArrayList<>();
     private static final Map<Integer, St> ST = new HashMap<>();
-    private static final double RIDE_SPEED = 0.92, HOVER = 0.55, RISE_SPEED = 0.42;
-    private static final int CLIMB = 5;
+    private static final double STEP_LEN = 5.0, RISE_SPEED = 0.42;
+    /** 한 걸음 틱 수 (모션 mv_al_ride 두 걸음 = 12틱과 맞춤) · 기둥이 버티는 틱 · 벽을 올려다보는 칸 · 땅을 찾는 깊이 */
+    private static final int HOP = 6, STAY = 10, SINK = 5, CLIMB = 26, DEEP = 40;
+    private static final double UP = 5.5;
     private static final BlockState ROCK = Blocks.POLISHED_ANDESITE.getDefaultState(), ROCK2 = Blocks.ANDESITE.getDefaultState();
     private static boolean jumpWas, sneakWas, keyWas;
 
@@ -47,16 +52,17 @@ public final class TravelClient {
         EntityRendererRegistry.register(StonePlatform.TYPE, PlatformRenderer::new);
         WorldRenderEvents.AFTER_ENTITIES.register(TravelClient::render);
     }
-    static void clear() { ST.clear(); }
+    static void clear() { ST.clear(); STEPS.clear(); }
 
     /** "#mv:…" 처리했으면 true */
     static boolean handle(int id, String msg) {
         if (!msg.startsWith("#mv:")) return false;
         String[] kv = msg.substring(4).split(":", 2);
         if (kv[0].equals("off")) { ST.remove(id); return true; }
+        if (kv[0].equals("step")) { String[] n = kv[1].split(","); step(Double.parseDouble(n[0]), Double.parseDouble(n[1]), Double.parseDouble(n[2]), Double.parseDouble(n[3])); return true; }
         St old = ST.get(id), s = new St();
         s.mode = kv[0];
-        if (old != null) { s.v = old.v; s.yaw = old.yaw; }
+        if (old != null) s.v = old.v;
         if (kv.length > 1) { String[] n = kv[1].split(","); s.a = Double.parseDouble(n[0]); if (n.length > 1) s.b = Double.parseDouble(n[1]); }
         ST.put(id, s);
         return true;
@@ -85,9 +91,10 @@ public final class TravelClient {
 
     /** 틱 시작: 내 속도를 정함 */
     static void tick(MinecraftClient c) {
-        if (c.world == null || c.player == null) { ST.clear(); return; }
+        if (c.world == null || c.player == null) { clear(); return; }
         ST.keySet().removeIf(id -> c.world.getEntityById(id) == null);
-        for (var e : ST.entrySet()) { e.getValue().age++; if (c.world.getEntityById(e.getKey()) instanceof Entity en && en != c.player) turn(e.getValue(), en); }
+        for (St x : ST.values()) x.age++;
+        STEPS.removeIf(x -> ++x.age > HOP + STAY + SINK);
         ClientPlayerEntity p = c.player;
         St s = ST.get(p.getId());
         if (s == null) return;
@@ -100,15 +107,8 @@ public final class TravelClient {
             case "settle" -> { double dy = s.a + 0.01 - p.getY(); p.setVelocity(0, dy > 0 ? Math.min(0.42, dy) : -0.05, 0); s.v = Vec3d.ZERO; }
             default -> {}
         }
-        turn(s, p);
         p.fallDistance = 0;
     }
-    private static void turn(St s, Entity e) {
-        double dx = e.getX() - e.prevX, dz = e.getZ() - e.prevZ;
-        float want = dx * dx + dz * dz > 0.01 ? (float) Math.toDegrees(Math.atan2(-dx, dz)) : e.getYaw();
-        s.yaw = s.age <= 1 ? want : s.yaw + MathHelper.wrapDegrees(want - s.yaw) * 0.5f;
-    }
-
     /** 대도약: 가로 속도를 거의 그대로 두고 (바닐라 공기 저항은 너무 큼) 보는 쪽으로 조금씩 꺾임 */
     private static void leap(ClientPlayerEntity p, St s, Vec3d look) {
         if (s.age <= 1) s.v = new Vec3d(look.x * s.a, s.b, look.z * s.a);
@@ -123,31 +123,81 @@ public final class TravelClient {
         p.setVelocity(s.v);
     }
 
+    /** 기둥 질주: 한 걸음(HOP 틱)마다 다음 디딜 자리를 정해 기둥을 솟게 하고, 그 윗면까지 뛰어 건넘 */
     private static void ride(ClientWorld w, ClientPlayerEntity p, St s, Vec3d look, boolean brake) {
-        double sp = brake ? 0.25 : RIDE_SPEED * Math.min(1, s.age / 10.0 + 0.2);
-        Vec3d h = new Vec3d(s.v.x, 0, s.v.z).multiply(0.82).add(look.multiply(sp * 0.18));
-        // 앞 3칸까지 땅을 보고 가장 높은 곳에 맞춤 (턱에 닿기 전에 미리 올라감)
-        Vec3d d = h.lengthSquared() < 1e-6 ? look : h.normalize(), side = new Vec3d(-d.z, 0, d.x);
-        double best = Double.NaN;
-        boolean wall = false;
-        for (double f = 0; f <= 3.01; f += 0.75) for (int q = -1; q <= 1; q++) {
-            double g = top(w, p.getX() + d.x * f + side.x * q * 0.3, p.getY(), p.getZ() + d.z * f + side.z * q * 0.3);
-            if (g == Double.POSITIVE_INFINITY) { if (f < 1.6) wall = true; continue; }
-            if (!Double.isNaN(g) && (Double.isNaN(best) || g > best)) best = g;
+        if (s.to == null || s.hop >= HOP) plan(w, p, s, look, brake);
+        s.hop++;
+        double u = s.hop / (double) HOP, dy = s.to.y - s.from.y, e = dy > 0 ? 1 - (1 - u) * (1 - u) : u * u;
+        Vec3d want = new Vec3d(MathHelper.lerp(u, s.from.x, s.to.x), s.from.y + dy * e + s.arc * 4 * u * (1 - u), MathHelper.lerp(u, s.from.z, s.to.z));
+        Vec3d v = want.subtract(p.getPos());
+        if (v.length() > 2.2) { v = v.normalize().multiply(2.2); if (p.horizontalCollision) s.hop = HOP; }   // 무언가에 걸림 → 다음 틱에 다시 정함
+        s.v = v;
+        p.setVelocity(v);
+    }
+    private static void plan(ClientWorld w, ClientPlayerEntity p, St s, Vec3d look, boolean brake) {
+        double y0 = p.getY(), len = brake ? 1.6 : STEP_LEN;
+        Vec3d o = p.getPos(), side = new Vec3d(-look.z, 0, look.x);
+        // 앞으로 두 걸음까지 땅 높이를 봄. 한 번에 못 오를 벽이면 그 앞에 멈춰 디디며 높이만 올림
+        double[] g = new double[(int) Math.ceil(len * 2 / 0.5) + 1];
+        double wall = Double.NaN;
+        boolean closed = false;
+        for (int i = 0; i < g.length; i++) {
+            g[i] = Double.NaN;
+            for (int q = -1; q <= 1; q++) {
+                double t = top(w, o.x + look.x * i * 0.5 + side.x * q * 0.35, y0, o.z + look.z * i * 0.5 + side.z * q * 0.35);
+                if (!Double.isNaN(t) && (Double.isNaN(g[i]) || t > g[i])) g[i] = t;
+            }
+            if (g[i] > y0 + UP) { wall = i * 0.5; closed = g[i] == Double.POSITIVE_INFINITY; break; }
         }
-        double vy;
-        if (Double.isNaN(best)) vy = Math.max(-0.35, s.v.y - 0.03);          // 낭떠러지: 활강하듯 천천히
-        else {
-            double dy = best + HOVER - p.getY();
-            vy = s.v.y * 0.35 + 0.65 * MathHelper.clamp(dy * 0.5, -0.5, 0.9);
-            if (dy > 1.0) h = h.multiply(MathHelper.clamp(1.6 / dy, 0.35, 1));   // 높은 턱은 느려지며 타고 오름
+        boolean climb = !Double.isNaN(wall) && wall <= len + 1.0;
+        if (climb) len = Math.max(0, wall - 1.0);
+        double need = Double.NaN;
+        for (int i = Math.max(0, (int) ((len - 0.8) / 0.5)); i < g.length; i++) {
+            if (!Double.isNaN(wall) && i * 0.5 >= wall) break;
+            if (!Double.isNaN(g[i]) && (Double.isNaN(need) || g[i] > need)) need = g[i];
         }
-        if (wall) h = h.multiply(0.3);
-        s.v = new Vec3d(h.x, vy, h.z);
-        p.setVelocity(s.v);
+        double tx = o.x + look.x * len, tz = o.z + look.z * len;
+        double top = Double.isNaN(need) ? y0 - 0.4 : Math.max(need + 1.1, y0 - 4);
+        if (climb && !closed) top = Math.max(top, y0 + UP);
+        s.blocked = closed && climb && len < 0.6 ? s.blocked + 1 : 0;
+        s.arc = top < y0 - 1 ? 0.45 : 0.8;
+        double room = room(w, tx, top, tz);
+        if (room < 2.9) { if (!Double.isNaN(need)) top = Math.max(need + 0.1, Math.min(top, top + room - 2.2)); s.arc = 0.1; }   // 낮은 천장 밑: 기둥도 뜀도 낮게
+        double under = top(w, tx, Math.min(top, y0), tz);
+        double base = Double.isNaN(under) || under == Double.POSITIVE_INFINITY ? top - 12 : Math.min(under, top - 0.1);
+        if (!w.getFluidState(BlockPos.ofFloored(tx, base - 0.5, tz)).isEmpty()) base -= 4;   // 물속에서 솟음
+        s.from = o; s.to = new Vec3d(tx, top, tz); s.hop = 0;
+        step(tx, top, tz, base);
+        if (net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(bbc.net.StepPayload.ID)) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new bbc.net.StepPayload(tx, top, tz, base));
+            if (s.blocked >= 3) net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new KeyPayload(KeyPayload.MOVE_BASE + 4));   // 넘을 수 없는 벽: 멈춤
+        }
+    }
+    /** 그 높이 위로 비어 있는 칸 (4칸까지) */
+    private static double room(ClientWorld w, double x, double y, double z) {
+        BlockPos.Mutable q = new BlockPos.Mutable();
+        for (int k = 0; k <= 4; k++) {
+            q.set(MathHelper.floor(x), MathHelper.floor(y + 0.05) + k, MathHelper.floor(z));
+            VoxelShape sh = w.getBlockState(q).getCollisionShape(w, q);
+            if (!sh.isEmpty() && q.getY() + sh.getMax(net.minecraft.util.math.Direction.Axis.Y) > y + 0.05) return Math.max(0, q.getY() - y);
+        }
+        return 4;
+    }
+    /** 기둥 하나가 솟기 시작 (흙이 튀고 돌 갈리는 소리) */
+    private static void step(double x, double top, double z, double base) {
+        ClientWorld w = MinecraftClient.getInstance().world;
+        if (w == null) return;
+        Step t = new Step();
+        t.x = x; t.top = top; t.z = z; t.base = base; t.yaw = (w.random.nextFloat() - 0.5f) * 40;
+        if (STEPS.size() < 200) STEPS.add(t);
+        BlockState g = w.getBlockState(BlockPos.ofFloored(x, base - 0.5, z));
+        var dirt = new net.minecraft.particle.BlockStateParticleEffect(net.minecraft.particle.ParticleTypes.BLOCK, g.isAir() || !g.getFluidState().isEmpty() ? ROCK : g);
+        for (int i = 0; i < 14; i++) w.addParticle(dirt, x + (w.random.nextDouble() - 0.5) * 1.8, base + 0.1, z + (w.random.nextDouble() - 0.5) * 1.8, (w.random.nextDouble() - 0.5) * 0.3, 0.25, (w.random.nextDouble() - 0.5) * 0.3);
+        for (int i = 0; i < 4; i++) w.addParticle(net.minecraft.particle.ParticleTypes.ELECTRIC_SPARK, x + (w.random.nextDouble() - 0.5) * 1.6, base + 0.2, z + (w.random.nextDouble() - 0.5) * 1.6, 0, 0.3, 0);
+        w.playSound(x, top, z, net.minecraft.sound.SoundEvents.BLOCK_DEEPSLATE_PLACE, net.minecraft.sound.SoundCategory.PLAYERS, 1.1f, 0.55f + w.random.nextFloat() * 0.15f, false);
     }
 
-    /** (x, z) 기둥의 땅 높이: 발 높이에서 막혀 있으면 위로 CLIMB 칸까지 빈 곳을, 비어 있으면 아래로 9칸까지. 못 오를 벽이면 +∞, 땅이 없으면 NaN */
+    /** (x, z) 기둥의 땅 높이: 발 높이에서 막혀 있으면 위로 CLIMB 칸까지 빈 곳을, 비어 있으면 아래로 DEEP 칸까지. 못 오를 벽이면 +∞, 땅이 없으면 NaN */
     private static double top(ClientWorld w, double x, double y, double z) {
         BlockPos.Mutable q = new BlockPos.Mutable();
         int bx = MathHelper.floor(x), bz = MathHelper.floor(z), y0 = MathHelper.floor(y);
@@ -165,7 +215,7 @@ public final class TravelClient {
             if (Double.isNaN(height(w, q.set(bx, y0 + 2, bz))) && Double.isNaN(height(w, q.set(bx, y0 + 3, bz)))) return t;
             return Double.POSITIVE_INFINITY;
         }
-        for (int k = 1; k <= 9; k++) { double t = height(w, q.set(bx, y0 - k, bz)); if (!Double.isNaN(t)) return t; }
+        for (int k = 1; k <= DEEP; k++) { double t = height(w, q.set(bx, y0 - k, bz)); if (!Double.isNaN(t)) return t; }
         return Double.NaN;
     }
     /** 그 칸의 밟는 면 높이 (빈 칸이면 NaN). 물 · 용암은 그 면 위를 달림 */
@@ -178,10 +228,11 @@ public final class TravelClient {
 
     // ───────── 그림 ─────────
     private static void render(WorldRenderContext ctx) {
-        if (ST.isEmpty() || ctx.world() == null || ctx.matrixStack() == null || ctx.consumers() == null) return;
+        if (ST.isEmpty() && STEPS.isEmpty() || ctx.world() == null || ctx.matrixStack() == null || ctx.consumers() == null) return;
         float dt = ctx.tickCounter().getTickDelta(false);
         Vec3d cam = ctx.camera().getPos();
         MatrixStack ms = ctx.matrixStack();
+        steps(ms, ctx.consumers(), ctx.world(), cam, dt);
         for (var en : ST.entrySet()) {
             St s = en.getValue();
             Entity e = ctx.world().getEntityById(en.getKey());
@@ -190,16 +241,25 @@ public final class TravelClient {
             ms.push();
             ms.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             int light = WorldRenderer.getLightmapCoordinates(ctx.world(), BlockPos.ofFloored(at.x, at.y + 0.5, at.z));
-            if (s.mode.equals("ride")) {
-                ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-s.yaw));
-                ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float) MathHelper.clamp(-(e.getY() - e.prevY) * 28, -22, 22)));   // 오르내리는 쪽으로 기움
-                float in = Math.min(1f, (s.age + dt) / 4f);
-                box(ms, ctx.consumers(), light, ROCK, -0.8f, -0.42f, -1.3f, 1.6f, 0.4f, 2.6f * in);
-                box(ms, ctx.consumers(), light, ROCK2, -0.5f, -0.75f, -0.9f, 1.0f, 0.34f, 1.7f * in);
-            } else if (s.mode.equals("rise") || s.mode.equals("settle") && s.age <= 1) {
+            if (s.mode.equals("rise") || s.mode.equals("settle") && s.age <= 1) {
                 double h = at.y - (s.mode.equals("rise") ? s.a : at.y);
                 column(ms, ctx.consumers(), light, (int) Math.ceil(h));
             }
+            ms.pop();
+        }
+    }
+    private static void steps(MatrixStack ms, VertexConsumerProvider vc, ClientWorld w, Vec3d cam, float dt) {
+        for (Step t : STEPS) {
+            double a = t.age + dt, up = Math.min(1, Math.max(0, a / (HOP - 0.5)));
+            up = 1 - (1 - up) * (1 - up);
+            double down = Math.max(0, (a - HOP - STAY) / SINK), h = t.top - t.base, y = t.base + h * up * (1 - down * down);
+            if (y - t.base < 0.03) continue;
+            ms.push();
+            ms.translate(t.x - cam.x, y - 0.03 - cam.y, t.z - cam.z);
+            ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(t.yaw));
+            int light = WorldRenderer.getLightmapCoordinates(w, BlockPos.ofFloored(t.x, t.top + 0.5, t.z));
+            box(ms, vc, light, ROCK2, -0.85f, -0.35f, -0.85f, 1.7f, 0.35f, 1.7f);   // 디디는 머리판
+            for (int k = 0; k < Math.ceil(y - t.base); k++) box(ms, vc, light, ROCK, -0.7f, -1.35f - k, -0.7f, 1.4f, 1, 1.4f);
             ms.pop();
         }
     }
