@@ -37,6 +37,8 @@ public final class Travel {
         /** 이동 중 키 입력 (PRESS · RELEASE · JUMP · STOP) */
         void key(ServerPlayerEntity p, State s, int key);
         void tick(ServerPlayerEntity p, State s);
+        /** 새 한 걸음 (wall = 벽을 오르는 걸음) */
+        default void step(ServerPlayerEntity p, State s, boolean wall) {}
         /** 끊길 때 (맞음 · 기술 사용 · 죽음 · 나감) 뒷정리 */
         void cut(ServerPlayerEntity p, State s);
     }
@@ -79,10 +81,13 @@ public final class Travel {
     }
     public static void signal(ServerPlayerEntity p, String msg) { Motion.play(p, "#mv:" + msg); }
 
-    /** 디딜 기둥 하나: 본인은 이미 그렸으니 보고 있는 다른 사람에게만 전함 */
+    /** 한 걸음: 본인은 이미 그렸으니 보고 있는 다른 사람에게만 전함 */
     public static void step(ServerPlayerEntity p, bbc.net.StepPayload s) {
         if (!active(p) || !Double.isFinite(s.x() + s.z() + s.top() + s.base()) || p.squaredDistanceTo(s.x(), s.top(), s.z()) > 20 * 20 || s.top() - s.base() > 64 || s.top() < s.base()) return;
-        var pkt = new bbc.net.MotionPayload(p.getId(), String.format(java.util.Locale.ROOT, "#mv:step:%.2f,%.2f,%.2f,%.2f", s.x(), s.top(), s.z(), s.base()));
+        State st = NOW.get(p.getUuid());
+        if (!st.mode.equals("ride")) return;
+        st.kit.step(p, st, s.wall());
+        var pkt = new bbc.net.MotionPayload(p.getId(), String.format(java.util.Locale.ROOT, "#mv:step:%.2f,%.2f,%.2f,%.2f,%d", s.x(), s.top(), s.z(), s.base(), s.wall() ? 1 : 0));
         for (ServerPlayerEntity o : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(p))
             if (o != p && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(o, bbc.net.MotionPayload.ID)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, pkt);
     }

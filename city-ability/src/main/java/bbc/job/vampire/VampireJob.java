@@ -111,6 +111,7 @@ public final class VampireJob implements JobType {
     @Override public boolean selectable() { return false; }
     @Override public Stat skillStat() { return Stat.STR; }
     @Override public String stance() { return "stance_vm"; }
+    @Override public bbc.move.Travel.Kit travel() { return VampTravel.INSTANCE; }
     @Override public String stance(ServerPlayerEntity p) { var e = Jobs.entry(p); return UltimateForm.is(e) ? "stance_ul" : PillarHeat.is(e) ? "stance_ph" : PillarWind.is(e) ? "stance_pw" : PillarLight.is(e) ? "stance_pl" : "stance_vm"; }
     @Override public String ultimateName(PlayerData.Entry e) { return UltimateForm.is(e) ? "생명의 정점" : PillarHeat.is(e) ? "증기 폭발" : PillarWind.is(e) ? "최종 유법" : PillarLight.is(e) ? "섬광 난도" : ultimateName(); }
     @Override public String ultimateName() { return "피의 만찬"; }

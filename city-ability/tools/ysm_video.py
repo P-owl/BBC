@@ -57,11 +57,11 @@ def frame_pose(t, base, seq):
         if cur > 0:   # 앞 동작이 빠지는 중
             pt0, pm = seq[cur - 1]
             fade = smooth(lt / max(0.02, m.bi))
-            if fade < 1 and t - pt0 < pm.L:
-                blend(pose, pm.at(t - pt0), 1.0 if t - pt0 < pm.L - pm.bo else smooth((pm.L - t + pt0) / pm.bo))   # 새 동작이 위에 덮임 (YsmLayers 와 같음)
+            if fade < 1 and (pm.loop or pm.m.get('hold') or t - pt0 < pm.L):
+                blend(pose, pm.at(t - pt0), 1.0 if pm.loop or pm.m.get('hold') or t - pt0 < pm.L - pm.bo else smooth((pm.L - t + pt0) / pm.bo))   # 새 동작이 위에 덮임 (YsmLayers 와 같음)
         w = smooth(lt / max(0.02, m.bi)) if cur == 0 or True else 1
-        if not m.loop and lt > m.L - m.bo: w *= smooth((m.L - lt) / m.bo)
-        if lt < m.L or m.loop: blend(pose, m.at(lt), w)
+        if not (m.loop or m.m.get('hold')) and lt > m.L - m.bo: w *= smooth((m.L - lt) / m.bo)
+        if lt < m.L or m.loop or m.m.get('hold'): blend(pose, m.at(lt), w)
         return pose, (m.name if lt < m.L else '')
     return pose, ''
 
