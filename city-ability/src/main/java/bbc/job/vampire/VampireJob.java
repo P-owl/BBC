@@ -223,7 +223,7 @@ public final class VampireJob implements JobType {
     public static int stage(PlayerData.Entry e) { return is(e) ? Math.max(1, (int) e.num(P + "rank")) : 0; }
 
     // ═════════ 평타 ═════════
-    /** 수도 → 손등 → 멱살 잡고 무릎 → 손톱 올려 베기 → 손바닥 장타 (5타 선딜 6). 공중은 손톱 셋(vm_a1~3), 슬램은 손끝 내리꽂기 */
+    /** 파고드는 무릎 → 낮게 내려치기 → 왼손톱 걷어 올리기 → 두 손 찌르기 → 머리 위까지 차올리기 (5타 선딜 6). 공중은 손톱 셋(vm_a1~3), 슬램은 손끝 내리꽂기 */
     private static final bbc.combat.Weapon.M1Profile M1 = new bbc.combat.Weapon.M1Profile(5, 4, 2, 1.05f, 0.3, "vm_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1() { return M1; }
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { var e = Jobs.entry(p); return PillarHeat.is(e) ? PillarHeat.M1 : PillarWind.is(e) ? PillarWind.M1 : PillarLight.is(e) || UltimateForm.is(e) ? PillarLight.M1 : M1; }
@@ -244,25 +244,24 @@ public final class VampireJob implements JobType {
         LivingEntity t = f.lastTargetAt == Combat.now() && f.lastTarget != null && w.getEntity(f.lastTarget) instanceof LivingEntity le ? le : null;
         Vec3d c = t != null ? t.getBoundingBox().getCenter() : p.getPos().add(fw.multiply(1.4)).add(0, 1.1, 0);
         switch (motion) {
-            case "vm_1" -> {   // 뛰어든 무릎 (ゴォア)
-                if (t != null) dioHit(w, c, fw, 0.9f, Fx.Sfx.GOOA, false);
+            case "vm_1" -> {   // 파고드는 무릎
+                if (t != null) dioHit(w, c, fw, 0.9f, null, false);
             }
-            case "vm_2" -> {   // 오른팔 가로 휘두르기: 주황 섬광
-                Fx.slash(w, p, 2.2, 15, false, Fx.GOLD);
+            case "vm_2" -> {   // 머리 위에서 낮게 내려치기: 주황 섬광
+                Fx.slash(w, p, 2.2, 55, false, Fx.GOLD);
                 if (t != null) dioHit(w, c, fw, 1.0f, null, false);
             }
-            case "vm_3" -> {   // 왼팔 되받아치기 (メキャン): 흰 섬광 크게
-                Fx.slash(w, p, 2.2, -15, true, Fx.GOLD);
+            case "vm_3" -> {   // 왼손톱 걷어 올리기: 흰 섬광 크게
+                Fx.slash(w, p, 2.2, 45, true, Fx.GOLD);
                 if (t != null) dioHit(w, c, fw, 1.25f, Fx.Sfx.MEKYAN, true);
             }
-            case "vm_4" -> {   // 두 갈고리 손 내려 할퀴기
-                Fx.slash(w, p, 2.3, 75, false, Fx.RED);
-                Fx.slash(w, p, 2.3, 105, true, Fx.RED);
+            case "vm_4" -> {   // 두 손을 모았다 덮치듯 찌르기
+                Fx.kickStreak(w, c, fw);
                 if (t != null) dioHit(w, c, fw, 1.0f, null, false);
             }
-            case "vm_5" -> {   // 막타 앞차기: 큰 흰 섬광 + 차는 방향 줄기 + 고리 겹겹이
-                Fx.kickStreak(w, c, fw);
-                if (t != null) { dioHit(w, c, fw, 1.6f, Fx.Sfx.DOGUSHA, true); Fx.rings(w, c, fw, 2.2f, 3); Fx.shake(p, 0.4f); }
+            case "vm_5" -> {   // 막타 차올리기: 큰 흰 섬광 + 차는 방향(앞 위) 줄기 + 고리 겹겹이
+                Fx.kickStreak(w, c, fw.add(0, 0.9, 0).normalize());
+                if (t != null) { dioHit(w, c, fw, 1.6f, Fx.Sfx.GOOA, true); Fx.rings(w, c, fw, 2.2f, 3); Fx.shake(p, 0.4f); }
             }
             case "vm_rise" -> {   // 띄우기: 손바닥에 하얗게 얼었다가(ピキィン) 솟구치는 올려치기
                 if (t != null) {
@@ -285,9 +284,9 @@ public final class VampireJob implements JobType {
                 });
                 if (t != null) dioHit(w, c, new Vec3d(0, -1, 0), 1.1f, null, false);
             }
-            case "vm_a1" -> { Fx.slash(w, p, 2.4, 10, false, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
-            case "vm_a2" -> { Fx.slash(w, p, 2.4, 10, true, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
-            case "vm_a3" -> { Fx.slash(w, p, 2.4, 60, false, Fx.RED); Fx.slash(w, p, 2.4, 60, true, Fx.RED); if (t != null) dioHit(w, c, fw, 1.0f, null, false); }
+            case "vm_a1" -> { Fx.slash(w, p, 2.4, 45, false, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
+            case "vm_a2" -> { Fx.slash(w, p, 2.4, 135, false, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
+            case "vm_a3" -> { Fx.slash(w, p, 2.4, 45, false, Fx.RED); Fx.slash(w, p, 2.4, 135, false, Fx.RED); if (t != null) dioHit(w, c, fw, 1.0f, null, false); }
             default -> { }
         }
     }

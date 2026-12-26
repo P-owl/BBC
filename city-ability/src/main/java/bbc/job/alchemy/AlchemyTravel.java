@@ -90,7 +90,9 @@ public final class AlchemyTravel implements Travel.Kit {
                 }
             }
             case "settle" -> { if (s.age() >= 6) { Travel.end(p); Motion.play(p, "stop"); } }
-            case "leap" -> {
+            case "leap", "fall" -> {
+                if (s.mode.equals("leap") && s.age() > 8 && p.getY() < s.y) { s.mode = "fall"; Motion.play(p, "mv_al_fall"); }   // 내려오기 시작
+                s.y = p.getY();
                 if (s.age() < 5) return;
                 if (p.isTouchingWater()) { Travel.end(p); Motion.play(p, "stop"); return; }
                 if (p.isOnGround()) {
