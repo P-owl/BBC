@@ -51,7 +51,7 @@ import java.util.UUID;
  * 기술 (ABA: 1 Pillar · 2 Transmute Weapon · 3 Spikes · 4 Wall) + 고를 거리 대지 붕괴
  * 각성 '손뼉 연성' (컷신: 오토메일 팔 클로즈업 → 코트가 찢겨 날아감) → 기술 칸이 통째로 바뀜 (HUD 이름도)
  *   창조의 기둥 · 신의 손 · 가시밭 · 최후의 일격 (ABA: Pillars of Creation · Hand of God · Spike Field · Final Punch)
- * 각성기 '대지의 심판' (컷신): 땅을 내리치면 대상마다 양옆에서 거대한 바위 손이 솟아 박수로 짓누름. 현자의 돌 → 붉은 연성 (각성 30초 연장 · 재사용 초기화)
+ * 각성기 '대지의 심판' (컷신): 땅이 갈라지며 바위 기둥이 사방에서 모여들어 난타 → 거대한 창을 연성해 달려가며 던짐 → 하늘에서 떨어져 꽂힘. 현자의 돌 → 붉은 연성 (각성 30초 연장 · 재사용 초기화)
  * 임플란트 키(H): 오토메일 칼날 (진리 + 오토메일)
  */
 public final class AlchemistJob implements JobType {
@@ -206,7 +206,11 @@ public final class AlchemistJob implements JobType {
             new JobSkills.Skill("신의 손", "신의손", 2, 35, 14, "[각성] 땅: 양옆에서 바위 손 둘이 솟아 박수로 가두고 짓눌러 다운 · 공중: 거대한 바위 주먹이 날아가 꽂힘 — 둘 다 가드 깨기"),
             new JobSkills.Skill("가시밭", "가시밭", 1, 35, 14, "[각성] 충격파와 먼지 속 연타 5번 → 거대한 가시 숲이 솟아 하늘 높이 띄움, 가드 깨기"),
             new JobSkills.Skill("최후의 일격", "일격", 2, 40, 20, "[각성] 오토메일 주먹을 끝까지 당겼다가 꽂는 일격, 가드 깨기 · 멀리 날림"),
-            BASE[4], BASE[5], BASE[6], BASE[7], BASE[8], BASE[9],
+            BASE[4],
+            new JobSkills.Skill("승천 기둥", "승천", 1, 25, 9, "[각성] 손뼉 → 땅에서 비스듬히 솟은 거대한 기둥이 상대를 들이받은 채 하늘로 밀어 올림"),
+            new JobSkills.Skill("협공 가시", "협공", 2, 30, 14, "[각성] 두 팔을 벌렸다 맞부딪치면 상대 양옆에서 바위 가시가 엇갈려 솟아 가둠, 가드 깨기"),
+            BASE[7], BASE[8],
+            new JobSkills.Skill("맨주먹 난타", "난타", 3, 35, 16, "[각성] 파고들어 두 주먹으로 여덟 번 몰아친 뒤 올려쳐 날림, 막타 가드 깨기"),
     };
 
     private static final Hit PILLAR = new Hit(3.0f, Hit.Kind.KNOCK, 16, 1.3, 0.35, 20, false, false);
@@ -217,6 +221,11 @@ public final class AlchemistJob implements JobType {
     private static final Hit SHARD = new Hit(0.6f, Hit.Kind.HIT, 8, 0.15, 0, 6, false, false);
     private static final Hit SHACKLE = new Hit(0.8f, Hit.Kind.HIT, 10, 0, 0, 10, false, false);
     private static final Hit COUNTER = new Hit(2.6f, Hit.Kind.KNOCK, 20, 1.5, 0.5, 30, false, false);
+    private static final Hit RISING = new Hit(3.4f, Hit.Kind.AIR, 34, 0.7, 1.35, 40, false, false);
+    private static final Hit PINCER = new Hit(4.2f, Hit.Kind.HIT, 34, 0, 0, 50, true, false);
+    private static final Hit FLURRY = new Hit(0.6f, Hit.Kind.HIT, 12, 0.08, 0, 8, false, false);
+    private static final Hit FLURRY_END = new Hit(3.6f, Hit.Kind.KNOCK, 28, 1.9, 0.75, 50, true, false);
+    private static final Hit PUMMEL = new Hit(0.2f, Hit.Kind.HIT, 20, 0, 0, 10, true, false);
     private static final Hit LEAP_CUT = new Hit(3.0f, Hit.Kind.DOWN, 24, 0.2, -1.0, 30, false, false);
     private static final Hit DISMANTLE = new Hit(1.8f, Hit.Kind.HIT, 26, 0.35, 0, 60, true, false);
     private static final Hit COLLAPSE = new Hit(3.6f, Hit.Kind.AIR, 18, 0.2, 0.55, 25, true, false);
@@ -262,11 +271,11 @@ public final class AlchemistJob implements JobType {
                 case 2 -> aw ? spikeField(p) : spikes(p);
                 case 3 -> aw ? finalPunch(p) : pillarWall(p);
                 case 4 -> earthCollapse(p);
-                case 5 -> stoneShot(p);
-                case 6 -> shackle(p);
+                case 5 -> aw ? risingPillar(p) : stoneShot(p);
+                case 6 -> aw ? pincer(p) : shackle(p);
                 case 7 -> barrier(p);
                 case 8 -> slabLeap(p);
-                case 9 -> dismantle(p);
+                case 9 -> aw ? flurry(p) : dismantle(p);
                 default -> false;
             };
         }
@@ -1063,6 +1072,93 @@ public final class AlchemistJob implements JobType {
         return true;
     }
 
+    // ⑤' 승천 기둥: 손뼉 → 앞 땅에서 굵은 기둥이 비스듬히 솟아 상대를 들이받고 하늘로 밀어 올림
+    private static boolean risingPillar(ServerPlayerEntity p) {
+        LivingEntity t = pickTarget(p, 18, 14);
+        clapThen(p, () -> {
+            ServerWorld w = p.getServerWorld();
+            Vec3d d = t != null && t.isAlive() ? Combat.horizontal(t.getPos().subtract(p.getPos())) : Combat.horizontal(p.getRotationVec(1f));
+            if (d.lengthSquared() < 1e-4) d = Combat.horizontal(p.getRotationVec(1f));
+            d = d.normalize();
+            Vec3d aim = t != null && t.isAlive() ? t.getPos().add(0, 0.9, 0) : p.getPos().add(d.multiply(6)).add(0, 0.9, 0);
+            Vec3d base = aim.subtract(d.multiply(2.6)).add(0, -2.6, 0);
+            growPillar(p, w, base, aim.add(d.multiply(3.2)).add(0, 5.0, 0), 1.7f, RISING, 34);
+            Fx.debris(w, base.add(0, 1.7, 0), 18, 1.4);
+            Fx.shakeAround(w, aim, 12, 0.7f);
+        });
+        return true;
+    }
+
+    // ⑥' 협공 가시: 두 팔을 벌림(4틱, 양옆 땅이 갈라짐) → 맞부딪치는 순간(10틱) 양옆에서 굵은 가시가 비스듬히 솟아 엇갈림
+    private static boolean pincer(ServerPlayerEntity p) {
+        LivingEntity t = pickTarget(p, 16, 12);
+        if (t == null) { JobSkills.bar(p, "주변에 공격할 대상이 없습니다", Formatting.RED); return false; }
+        Motion.play(p, "al_godhand");
+        Combat.afterSkill(p, 16);
+        ServerWorld w = p.getServerWorld();
+        Tasks.later(3, () -> clapFx(p));
+        Tasks.later(4, () -> { if (t.isAlive()) { hold(t, 6); Alchemy.fx(w, t.getBlockPos(), true); Fx.debris(w, t.getPos(), 8, 2.0); } });
+        Tasks.later(10, () -> {
+            if (p.isDisconnected() || !p.isAlive() || !t.isAlive()) return;
+            Vec3d f = Combat.horizontal(t.getPos().subtract(p.getPos())), side = f.crossProduct(new Vec3d(0, 1, 0)).normalize();
+            List<Entity> parts = new ArrayList<>();
+            for (int s = -1; s <= 1; s += 2) for (int i = -1; i <= 1; i++) {
+                Vec3d base = t.getPos().add(side.multiply(s * 2.6)).add(f.multiply(i * 0.75 + s * 0.2)).add(0, -0.8, 0);
+                Vec3d tip = t.getPos().add(side.multiply(-s * 0.7)).add(f.multiply(i * 0.35)).add(0, 2.0 + 0.4 * (1 - Math.abs(i)), 0);
+                for (int k = 0; k < 3; k++) {   // 끝으로 갈수록 가늘게
+                    Entity seg = StonePillarFx.segment(w, base.lerp(tip, k / 3.0), base.lerp(tip, (k + 1) / 3.0), Blocks.POLISHED_ANDESITE.getDefaultState(), 0.85f - 0.28f * k);
+                    if (seg != null) parts.add(seg);
+                }
+            }
+            Combat.hit(p, t, PINCER);
+            hold(t, 22);
+            Fx.impactFlash(w, t.getBoundingBox().getCenter(), 1.3f);
+            Fx.debris(w, t.getPos(), 16, 1.2);
+            Fx.shakeAround(w, t.getPos(), 12, 0.8f);
+            w.playSound(null, t.getBlockPos(), SoundEvents.BLOCK_POINTED_DRIPSTONE_LAND, SoundCategory.PLAYERS, 1.8f, 0.5f);
+            Tasks.later(30, () -> parts.forEach(Entity::discard));
+        });
+        return true;
+    }
+
+    // ⑩' 맨주먹 난타: 파고듦(2~5틱) → 6틱부터 2틱마다 좌우 주먹 여덟 번 → 26틱에 올려쳐 날림
+    private static boolean flurry(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Motion.play(p, "al_flurry");
+        Combat.afterSkill(p, 34);
+        AlchemySounds.play(p, AlchemySounds.RUSH, 1.0f);
+        Tasks.later(2, () -> { if (!p.isDisconnected()) { Vec3d d = Combat.horizontal(p.getRotationVec(1f)); Combat.move(p, new Vec3d(d.x * 1.2, 0.02, d.z * 1.2)); } });
+        for (int i = 0; i < 8; i++) {
+            final int k = i;
+            Tasks.later(6 + i * 2, () -> {
+                if (p.isDisconnected() || !p.isAlive()) return;
+                Vec3d d = Combat.horizontal(p.getRotationVec(1f));
+                Combat.move(p, new Vec3d(d.x * 0.12, 0, d.z * 0.12));
+                for (LivingEntity t : Combat.targets(p, 3.6, 45, 2)) {
+                    if (Combat.hit(p, t, FLURRY) != Combat.Result.HIT) continue;
+                    Vec3d c = t.getBoundingBox().getCenter();
+                    w.spawnParticles(ParticleTypes.CRIT, c.x, c.y + 0.3, c.z, 6, 0.2, 0.3, 0.2, 0.2);
+                }
+                w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_ATTACK_STRONG, SoundCategory.PLAYERS, 0.8f, 1.0f + k * 0.05f);
+            });
+        }
+        Tasks.later(26, () -> {
+            if (p.isDisconnected() || !p.isAlive()) return;
+            Vec3d look = Combat.horizontal(p.getRotationVec(1f));
+            for (LivingEntity t : Combat.targets(p, 3.8, 50, 2)) {
+                if (Combat.hit(p, t, FLURRY_END) != Combat.Result.HIT) continue;
+                Vec3d c = t.getBoundingBox().getCenter();
+                Fx.burst(w, c, look.add(0, 0.6, 0).normalize(), 2.0f);
+                Fx.word(w, c.add(0, 1.4, 0), Fx.Sfx.DOGOOON, 1.4f);
+                Fx.impactFlash(w, c, 1.3f);
+                Fx.lines(p, 0.8f);
+                Fx.shakeAround(w, c, 12, 0.9f);
+            }
+            w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.PLAYERS, 1.2f, 0.6f);
+        });
+        return true;
+    }
+
     // ⑥ 대지 붕괴: 주위로 가시 물결 세 번 (가드 깨기)
     private static boolean earthCollapse(ServerPlayerEntity p) {
         ServerWorld w = p.getServerWorld();
@@ -1094,7 +1190,7 @@ public final class AlchemistJob implements JobType {
     // ═════════ 각성 · 각성기 · 임플란트 ═════════
 
     /** 컷신 길이 (클라이언트 Cutscene 대본과 맞춤) */
-    private static final int AWAKEN_SCENE = 170, ULT_SCENE = 100;
+    private static final int AWAKEN_SCENE = 170, ULT_SCENE = 176;
 
     static void cutscene(ServerPlayerEntity actor, String shot, LivingEntity target, List<ServerPlayerEntity> to) {
         CutscenePayload pl = new CutscenePayload(shot, actor.getId(), target == null ? -1 : target.getId());
@@ -1253,72 +1349,143 @@ public final class AlchemistJob implements JobType {
             StoneFx.big(p);
             JobSkills.bar(p, "✦ 붉은 연성! 각성 30초 연장 · 재사용 초기화", Formatting.RED);
         }
+        // 흐름: 손뼉(6틱) → 낮고 넓게 앉으며 두 팔을 벌림(16) → 땅이 상대 쪽으로 갈라짐(20~40) → 바위 기둥이 사방에서 모여들어 난타(46~86)
+        //   → 거대한 창을 연성(92~108) → 달려가며(112~126) 온몸으로 던짐(128) → 하늘로 솟았다가(140) → 비스듬히 떨어져 꽂힘(150)
         Motion.play(p, "al_ult");
         Combat.invuln(p, ULT_SCENE);
         Combat.afterSkill(p, ULT_SCENE - 8);
         Awaken.extend(p, ULT_SCENE);
         List<ServerPlayerEntity> viewers = new ArrayList<>();
         viewers.add(p);
-        for (LivingEntity t : ts) { hold(t, 74); if (t instanceof ServerPlayerEntity sp) viewers.add(sp); }
-        cutscene(p, "al_ult", ts.get(0), viewers);
+        for (LivingEntity t : ts) { hold(t, 150); if (t instanceof ServerPlayerEntity sp) viewers.add(sp); }
+        final LivingEntity main = ts.get(0);
+        final Vec3d from = p.getPos();
+        Vec3d f0 = Combat.horizontal(main.getPos().subtract(from));
+        final Vec3d f = f0.lengthSquared() < 1e-4 ? Combat.horizontal(p.getRotationVec(1f)) : f0.normalize();
+        final Vec3d side = f.crossProduct(new Vec3d(0, 1, 0)).normalize();
+        cutscene(p, "al_ult", main, viewers);
         AlchemySounds.voice(p, AlchemySounds.GROUND, viewers);
-        w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_EMERGE, SoundCategory.PLAYERS, 1.0f, 0.8f);
-        for (int i = 8; i < 50; i += 3) {
-            final int ii = i;
-            Tasks.later(i, () -> {
-                if (p.isDisconnected()) return;
-                double r = 1.0 + ii * 0.05;
-                w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 0.2, p.getZ(), 10, r, 0.1, r, 0.2);
-                w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 2.4, p.getZ(), 4, 0.2, 0.2, 0.2, 0.1);
-                if (ii % 12 == 8) Alchemy.fx(w, p.getBlockPos(), true);
-            });
-        }
-        Tasks.later(50, () -> { clapFx(p); w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 0.5f, 1.8f); });
-        Tasks.later(60, () -> {
+        BlockStateParticleEffect rock = new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.STONE.getDefaultState());
+        Tasks.later(7, () -> { if (p.isDisconnected()) return; clapFx(p); for (ServerPlayerEntity v : viewers) Fx.flash(v, 0.5f); });
+        Tasks.later(16, () -> {
             if (p.isDisconnected()) return;
             Alchemy.bigFx(p);
             AlchemySounds.play(p, AlchemySounds.SPARK, 1.4f);
-            Fx.wave(w, p.getPos().add(0, 0.1, 0), 0.5, 9.0, Fx.WHITE, 10);
-            Fx.shakeAround(w, p.getPos(), 14, 0.8f);
-            w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 1.0f, 0.5f);
-            for (LivingEntity t : ts) Alchemy.fx(w, t.getBlockPos(), true);
+            Fx.wave(w, p.getPos().add(0, 0.1, 0), 0.5, 7.0, Fx.WHITE, 10);
+            Fx.shakeAround(w, p.getPos(), 16, 0.9f);
+            w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_WARDEN_EMERGE, SoundCategory.PLAYERS, 1.2f, 0.8f);
         });
-        Tasks.later(62, () -> {
-            Vec3d fwd = Combat.horizontal(p.getRotationVec(1f));
-            Vec3d s = fwd.crossProduct(new Vec3d(0, 1, 0)).normalize();
-            for (LivingEntity t : ts) {
-                if (!t.isAlive()) continue;
-                Vec3d at = t.getPos();
-                Double gy = AlchemyFx.ground(w, at);
-                double y = gy == null ? at.y : gy;
-                GodHandFx.play(w, at, y, 12, 16, Math.atan2(-s.z, -s.x));
-                GodHandFx.play(w, at, y, 12, 16, Math.atan2(s.z, s.x));
-            }
+        for (int i = 16; i < 88; i += 3) Tasks.later(i, () -> {   // 벌린 두 팔 사이로 번개
+            if (p.isDisconnected()) return;
+            for (int s = -1; s <= 1; s += 2) w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, p.getX() + side.x * s * 0.8, p.getY() + 1.1, p.getZ() + side.z * s * 0.8, 6, 0.3, 0.25, 0.3, 0.2);
         });
-        Tasks.later(74, () -> {
-            for (LivingEntity t : ts) {
-                if (!t.isAlive()) continue;
-                Combat.hit(p, t, JUDGMENT);
-                Vec3d c = t.getBoundingBox().getCenter();
-                Fx.word(w, c.add(0, 1.6, 0), Fx.Sfx.DOGOOON, 1.7f);
-                Fx.rings(w, c, new Vec3d(0, 1, 0), 4f, 3);
-                Fx.debris(w, t.getPos(), 22, 1.8);
-                Fx.impactFlash(w, c, 1.8f);
-            }
-            Fx.shakeAround(w, p.getPos(), 16, 1.0f);
-            w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.2f, 0.6f);
-        });
-        Tasks.later(80, () -> {
-            for (LivingEntity t : ts) {
-                Vec3d at = t.getPos();
-                for (int i = 0; i < 12; i++) {
-                    double a = Math.PI * 2 * i / 12, r = 2.6;
-                    Double gg = AlchemyFx.ground(w, new Vec3d(at.x + Math.cos(a) * r, at.y, at.z + Math.sin(a) * r));
-                    if (gg != null) AlchemyFx.spike(w, at.x + Math.cos(a) * r, gg, at.z + Math.sin(a) * r, 0.9f, 3.0f, 30);
+        double dist = Math.max(3, main.getPos().subtract(from).horizontalLength());
+        for (int i = 0; i < 10; i++) {   // 땅이 갈라지며 판이 들림
+            final double u = (i + 1) / 10.0;
+            Tasks.later(20 + i * 2, () -> {
+                java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
+                for (int k = 0; k < 3; k++) {
+                    Vec3d q = from.add(f.multiply(1.2 + (dist - 0.6) * u)).add(side.multiply(r.nextDouble(-1.0, 1.0) * (0.6 + 1.6 * u)));
+                    Double g = AlchemyFx.ground(w, q);
+                    if (g == null) continue;
+                    AlchemyFx.pillar(w, q.x, g, q.z, 0.9f + r.nextFloat() * 0.6f, 0.35f + r.nextFloat() * 0.5f, 120);
+                    w.spawnParticles(rock, q.x, g + 0.1, q.z, 10, 0.4, 0.1, 0.4, 0.2);
                 }
-            }
+                w.playSound(null, BlockPos.ofFloored(from.add(f.multiply(dist * u))), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 1.4f, 0.5f);
+            });
+        }
+        for (int i = 0; i < 14; i++) {   // 사방에서 모여드는 기둥
+            final int k = i;
+            Tasks.later(44 + i * 3, () -> {
+                if (p.isDisconnected()) return;
+                for (int n = 0; n < ts.size(); n++) {
+                    LivingEntity t = ts.get(n);
+                    if (!t.isAlive() || (n > 0 && k % 2 == 1)) continue;
+                    double a = k * 2.4 + n;
+                    Vec3d c = t.getPos().add(0, t.getHeight() * (0.35 + 0.12 * (k % 5)), 0);
+                    Vec3d out = new Vec3d(Math.cos(a), 0, Math.sin(a));
+                    Vec3d base = c.add(out.multiply(5.0)).add(0, k % 3 == 0 ? 3.2 : -2.6, 0);
+                    ramPillar(w, base, c.add(out.multiply(0.55)), 0.8f + 0.12f * (k % 3), 150 - 44 - k * 3);
+                    Tasks.later(3, () -> {
+                        if (!t.isAlive()) return;
+                        Combat.hit(p, t, PUMMEL);
+                        w.spawnParticles(rock, c.x, c.y, c.z, 14, 0.3, 0.3, 0.3, 0.25);
+                        Fx.shakeAround(w, c, 12, 0.45f);
+                        w.playSound(null, t.getBlockPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.PLAYERS, 1.0f, 0.5f + 0.03f * k);
+                    });
+                }
+            });
+        }
+        GiantSpearFx[] spear = {null};
+        java.util.function.Supplier<Vec3d> hand = () -> p.getPos().add(0, 2.1, 0).add(side.multiply(0.45)).subtract(f.multiply(0.35));
+        Vec3d level = f.multiply(1).add(0, 0.16, 0).normalize();
+        Tasks.later(92, () -> {
+            if (p.isDisconnected()) return;
+            clapFx(p);
+            spear[0] = new GiantSpearFx(w, hand.get(), level);
+            Tasks.later(1, () -> { if (spear[0] != null) spear[0].aim(level, 1f, 12); });
+            w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_ANVIL_USE, SoundCategory.PLAYERS, 1.0f, 0.6f);
         });
+        for (int i = 94; i < 108; i += 2) Tasks.later(i, () -> {
+            if (p.isDisconnected()) return;
+            Vec3d h = hand.get();
+            for (double q = -2; q <= 5; q += 1.4) w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, h.x + f.x * q, h.y + 0.16 * q, h.z + f.z * q, 3, 0.2, 0.2, 0.2, 0.15);
+        });
+        for (int i = 112; i <= 126; i++) Tasks.later(i, () -> {   // 달려가며 겨눔
+            if (p.isDisconnected()) return;
+            if (p.squaredDistanceTo(main) > 16) Combat.move(p, new Vec3d(f.x * 0.26, p.getVelocity().y, f.z * 0.26));
+            if (spear[0] != null) spear[0].move(hand.get());
+        });
+        final Vec3d[] sky = {null};
+        Tasks.later(128, () -> {
+            if (spear[0] == null || p.isDisconnected()) return;
+            AlchemySounds.play(p, AlchemySounds.RUSH, 1.2f);
+            spear[0].aim(f.add(0, 1.1, 0), 1f, 2);
+            spear[0].move(p.getPos().add(f.multiply(14)).add(0, 26, 0));
+            Fx.burst(w, p.getPos().add(0, 2, 0), f.add(0, 1, 0).normalize(), 1.8f);
+            w.playSound(null, p.getBlockPos(), SoundEvents.ITEM_TRIDENT_THROW.value(), SoundCategory.PLAYERS, 1.6f, 0.5f);
+        });
+        Tasks.later(136, () -> {
+            if (spear[0] == null) return;
+            sky[0] = main.getPos().subtract(f.multiply(9)).add(0, 24, 0);
+            spear[0].aim(f.multiply(9).add(0, -23, 0), 1.5f, 0);
+            spear[0].move(sky[0]);
+        });
+        Tasks.later(144, () -> { if (spear[0] != null) spear[0].move(main.getPos().subtract(f.multiply(2.4)).add(0, 6.2, 0)); });   // 6틱 뒤 창끝이 땅에
+        Tasks.later(150, () -> {
+            Vec3d c = main.getPos();
+            for (LivingEntity t : ts) {
+                if (!t.isAlive() || p.isDisconnected()) continue;
+                Combat.hit(p, t, JUDGMENT);
+                Fx.impactFlash(w, t.getBoundingBox().getCenter(), 1.8f);
+            }
+            Fx.word(w, c.add(0, 3.2, 0), Fx.Sfx.DOGOOON, 2.0f);
+            Fx.rings(w, c.add(0, 0.4, 0), new Vec3d(0, 1, 0), 6f, 4);
+            Fx.wave(w, c.add(0, 0.1, 0), 0.5, 9.0, Fx.WHITE, 10);
+            Fx.debris(w, c, 40, 2.6);
+            Fx.smoke(w, c, 30, 2.4);
+            for (ServerPlayerEntity v : viewers) Fx.flash(v, 0.6f);
+            Fx.shakeAround(w, c, 24, 1.4f);
+            for (int i = 0; i < 14; i++) {
+                double a = Math.PI * 2 * i / 14, rr = 3.0 + (i % 2) * 0.8;
+                Double gg = AlchemyFx.ground(w, new Vec3d(c.x + Math.cos(a) * rr, c.y, c.z + Math.sin(a) * rr));
+                if (gg != null) AlchemyFx.spike(w, c.x + Math.cos(a) * rr, gg, c.z + Math.sin(a) * rr, 1.0f, 2.4f + (i % 3) * 0.6f, 30);
+            }
+            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.6f, 0.5f);
+            w.playSound(null, main.getBlockPos(), SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 1.2f, 0.4f);
+        });
+        Tasks.later(190, () -> { if (spear[0] != null) spear[0].discard(); });
         return true;
+    }
+
+    /** 3틱 만에 base 에서 end 까지 뻗는 기둥 (판정 없음, 연출용) */
+    private static void ramPillar(ServerWorld w, Vec3d base, Vec3d end, float width, int life) {
+        List<Entity> parts = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            Tasks.later(i, () -> { Entity s = StonePillarFx.segment(w, base.lerp(end, k / 3.0), base.lerp(end, (k + 1) / 3.0), Blocks.POLISHED_ANDESITE.getDefaultState(), width); if (s != null) parts.add(s); });
+        }
+        Tasks.later(Math.max(6, life), () -> parts.forEach(Entity::discard));
     }
 
     @Override
