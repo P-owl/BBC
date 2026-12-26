@@ -1435,10 +1435,10 @@ public final class AlchemistJob implements JobType {
             Tasks.later(23 + i * 2, () -> {
                 java.util.concurrent.ThreadLocalRandom r = java.util.concurrent.ThreadLocalRandom.current();
                 for (int n = 0; n < 3; n++) {
-                    Vec3d q = from.add(f.multiply(1.2 + (dist - 0.6) * u)).add(side.multiply(r.nextDouble(-1.0, 1.0) * (1.0 + 2.0 * u)));
+                    Vec3d q = from.add(f.multiply(2.2 + (dist - 1.6) * u)).add(side.multiply(r.nextDouble(-1.0, 1.0) * (1.0 + 2.0 * u)));
                     Double g = AlchemyFx.ground(w, q);
                     if (g == null) continue;
-                    AlchemyFx.pillar(w, q.x, g, q.z, 1.0f + r.nextFloat() * 0.7f, 0.3f + r.nextFloat() * 0.5f, 110);
+                    AlchemyFx.pillar(w, q.x, g, q.z, 1.0f + r.nextFloat() * 0.7f, (0.3f + r.nextFloat() * 0.5f) * (float) (0.4 + 0.6 * u), 110);
                     w.spawnParticles(rock, q.x, g + 0.1, q.z, 10, 0.4, 0.1, 0.4, 0.2);
                 }
                 w.playSound(null, BlockPos.ofFloored(from.add(f.multiply(dist * u))), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 1.4f, 0.5f);
@@ -1481,7 +1481,7 @@ public final class AlchemistJob implements JobType {
             Vec3d c = main.getPos();
             Double g = AlchemyFx.ground(w, c);
             Vec3d gc = new Vec3d(c.x, g == null ? c.y : g, c.z);
-            bbc.combat.WorldFx.send(w, gc, String.format(java.util.Locale.ROOT, "blast:%.2f,%.2f,%.2f,7.0,%d,%d", gc.x, gc.y, gc.z, glow, w.getRandom().nextInt(100000)));
+            bbc.combat.WorldFx.send(w, gc, String.format(java.util.Locale.ROOT, "blast:%.2f,%.2f,%.2f,8.0,%d,%d", gc.x, gc.y, gc.z, glow, w.getRandom().nextInt(100000)));
             for (ServerPlayerEntity v : viewers) Fx.flash(v, 0.9f);
             Fx.word(w, gc.add(0, 5.5, 0), Fx.Sfx.DOGOOON, 3.0f);
             Fx.debris(w, gc, 40, 5.0);

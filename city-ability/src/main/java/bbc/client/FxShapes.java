@@ -423,14 +423,14 @@ public final class FxShapes {
      */
     static final class Blast extends Fx {
         final Vec3d c; final double s; final float[] col; final double[][] dust; final Vec3d[] rays; final double[] len;
-        static final float[] DUST = {0.62f, 0.57f, 0.50f}, DUST2 = {0.42f, 0.39f, 0.36f};
+        static final float[] DUST = {0.80f, 0.77f, 0.71f}, DUST2 = {0.56f, 0.53f, 0.49f};
         Blast(Vec3d c, double size, float[] col, int seed) {
-            super(38); this.c = c; this.s = size; this.col = col;
+            super(32); this.c = c; this.s = size; this.col = col;
             Random r = new Random(seed);
-            dust = new double[44][];
+            dust = new double[72][];
             for (int i = 0; i < dust.length; i++) {
                 boolean stem = i % 4 == 0;   // 넷 중 하나는 가운데서 솟는 기둥, 나머지는 둘레로 퍼지는 고리
-                dust[i] = new double[]{r.nextDouble() * Math.PI * 2, stem ? 0.12 + 0.2 * r.nextDouble() : 0.55 + 0.6 * r.nextDouble(), stem ? 0.5 + 0.9 * r.nextDouble() : 0.05 + 0.3 * r.nextDouble(), 0.16 + 0.2 * r.nextDouble(), r.nextDouble()};
+                dust[i] = new double[]{r.nextDouble() * Math.PI * 2, stem ? 0.12 + 0.2 * r.nextDouble() : 0.3 + 0.42 * r.nextDouble(), stem ? 0.3 + 0.75 * r.nextDouble() : 0.02 + 0.26 * r.nextDouble(), 0.08 + 0.11 * r.nextDouble(), r.nextDouble()};
             }
             rays = new Vec3d[22]; len = new double[22];
             for (int i = 0; i < 22; i++) { Vec3d d = rand(r); rays[i] = new Vec3d(d.x, Math.abs(d.y) * 0.9 + 0.05, d.z).normalize(); len[i] = size * (0.8 + 0.9 * r.nextDouble()); }
@@ -460,7 +460,7 @@ public final class FxShapes {
             float t = age + delta;
             if (t < 11) dome(vc, m, shell(), WHITE, 0.85f * (1 - t / 11f));
             for (double[] d : dust) {
-                float u = Math.min(1f, Math.max(0, (t - 1.5f) / 30f)), e = 1 - (1 - u) * (1 - u) * (1 - u);
+                float u = Math.min(1f, Math.max(0, (t - 1.5f) / 26f)), e = 1 - (1 - u) * (1 - u) * (1 - u);
                 if (u <= 0) continue;
                 double r = s * d[1] * (0.25 + 0.95 * e);
                 Vec3d at = c.add(Math.cos(d[0]) * r, 0.3 + s * d[2] * e, Math.sin(d[0]) * r);
