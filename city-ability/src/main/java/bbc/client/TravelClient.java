@@ -168,7 +168,7 @@ public final class TravelClient {
                 double t = top(w, o.x + look.x * i * 0.5 + side.x * q * 0.35, y0, o.z + look.z * i * 0.5 + side.z * q * 0.35);
                 if (!Double.isNaN(t) && (Double.isNaN(g[i]) || t > g[i])) g[i] = t;
             }
-            double reach = k.reach < 2 && i < 3 ? 0.6 : k.reach;   // 뛰어넘는 직업: 코앞의 턱은 도움닫기가 없으니 벽처럼 딛고 오름
+            double reach = k == KINDS[0] ? k.reach : k.reach < 2 ? i < 3 ? 0.6 : k.reach : Math.min(k.reach, 0.6 + i * 0.5 * 1.1);   // 가까운 턱일수록 넘기 전에 먼저 솟아야 함
             if (g[i] > y0 + reach) { wall = i * 0.5; wallTop = g[i]; closed = g[i] == Double.POSITIVE_INFINITY; break; }
         }
         boolean climb = !Double.isNaN(wall) && wall <= len + 1.0;
