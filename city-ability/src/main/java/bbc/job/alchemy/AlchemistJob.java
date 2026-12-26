@@ -227,7 +227,7 @@ public final class AlchemistJob implements JobType {
     private static final Hit FLURRY = new Hit(0.6f, Hit.Kind.HIT, 12, 0.08, 0, 8, false, false);
     private static final Hit FLURRY_END = new Hit(3.6f, Hit.Kind.KNOCK, 28, 1.9, 0.75, 50, true, false);
     private static final Hit GREAT_SPEAR = new Hit(5.6f, Hit.Kind.KNOCK, 30, 2.6, 0.5, 70, true, false);
-    private static final Hit PUMMEL = new Hit(0.2f, Hit.Kind.HIT, 20, 0, 0, 10, true, false);
+    private static final Hit PUMMEL = new Hit(0.14f, Hit.Kind.HIT, 20, 0, 0, 10, true, false);
     private static final Hit LEAP_CUT = new Hit(3.0f, Hit.Kind.DOWN, 24, 0.2, -1.0, 30, false, false);
     private static final Hit DISMANTLE = new Hit(1.8f, Hit.Kind.HIT, 26, 0.35, 0, 60, true, false);
     private static final Hit COLLAPSE = new Hit(3.6f, Hit.Kind.AIR, 18, 0.2, 0.55, 25, true, false);
@@ -1441,10 +1441,10 @@ public final class AlchemistJob implements JobType {
             });
         }
         final StoneArmsFx arms = new StoneArmsFx(w);
-        final int blows = 18;
-        for (int i = 0; i < blows; i++) {   // 연타: 갈수록 빨라짐
+        final int blows = 26;
+        for (int i = 0; i < blows; i++) {   // 처음 여섯은 거의 한꺼번에 터져 나오고, 뒤이어 3틱마다
             final int n = i;
-            int at = 46 + (i < 8 ? i * 5 : 40 + (i - 8) * 3);
+            int at = 46 + (i < 6 ? i : 8 + (i - 6) * 3);
             Tasks.later(at, () -> { if (!p.isDisconnected()) stoneBlow(p, w, arms, main, from, f, side, n, 0.46f + 0.08f * (n % 3)); });
             if (ts.size() > 1 && i % 2 == 1) { final LivingEntity other = ts.get(1 + (i / 2) % (ts.size() - 1)); Tasks.later(at + 1, () -> { if (!p.isDisconnected()) stoneBlow(p, w, arms, other, from, f, side, n + 5, 0.5f); }); }
         }
