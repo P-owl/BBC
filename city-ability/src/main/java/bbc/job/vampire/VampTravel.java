@@ -56,10 +56,11 @@ final class VampTravel implements Travel.Kit {
     public void tick(ServerPlayerEntity p, Travel.State s) {
         if (s.mode.equals("dash")) {
             if (s.age() < DASH_TICKS) return;
-            Travel.end(p);
-            Motion.play(p, "stop");
+            Travel.end(p);   // 모션은 그대로 — 앞발을 디디며 일어서는 뒷부분이 이어짐
             return;
         }
+        if (s.mode.equals("leap") && s.age() > 8 && p.getY() < s.y) { s.mode = "fall"; Motion.play(p, "mv_vm_fall"); }   // 내려오기 시작
+        s.y = p.getY();
         if (s.age() < 5) return;
         if (p.isTouchingWater() || s.age() > 160) { Travel.end(p); Motion.play(p, "stop"); return; }
         if (!p.isOnGround()) return;
@@ -67,7 +68,8 @@ final class VampTravel implements Travel.Kit {
         Motion.play(p, "mv_vm_land");
         ServerWorld w = p.getServerWorld();
         Fx.wave(w, p.getPos().add(0, 0.1, 0), 0.3, 3.0, Fx.WHITE, 7);
-        Fx.debris(w, p.getPos(), 8, 1.0);
+        Fx.debris(w, p.getPos(), 12, 1.3);
+        Fx.shakeAround(w, p.getPos(), 6, 0.35f);
         w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_BIG_FALL, SoundCategory.PLAYERS, 0.9f, 0.7f);
     }
 

@@ -39,12 +39,15 @@ final class PriestTravel implements Travel.Kit {
         if (CombatTag.tagged(p) || p.isTouchingWater() || !Stamina.spend(p, COST)) { stop(p); return; }
         boolean air = !p.isOnGround();
         s.x = air ? s.x + 1 : 0;   // 떠 있던 틱
-        if (s.x == 2 && s.mode.equals("run")) { s.mode = "jump"; Motion.play(p, "mv_pr_jump"); }
-        else if (!air && s.mode.equals("jump")) {
+        if (s.x == 2 && s.mode.equals("run") && p.getY() > s.y) { s.mode = "jump"; Motion.play(p, "mv_pr_jump"); }
+        else if (s.x == 6 && s.mode.equals("run")) { s.mode = "fall"; Motion.play(p, "mv_pr_fall"); }   // 높은 데서 그냥 떨어짐 (낮은 턱은 달리기 그대로)
+        else if (air && s.mode.equals("jump") && s.x > 5 && p.getY() < s.y - 0.05) { s.mode = "fall"; Motion.play(p, "mv_pr_fall"); }
+        else if (!air && (s.mode.equals("jump") || s.mode.equals("fall"))) {
             s.mode = "run";
             Motion.play(p, "mv_pr_run");
             p.getServerWorld().playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_SMALL_FALL, SoundCategory.PLAYERS, 0.8f, 0.8f);
         }
+        s.y = p.getY();
     }
 
     private static void stop(ServerPlayerEntity p) {
