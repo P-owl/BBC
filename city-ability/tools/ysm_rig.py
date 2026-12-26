@@ -112,7 +112,17 @@ def boxes(W, kind='alex', highlight=()):
     for mn, mx, col in extra:
         corners = [np.array([x, y, z]) for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])]
         out.append(([point(W, 'Head', q) for q in corners], col, 'Head'))
+    if WEAPON:   # 손에 든 무기 (그림 전용): (자루 뒤, 칼끝, 반두께, 색)
+        import numpy as _n
+        lo, hi, th, col = WEAPON; e = _n.array([0.0, -0.1736, -0.9848]); u = _n.array([0.0, 0.9848, -0.1736]); g = _n.array([5.5, 12.5, 0.0])
+        for a_, b_, c_, k_ in ((lo, 1.6, (95, 70, 45), 0.5), (1.6, hi, col, th)):
+            ws = [point(W, 'RightHand', g + e * z + u * y * k_ + _n.array([x * 0.35, 0, 0])) for x in (-1, 1) for y in (-1, 1) for z in (a_, b_)]
+            out.append((ws, c_, 'Weapon'))
     return out
+
+
+WEAPON = None
+WEAPONS = {'sword': (-2.5, 14.0, 1.0, (190, 215, 225)), 'gs': (-7.0, 17.0, 1.9, (170, 180, 195)), 'spear': (-13.0, 17.0, 0.6, (120, 190, 185))}
 
 
 def project(p, yaw_deg, pitch_deg=12):

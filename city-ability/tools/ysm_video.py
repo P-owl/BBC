@@ -100,6 +100,7 @@ def make(out, base_name, seq_spec, length, slow=1.0, d=None, fps=30):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if '--weapon' in a: Y.WEAPON = Y.WEAPONS[a[a.index('--weapon') + 1]]
     out = a[0]
     base = a[a.index('--base') + 1] if '--base' in a else None
     seq = a[a.index('--seq') + 1].split(',') if '--seq' in a else []

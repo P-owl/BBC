@@ -27,6 +27,12 @@ def measure(base, seq, end, d):
     out = {}
     for t, pose, lab in poses(base, seq, np.arange(0, end, 1 / 60), d):
         W = fk(pose)
+        if Y.WEAPON:
+            for q in np.linspace(Y.WEAPON[0], Y.WEAPON[1], 24):
+                pw = Y.point(W, 'RightHand', np.array([5.5, 12.5, 0]) + q * np.array([0, -0.1736, -0.9848]))
+                v = max(inside(W, 'UpperBody', pw, (-4, 18, -2), (4, 24, 2)), inside(W, 'UpBody', pw, (-4, 12, -2), (4, 18, 2)), inside(W, 'Head', pw, (-4, 24, -4), (4, 32, 4)))
+                key = (lab or '대기', '무기', '몸관통')
+                if v > out.get(key, (0, 0))[0]: out[key] = (round(float(v), 1), round(float(t), 2))
         for s, x in (('Right', 5.5), ('Left', -5.5)):
             hand = Y.point(W, s + 'ForeArm', (x, 11.8, 0)); mid = Y.point(W, s + 'ForeArm', (x, 14.6, 0)); elb = Y.point(W, s + 'ForeArm', (x, 17.5, 0))
             sho = Y.point(W, s + 'Arm', (x, 21.5, 0)); cb = np.linalg.inv(W['UpperBody'])
@@ -45,9 +51,11 @@ def sheet(out, base, seq, ts, d, cw=210, ch=325):
     im.save(out)
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; g = lambda k, z=None: a[a.index(k) + 1] if k in a else z
+    a = sys.argv[1:]
+    if '--weapon' in a: Y.WEAPON = Y.WEAPONS[a[a.index('--weapon') + 1]]
+    g = lambda k, z=None: a[a.index(k) + 1] if k in a else z
     seq = [(s.split('@')[0], float(s.split('@')[1])) for s in g('--seq', '').split(',') if s]; ts = [float(x) for x in g('--t').split(',')]
     base, d = g('--base', 'stance_al'), g('--dir', V.YSM)
     sheet(a[0], base, seq, ts, d)
     for k, v in measure(base, seq, max(ts) + 0.02, d).items():
-        if v[0] > {'몸통관통': .8, '머리관통': .3, '팔꿈치높이': 1.5, '손_등뒤': 4}[k[2]]: print(*k, f'{v[0]}px @ {v[1]}초')
+        if v[0] > {'몸관통': 1.0, '몸통관통': .8, '머리관통': .3, '팔꿈치높이': 1.5, '손_등뒤': 4}[k[2]]: print(*k, f'{v[0]}px @ {v[1]}초')
