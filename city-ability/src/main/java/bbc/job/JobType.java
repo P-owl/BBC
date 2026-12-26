@@ -32,6 +32,8 @@ public interface JobType {
     default String guardMotion(ServerPlayerEntity p) { return guardMotion(); }
     /** 평타 판정 순간 (모션 이름으로) — 직업별 연출 (예: 연금술사 4·5타 연성) */
     default void m1Fx(ServerPlayerEntity p, String motion) {}
+    /** 이동기 (V 키, bbc.move.Travel). 없으면 null */
+    default bbc.move.Travel.Kit travel() { return null; }
     /** 전투 기술 (없으면 null) */
     default JobSkills.Set skills() { return null; }
     default void onJoin(ServerPlayerEntity p, PlayerData.Entry e) {}

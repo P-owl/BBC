@@ -27,6 +27,9 @@ public record KeyPayload(int action) implements CustomPayload {
     /** (임시 · 테스트용) 캐릭터 선택창 (F7) */
     public static final int PICK = 71;
 
+    /** 이동기 (전투 모드와 상관없이): + 0 누름 1 웅크린 채 누름 2 뗌 3 (타는 중) 점프 4 (타는 중) 웅크리기 */
+    public static final int MOVE_BASE = 80;
+
     public static final CustomPayload.Id<KeyPayload> ID = new CustomPayload.Id<>(Identifier.of(Bbc.MOD_ID, "key"));
     public static final PacketCodec<RegistryByteBuf, KeyPayload> CODEC =
             PacketCodec.tuple(PacketCodecs.VAR_INT, KeyPayload::action, KeyPayload::new);

@@ -15,6 +15,7 @@ public abstract class KeyboardInputMixin {
     private void bbc$noJump(boolean slowDown, float slowDownFactor, CallbackInfo ci) {
         Input in = (Input) (Object) this;
         if (BbcClient.blockJump()) in.jumping = false;
+        if (bbc.client.TravelClient.active()) { in.jumping = false; in.sneaking = false; }   // 이동기 중엔 도약 · 내리기 키로만
         if (bbc.client.Cutscene.locked()) {   // 컷신 동안 움직이지 않음
             in.movementForward = 0; in.movementSideways = 0;
             in.pressingForward = in.pressingBack = in.pressingLeft = in.pressingRight = false;

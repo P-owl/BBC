@@ -69,6 +69,7 @@ public class Bbc implements ModInitializer {
         bbc.combat.Awaken.register();
         bbc.combat.Channel.register();
         CombatMode.register();
+        bbc.move.Travel.register();              // 직업 이동기 (V)
         bbc.grow.GrowthEvents.register();
         bbc.core.Money.register();              // 돈 (처치로 벎) — 꿀꿀 저금통 피해 배율
         bbc.combat.CombatTag.register();

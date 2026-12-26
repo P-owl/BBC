@@ -44,7 +44,7 @@ public class BbcClient implements ClientModInitializer {
     private static final boolean[] skillDown = new boolean[5];
     private static long lastM1 = 0;
 
-    private static KeyBinding toggle, awaken, eye, implant, relic, grow, pick;
+    private static KeyBinding toggle, awaken, eye, implant, relic, grow, pick, travel;
     private static final KeyBinding[] SKILL = new KeyBinding[5];
     private static final String[] SKILL_NAMES = {"z", "x", "c", "v", "b"};
 
@@ -65,6 +65,9 @@ public class BbcClient implements ClientModInitializer {
         relic = key("relic", KEY_T);
         grow = key("grow", 75);   // K
         pick = key("pick", 296);  // F7 — (임시) 캐릭터 선택창
+
+        travel = key("travel", 86);   // V — 직업 이동기
+        TravelClient.init();
 
         if (ANIM) Anim.init();
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(bbc.boss.Bosses.PILLAR_BOSS, BossPuppets.CarrierRenderer::new);
@@ -88,6 +91,7 @@ public class BbcClient implements ClientModInitializer {
             if (ctx.client().world == null) return;
             if (bbc.client.ysm.YsmMotionPlayer.handle(payload.entityId(), payload.motion())) return;   // "ysm:이름" — YSM 뼈 직접 모션
             if (bbc.client.ysm.YsmOutfit.handle(payload.entityId(), payload.motion())) return;        // "#ysmfit:모델:옷=…" — 옷 · 소품 덮기
+            if (TravelClient.handle(payload.entityId(), payload.motion())) return;                   // "#mv:…" — 이동기
             if (StoneSkin.handle(payload.entityId(), payload.motion())) return;
             if (LightBladeRender.handle(payload.entityId(), payload.motion())) return;
             if (BlackKeyRender.handle(payload.entityId(), payload.motion())) return;
@@ -108,10 +112,11 @@ public class BbcClient implements ClientModInitializer {
         }));
         ClientPlayNetworking.registerGlobalReceiver(CombatStatePayload.ID,
                 (payload, ctx) -> ctx.client().execute(() -> combat = payload.on()));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); ScriptureRender.clear(); bbc.client.alchemy.AutomailRender.clearProsth(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { combat = false; guardSent = false; TravelClient.clear(); StoneSkin.clear(); LightBladeRender.clear(); BlackKeyRender.clear(); ScriptureRender.clear(); bbc.client.alchemy.AutomailRender.clearProsth(); Pinned.clear(); UltimateRender.clear(); UltimateFx.clear(); BossPuppets.clear(); WindSight.set(false); });
 
         // 바닐라가 F·Q를 처리하기 전에 가로챔
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
+            TravelClient.tick(client);
             if (client.player == null) return;
             GameOptions o = client.options;
             boolean usable = combat && client.currentScreen == null;
@@ -136,6 +141,7 @@ public class BbcClient implements ClientModInitializer {
             BossPuppets.tick(client);
             if (ANIM) Anim.tick(client);
             if (client.player == null) return;
+            for (int k : TravelClient.keys(client, travel.isPressed())) if (k >= 0) send(k);
             while (toggle.wasPressed()) send(KeyPayload.TOGGLE);
             while (grow.wasPressed()) send(KeyPayload.GROWTH);
             while (pick.wasPressed()) send(KeyPayload.PICK);

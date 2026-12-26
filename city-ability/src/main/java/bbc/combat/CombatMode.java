@@ -86,7 +86,9 @@ public final class CombatMode {
         if (action == KeyPayload.TOGGLE) { toggle(p); return; }
         if (action == KeyPayload.GROWTH) { bbc.grow.GrowthNet.open(p); return; }
         if (action == KeyPayload.PICK) { bbc.job.PickMenu.open(p); return; }
+        if (action >= KeyPayload.MOVE_BASE && action < KeyPayload.MOVE_BASE + 5) { bbc.move.Travel.onKey(p, action - KeyPayload.MOVE_BASE); return; }
         if (!active(p)) return;
+        if (bbc.move.Travel.active(p) && action != KeyPayload.GUARD_UP && !(action >= KeyPayload.SKILL_UP_BASE && action < KeyPayload.SKILL_UP_BASE + JobSkills.SLOTS)) bbc.move.Travel.cut(p);   // 이동 중 공격 · 기술 · 대시 = 이동을 끊고 그대로
         switch (action) {
             case KeyPayload.M1 -> { Combat.m1(p, false); return; }
             case KeyPayload.M1_UP -> { Combat.m1(p, true); return; }

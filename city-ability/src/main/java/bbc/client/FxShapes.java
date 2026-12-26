@@ -51,6 +51,8 @@ public final class FxShapes {
                 case "crystals" -> new Crystals(v(a, 0), d(a, 3), d(a, 4), i(a, 5), i(a, 6), i(a, 7));
                 case "sunglow" -> new SunGlow(v(a, 0), d(a, 3), i(a, 4));
                 case "halo" -> new Halo(v(a, 0), d(a, 3), i(a, 4));
+                case "charge" -> new Gather(v(a, 0), d(a, 3), i(a, 4), col(a, 5));
+                case "blast" -> new Blast(v(a, 0), d(a, 3), col(a, 4), i(a, 5));
                 case "warn" -> new Warn(i(a, 0), v(a, 1), d(a, 4), d(a, 5), d(a, 6), d(a, 7), i(a, 8));
                 default -> { Fx kf = KotoneFx.make(k, a); yield kf != null ? kf : PriestFx.make(k, a); }   // 코토네 / 신부 · 체술 · 타락
             };
@@ -392,6 +394,95 @@ public final class FxShapes {
         }
         @Override void tick(ClientWorld w) { if (age % 2 == 0) regen(); }
         @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) { float k = 1 - life() * 0.7f; for (List<Vec3d> b : bolts) drawBolt(vc, m, b, 0.018f, col, k); }
+    }
+
+    // ───────── 대폭발 ─────────
+    /** 터지기 직전: 둘레에서 빛줄기가 빨려 들고 가운데 빛이 부풂 */
+    static final class Gather extends Fx {
+        final Vec3d c; final double r; final float[] col; final Vec3d[] dir; final float[] off;
+        Gather(Vec3d c, double r, int life, float[] col) {
+            super(life); this.c = c; this.r = r; this.col = col;
+            dir = new Vec3d[26]; off = new float[26];
+            for (int i = 0; i < 26; i++) { dir[i] = rand(R); off[i] = R.nextFloat() * 0.5f; }
+        }
+        @Override void tick(ClientWorld w) { if (age % 2 == 0) add(new Sparks(c, r * 0.5, 5, 3, col)); }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) { disc(vc, m, c, 0.3 + 1.3 * life() * life(), WHITE, 0.9f, 0f); }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float x = life();
+            disc(vc, m, c, 0.8 + 2.6 * x * x, col, 0.7f, 0f);
+            for (int i = 0; i < dir.length; i++) {
+                float u = (x * 1.5f + off[i]) % 1f;
+                double a = r * (1 - u), b = Math.min(r, a + r * 0.35);
+                streak(vc, m, c.add(dir[i].multiply(a)), c.add(dir[i].multiply(b)), 0.09f, col, 0.8f * u);
+            }
+        }
+    }
+    /**
+     * 대폭발 (c = 땅): 흰 섬광 → 둥근 충격막이 부풀어 얇아짐 → 하늘로 빛기둥 → 땅을 훑는 충격파 두 겹 → 흙먼지가 둘레로 밀려나며 솟음 + 흩어지는 번개.
+     * 흙먼지는 섬광 뒤에 남아 천천히 걷힘
+     */
+    static final class Blast extends Fx {
+        final Vec3d c; final double s; final float[] col; final double[][] dust; final Vec3d[] rays; final double[] len;
+        static final float[] DUST = {0.62f, 0.57f, 0.50f}, DUST2 = {0.42f, 0.39f, 0.36f};
+        Blast(Vec3d c, double size, float[] col, int seed) {
+            super(38); this.c = c; this.s = size; this.col = col;
+            Random r = new Random(seed);
+            dust = new double[44][];
+            for (int i = 0; i < dust.length; i++) {
+                boolean stem = i % 4 == 0;   // 넷 중 하나는 가운데서 솟는 기둥, 나머지는 둘레로 퍼지는 고리
+                dust[i] = new double[]{r.nextDouble() * Math.PI * 2, stem ? 0.12 + 0.2 * r.nextDouble() : 0.55 + 0.6 * r.nextDouble(), stem ? 0.5 + 0.9 * r.nextDouble() : 0.05 + 0.3 * r.nextDouble(), 0.16 + 0.2 * r.nextDouble(), r.nextDouble()};
+            }
+            rays = new Vec3d[22]; len = new double[22];
+            for (int i = 0; i < 22; i++) { Vec3d d = rand(r); rays[i] = new Vec3d(d.x, Math.abs(d.y) * 0.9 + 0.05, d.z).normalize(); len[i] = size * (0.8 + 0.9 * r.nextDouble()); }
+        }
+        @Override void tick(ClientWorld w) {
+            if (age == 1) add(new GroundWave(c, 0.8, s * 2.2, 16, WHITE));
+            if (age == 4) add(new GroundWave(c, 0.8, s * 1.7, 16, col));
+            if (age == 1) add(new Ring3(c.add(0, s * 0.35, 0), new Vec3d(0, 1, 0), 1.0, s * 2.0, 0.7, 11, WHITE));
+            if (age <= 12 && age % 3 == 0) add(new Sparks(c.add(0, s * 0.3, 0), s * 0.9, 9, 4, col));
+        }
+        double shell() { float t = Math.min(1f, (age + delta) / 11f); return s * (1 - Math.pow(1 - t, 3)); }
+        /** 반구 껍질: 옆에서 스쳐 보이는 가장자리가 진함 */
+        void dome(VertexConsumer vc, Matrix4f m, double rad, float[] cl, float al) {
+            int a = 28, b = 8;
+            Vec3d[][] p = new Vec3d[b + 1][a + 1]; float[][] q = new float[b + 1][a + 1];
+            for (int j = 0; j <= b; j++) for (int i = 0; i <= a; i++) {
+                double th = Math.PI * 2 * i / a, ph = Math.PI / 2 * j / b;
+                Vec3d n = new Vec3d(Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph));
+                p[j][i] = c.add(n.multiply(rad));
+                double e = 1 - Math.abs(n.dotProduct(p[j][i].subtract(cam).normalize()));
+                q[j][i] = al * (float) (0.18 + 0.82 * e * e);
+            }
+            for (int j = 0; j < b; j++) for (int i = 0; i < a; i++)
+                quad(vc, m, p[j][i], p[j][i + 1], p[j + 1][i + 1], p[j + 1][i], cl[0], cl[1], cl[2], q[j][i], q[j][i + 1], q[j + 1][i + 1], q[j + 1][i]);
+        }
+        @Override void tl(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            if (t < 11) dome(vc, m, shell(), WHITE, 0.85f * (1 - t / 11f));
+            for (double[] d : dust) {
+                float u = Math.min(1f, Math.max(0, (t - 1.5f) / 30f)), e = 1 - (1 - u) * (1 - u) * (1 - u);
+                if (u <= 0) continue;
+                double r = s * d[1] * (0.25 + 0.95 * e);
+                Vec3d at = c.add(Math.cos(d[0]) * r, 0.3 + s * d[2] * e, Math.sin(d[0]) * r);
+                float al = 0.62f * Math.min(1f, u * 8) * Math.min(1f, (1 - life()) * 2.2f);
+                disc(vc, m, at, s * d[3] * (0.6 + 1.1 * e), d[4] < 0.5 ? DUST : DUST2, al, 0f);
+            }
+            if (t < 6) disc(vc, m, c.add(0, s * 0.25, 0), s * (0.6 + 0.12 * t) * (1 - t / 7f), WHITE, 0.95f * (1 - t / 6f), 0.1f);
+        }
+        @Override void glow(VertexConsumer vc, Matrix4f m, ClientWorld w) {
+            float t = age + delta;
+            if (t < 13) dome(vc, m, shell() * 0.94, col, 0.6f * (1 - t / 13f));
+            if (t < 16) {   // 빛기둥
+                float k = 1 - t / 16f; double h = s * 3.2 * Math.min(1, t / 3.0);
+                Vec3d up = c.add(0, h, 0);
+                ribbon(vc, m, c, up, (float) (s * 0.55 * k), col[0], col[1], col[2], 0.5f * k);
+                ribbon(vc, m, c, up, (float) (s * 0.24 * k), 1f, 1f, 1f, 0.8f * k);
+            }
+            if (t < 9) for (int i = 0; i < rays.length; i++) {
+                float k = 1 - t / 9f; Vec3d a = c.add(rays[i].multiply(len[i] * 0.12 * t));
+                streak(vc, m, a, a.add(rays[i].multiply(len[i])), (float) (s * 0.09 * k), i % 3 == 0 ? WHITE : col, 0.85f * k);
+            }
+        }
     }
 
     // ───────── 연성진 ─────────

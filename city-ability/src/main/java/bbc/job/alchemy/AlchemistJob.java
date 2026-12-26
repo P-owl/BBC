@@ -284,6 +284,10 @@ public final class AlchemistJob implements JobType {
     };
 
     @Override public JobSkills.Set skills() { return SET; }
+    @Override public bbc.move.Travel.Kit travel() { return AlchemyTravel.INSTANCE; }
+
+    /** 연성 장갑이 필요한데 없으면 이유 */
+    static String gloveMissing(ServerPlayerEntity p) { return SET.blocked(p, Jobs.entry(p), 0); }
 
     /** 각성 중엔 선딜 절반 */
     private static int startup(ServerPlayerEntity p, int t) { return awake(p) ? Math.max(1, t / 2) : t; }
@@ -1234,7 +1238,7 @@ public final class AlchemistJob implements JobType {
     // ═════════ 각성 · 각성기 · 임플란트 ═════════
 
     /** 컷신 길이 (클라이언트 Cutscene 대본과 맞춤) */
-    private static final int AWAKEN_SCENE = 170, ULT_SCENE = 152;
+    private static final int AWAKEN_SCENE = 170, ULT_SCENE = 160;
 
     static void cutscene(ServerPlayerEntity actor, String shot, LivingEntity target, List<ServerPlayerEntity> to) {
         CutscenePayload pl = new CutscenePayload(shot, actor.getId(), target == null ? -1 : target.getId());
@@ -1378,7 +1382,7 @@ public final class AlchemistJob implements JobType {
         w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0f, 0.6f);
     }
 
-    // 각성기 '대지의 심판' (컷신 100틱, 대사 "망할 진리와 함께.. 네놈들도 날려주마!" 에 맞춤): 두 팔을 머리 위로 들고 버팀 — 연성 에너지가 모이고
+    // 각성기 '대지의 심판' (컷신, 대사 "망할 진리와 함께.. 네놈들도 날려주마!" 에 맞춤): 두 팔을 머리 위로 들고 버팀 — 연성 에너지가 모이고
     //   발밑 연성진이 커짐 → 크게 손뼉(50) → 땅을 내리침(60): 대상 발밑마다 연성진 → 양옆에서 거대한 바위 손이 솟아(62)
     //   박수로 짓누름(74, 가드 깨기·다운) → 둘레로 가시. 걸린 상대는 박수까지 묶이고 (플레이어면) 같은 컷신을 봄
     //   현자의 돌을 지니면 붉은 연성 (각성 30초 연장 · 재사용 초기화)
@@ -1394,14 +1398,14 @@ public final class AlchemistJob implements JobType {
             JobSkills.bar(p, "✦ 붉은 연성! 각성 30초 연장 · 재사용 초기화", Formatting.RED);
         }
         // 흐름: 얼굴 앞 손뼉(8틱) → 번개가 터지며 뛰어내리듯 두 손으로 땅을 내리짚음(22) → 둘레 땅이 판째로 들리며 상대 쪽으로 번짐(22~42)
-        //   → 짚은 자리 둘레에서 바위 팔이 수없이 솟아 휘어 나가 주먹으로 연달아 때림(46~) → 마지막에 여덟 개가 사방에서 한꺼번에(116→121) → 무너짐(136)
+        //   → 짚은 자리 둘레에서 바위 팔이 수없이 솟아 휘어 나가 주먹으로 연달아 때림(46~) → 여덟 개가 사방에서 한꺼번에 움켜 누름(111→116) → 틈으로 빛이 새며 땅이 떨림(~125) → 대폭발, 팔이 산산이 부서짐(126)
         Motion.play(p, "al_ult");
         Combat.invuln(p, ULT_SCENE);
         Combat.afterSkill(p, ULT_SCENE - 8);
         Awaken.extend(p, ULT_SCENE);
         List<ServerPlayerEntity> viewers = new ArrayList<>();
         viewers.add(p);
-        for (LivingEntity t : ts) { hold(t, 121); if (t instanceof ServerPlayerEntity sp) viewers.add(sp); }
+        for (LivingEntity t : ts) { hold(t, 126); if (t instanceof ServerPlayerEntity sp) viewers.add(sp); }
         final LivingEntity main = ts.get(0);
         final Vec3d from = p.getPos();
         Vec3d f0 = Combat.horizontal(main.getPos().subtract(from));
@@ -1448,27 +1452,47 @@ public final class AlchemistJob implements JobType {
             Tasks.later(at, () -> { if (!p.isDisconnected()) stoneBlow(p, w, arms, main, from, f, side, n, 0.46f + 0.08f * (n % 3)); });
             if (ts.size() > 1 && i % 2 == 1) { final LivingEntity other = ts.get(1 + (i / 2) % (ts.size() - 1)); Tasks.later(at + 1, () -> { if (!p.isDisconnected()) stoneBlow(p, w, arms, other, from, f, side, n + 5, 0.5f); }); }
         }
-        Tasks.later(116, () -> {
+        Tasks.later(111, () -> {
             if (p.isDisconnected()) return;
             Fx.shakeAround(w, from, 18, 0.9f);
-            for (int n = 0; n < 8; n++) stoneArm(arms, main, from, f, side, n * Math.PI / 4 + 0.3, n % 2 == 0 ? 0.75 : 0.1, 0.62f, 15, () -> {});
+            for (int n = 0; n < 8; n++) {   // 터질 때까지 (126) 움켜 누르고 있음
+                final boolean first = n == 0;
+                stoneArm(arms, main, from, f, side, n * Math.PI / 4 + 0.3, n % 2 == 0 ? 0.75 : 0.1, 0.62f, 10, () -> {
+                    if (!first || !main.isAlive()) return;
+                    Fx.impactFlash(w, main.getBoundingBox().getCenter(), 1.2f);
+                    w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.PLAYERS, 1.8f, 0.35f);
+                });
+            }
         });
-        Tasks.later(121, () -> {
+        final int glow = Alch.entry(p).truth ? 0xFF6A4A : 0x8FD8FF;
+        Tasks.later(116, () -> {   // 누른 틈으로 연성 빛이 샘
+            Vec3d c = main.getPos();
+            Double g = AlchemyFx.ground(w, c);
+            bbc.combat.WorldFx.circle(w, new Vec3d(c.x, (g == null ? c.y : g) + 0.05, c.z), 5.5, 12, glow, 0);
+            bbc.combat.WorldFx.send(w, c, String.format(java.util.Locale.ROOT, "charge:%.2f,%.2f,%.2f,4.5,10,%d", c.x, c.y + 1.0, c.z, glow));
+            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 1.6f, 1.6f);
+        });
+        for (int i = 117; i < 126; i += 2) Tasks.later(i, () -> Fx.shakeAround(w, main.getPos(), 20, 0.5f));
+        Tasks.later(126, () -> {   // 대폭발
             for (LivingEntity t : ts) {
                 if (!t.isAlive() || p.isDisconnected()) continue;
                 Combat.hit(p, t, JUDGMENT);
-                Fx.impactFlash(w, t.getBoundingBox().getCenter(), 1.8f);
             }
             Vec3d c = main.getPos();
-            Fx.word(w, c.add(0, 3.0, 0), Fx.Sfx.DOGOOON, 2.0f);
-            Fx.rings(w, c.add(0, 1.0, 0), new Vec3d(0, 1, 0), 6f, 4);
-            Fx.debris(w, c, 36, 2.4);
-            Fx.smoke(w, c, 24, 2.2);
-            for (ServerPlayerEntity v : viewers) Fx.flash(v, 0.5f);
-            Fx.shakeAround(w, c, 24, 1.4f);
-            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 1.6f, 0.5f);
+            Double g = AlchemyFx.ground(w, c);
+            Vec3d gc = new Vec3d(c.x, g == null ? c.y : g, c.z);
+            bbc.combat.WorldFx.send(w, gc, String.format(java.util.Locale.ROOT, "blast:%.2f,%.2f,%.2f,7.0,%d,%d", gc.x, gc.y, gc.z, glow, w.getRandom().nextInt(100000)));
+            for (ServerPlayerEntity v : viewers) Fx.flash(v, 0.9f);
+            Fx.word(w, gc.add(0, 5.5, 0), Fx.Sfx.DOGOOON, 3.0f);
+            Fx.debris(w, gc, 40, 5.0);
+            Fx.debris(w, gc, 24, 2.6);
+            Fx.shakeAround(w, gc, 32, 1.8f);
+            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.PLAYERS, 2.4f, 0.5f);
+            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.4f, 0.6f);
+            w.playSound(null, main.getBlockPos(), SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 1.2f, 0.7f);
         });
-        Tasks.later(136, () -> { w.playSound(null, main.getBlockPos(), SoundEvents.BLOCK_STONE_BREAK, SoundCategory.PLAYERS, 2.0f, 0.5f); });
+        for (int i = 130; i <= 138; i += 4) Tasks.later(i, () -> Fx.shakeAround(w, main.getPos(), 24, 0.6f));
+        Tasks.later(134, () -> w.playSound(null, main.getBlockPos(), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 2.0f, 0.5f));
         return true;
     }
 

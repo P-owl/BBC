@@ -31,7 +31,7 @@ public final class Motion {
                 } catch (Exception ex) { return 0; }
             }
             try (var in = Motion.class.getResourceAsStream("/assets/bbc/player_animations/" + m + ".json")) {
-                if (in == null) return 0;
+                if (in == null) return ysmLength(m);
                 var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
                 var em = o.has("emote") ? o.getAsJsonObject("emote") : o;
                 if (em.has("isLoop") && em.get("isLoop").getAsBoolean()) return 0;
@@ -39,6 +39,19 @@ public final class Motion {
             } catch (Exception ex) { return 0; }
         });
     }
+
+    /** YSM 판만 있는 모션의 길이 (되풀이 · 멈춤이면 0) */
+    private static int ysmLength(String m) {
+        try (var in = Motion.class.getResourceAsStream("/assets/bbc/ysm_motions/" + m + ".json")) {
+            if (in == null) return 0;
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            if (o.has("hold") && o.get("hold").getAsBoolean() || o.has("loop") && o.get("loop").getAsBoolean()) return 0;
+            return (int) Math.round(o.get("length").getAsDouble() * 20);
+        } catch (Exception ex) { return 0; }
+    }
+
+    /** 마지막으로 튼 모션 이름 (멈췄으면 null) */
+    public static String last(LivingEntity e) { Object[] l = LAST.get(e.getId()); return l == null ? null : (String) l[0]; }
 
     /** 이번 틱에 튼 모션이 끝나는 틱 (없으면 now) */
     public static long playingUntil(LivingEntity e, long now) {

@@ -104,6 +104,12 @@ public final class Combat {
         return f == null || (!f.stunned() && !f.fallLock);
     }
 
+    /** 기술 · 평타 후딜이나 컷신 중 (이동기를 새로 시작할 수 없음) */
+    public static boolean busy(LivingEntity e) {
+        Fighter f = peek(e);
+        return f != null && (f.stunned() || f.fallLock || now < f.recoveryUntil || now < f.skillBusyUntil);
+    }
+
     /** 직업 HUD 앞에 붙는 전투 상태 (가드 게이지·회피기) */
     public static MutableText hudPrefix(ServerPlayerEntity p) {
         Fighter f = peek(p);
