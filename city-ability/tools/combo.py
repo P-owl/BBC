@@ -92,8 +92,9 @@ def _hand_solve(ch, n, length, blade, grip, name='', strike=None, prevname=None,
                 ch[('LeftForeArm', 'rot')][i] = ch[('LeftForeArm', 'rot')][i] * (1 - w) + np.array([a[3], 0, 0]) * w
     ch[('RightHand', 'rot')] = rot
     ch[('RightHandLocator', 'rot')] = np.zeros((n, 3)); ch[('RightHandLocator', 'pos')] = np.full((n, 3), 1e-5)    # YSM 의 검 · 창 애니메이션이 부착점을 따로 돌리는 걸 막음
-def build(name, L, keys, blade=None, grip=None, turn=None, ground=False, strike=None, prev=None, oneedge=False, allow=('얼굴을 가림', '미끄럼', '바쁨', '예비', '오버슈트', '큰 동작'), **kw):
+def build(name, L, keys, blade=None, grip=None, turn=None, foot=None, ground=False, strike=None, prev=None, oneedge=False, allow=('얼굴을 가림', '미끄럼', '바쁨', '예비', '오버슈트', '큰 동작'), **kw):
     """turn: [(시각, 돈 각도, 숙임)] — 도는 모션은 몸 회전을 매 프레임 계산 (각도 키만 이으면 도는 중간에 옆으로 쓰러짐). ground: 낮은 발이 땅에 닿게 몸 높이를 맞춤
+    turn 의 숙임은 월드 기준 (+ 상대 쪽). foot: {'R'|'L': [(시각, (x, y, z))]} — turn 뒤에 그 발을 매 프레임 월드 자리에 붙임 (축발이 도는 동안 미끄러지지 않게)
     keys: [(시각, Pose)] 또는 blade 를 쓸 때 [(시각, Pose, 월드 칼끝 방향)]"""
     post = None
     if blade is None and len(keys[0]) == 3:
@@ -108,6 +109,13 @@ def build(name, L, keys, blade=None, grip=None, turn=None, ground=False, strike=
             for i in range(n):
                 y, l, _ = motion_check._cr([(a, [b, c, 0]) for a, b, c in turn], i / A.FPS)
                 e = A.to_bedrock(A.Rb((l, 0, 0)) @ A.Rb((0, y, 0)), pv or (0, y, 0)); pv = tuple(e); ch[('AllBody', 'rot')][i] = e
+        for sd, path in (foot or {}).items():
+            pv = None; up, lo = ('RightLeg', 'RightLowerLeg') if sd == 'R' else ('LeftLeg', 'LeftLowerLeg')
+            for i in range(n):
+                P = {'AllBody': {'rot': list(ch[('AllBody', 'rot')][i]), 'pos': list(ch[('AllBody', 'pos')][i])}, 'UpBody': {'rot': [0, 0, 0]}, 'UpperBody': {'rot': [0, 0, 0]}}
+                W = A.trunk(P)['DownBody']; pole = W[:3, :3] @ np.array([0.25 if sd == 'R' else -0.25, 0, -1.0])
+                a = A.solve_leg(W, sd, np.array(motion_check._cr([(t, list(q)) for t, q in path], i / A.FPS), float), pole, prev=pv or [*ch[(up, 'rot')][i], ch[(lo, 'rot')][i][0]]); pv = a
+                ch[(up, 'rot')][i] = a[:3]; ch[(lo, 'rot')][i] = [a[3], 0, 0]
         if ground:
             for i in range(n):
                 P = {}

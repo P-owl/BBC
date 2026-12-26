@@ -223,7 +223,7 @@ public final class VampireJob implements JobType {
     public static int stage(PlayerData.Entry e) { return is(e) ? Math.max(1, (int) e.num(P + "rank")) : 0; }
 
     // ═════════ 평타 ═════════
-    /** 오른손 → 파고들어 왼손 → 한 바퀴 돌아 왼발 돌려차기 → 뛰어들며 오른무릎 → 두 손 내려찍기 (5타 선딜 6). 공중은 오른손 · 왼손 · 오른무릎(vm_a1~3), 슬램은 두 팔을 들었다 내려찍기 */
+    /** 오른손 → 파고들어 왼손 → 한 바퀴 돌아 왼발 돌려차기 (선딜 7) → 뛰어들며 오른무릎 → 두 손 내려찍기 (선딜 6). 공중은 오른손 · 왼손 · 오른무릎(vm_a1~3), 슬램은 두 팔을 들었다 내려찍기 */
     private static final bbc.combat.Weapon.M1Profile M1 = new bbc.combat.Weapon.M1Profile(5, 4, 2, 1.05f, 0.3, "vm_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1() { return M1; }
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { var e = Jobs.entry(p); return PillarHeat.is(e) ? PillarHeat.M1 : PillarWind.is(e) ? PillarWind.M1 : PillarLight.is(e) || UltimateForm.is(e) ? PillarLight.M1 : M1; }

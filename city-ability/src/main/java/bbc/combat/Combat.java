@@ -256,8 +256,10 @@ public final class Combat {
                 });
             } else {
                 track(p);
-                Hit m1h = idx == pr.hits() - 2 ? Tuning.M1.withStun(Tuning.M1.stun() + Tuning.PRE_FINISH_STUN_BONUS) : Tuning.M1;
-                swing(p, a, pr.motion() + (idx + 1), pr.startup(), pr.recovery(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
+                String mo = pr.motion() + (idx + 1);
+                // 다음 타가 느리면 그만큼 경직을 더 줘서 이어지는 여유는 그대로
+                Hit m1h = Tuning.M1.withStun(Tuning.M1.stun() + (idx == pr.hits() - 2 ? Tuning.PRE_FINISH_STUN_BONUS : SLOW_M1.getOrDefault(pr.motion() + (idx + 2), 0)));
+                swing(p, a, mo, pr.startup() + SLOW_M1.getOrDefault(mo, 0), pr.recovery(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
                         () -> hitArea(p, m1h, false));
             }
             return;
@@ -310,6 +312,9 @@ public final class Combat {
 
     /** 공중 평타를 따로 가진 평타 세트 (모션 이름 = 접두어 + "a" + 1~3) */
     private static final java.util.Set<String> AIR_SETS = java.util.Set.of("vm_", "ph_", "pw_", "pl_", "pr_", "prb_");
+
+    /** 선딜이 더 긴 평타 (모션 이름 → 더하는 틱). vm_3 = 한 바퀴 도는 돌려차기: 4틱 안에 돌면 동작이 안 읽힘 */
+    private static final java.util.Map<String, Integer> SLOW_M1 = java.util.Map.of("vm_3", 3);
 
     /** 평타마다 앞으로 붙기: 앞에 상대가 있으면 그쪽으로 조금 미끄러짐 */
     private static void track(LivingEntity p) {
