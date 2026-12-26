@@ -77,6 +77,7 @@ final class Anim {
                 want = sp > 0.12 ? "ul_fly_go" : "ul_fly_hover";
                 air = false; running = false; moving = false;
             }
+            if (moving || air) bbc.client.ysm.YsmLayers.moved(id);
             if (air) {
                 want = ARMS_ONLY.getOrDefault(want, want);
                 legs = pl.getY() - pl.prevY > 0.02 ? "air_up" : "air_fall";

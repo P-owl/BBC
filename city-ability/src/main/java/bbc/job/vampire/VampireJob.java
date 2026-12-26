@@ -223,7 +223,7 @@ public final class VampireJob implements JobType {
     public static int stage(PlayerData.Entry e) { return is(e) ? Math.max(1, (int) e.num(P + "rank")) : 0; }
 
     // ═════════ 평타 ═════════
-    /** 파고드는 무릎 → 낮게 내려치기 → 왼손톱 걷어 올리기 → 두 손 찌르기 → 머리 위까지 차올리기 (5타 선딜 6). 공중은 손톱 셋(vm_a1~3), 슬램은 손끝 내리꽂기 */
+    /** 날아드는 무릎 → 땅에 깔리듯 휘두르기 → 얼굴 높이 돌려차기 → 왼손바닥 얼리기 → 두 손 덮치기 (5타 선딜 6). 공중은 팔꿈치 · 무릎 · 내려 휘두르기(vm_a1~3), 슬램은 두 팔을 들었다 내려찍기 */
     private static final bbc.combat.Weapon.M1Profile M1 = new bbc.combat.Weapon.M1Profile(5, 4, 2, 1.05f, 0.3, "vm_", 6);
     @Override public bbc.combat.Weapon.M1Profile m1() { return M1; }
     @Override public bbc.combat.Weapon.M1Profile m1(ServerPlayerEntity p) { var e = Jobs.entry(p); return PillarHeat.is(e) ? PillarHeat.M1 : PillarWind.is(e) ? PillarWind.M1 : PillarLight.is(e) || UltimateForm.is(e) ? PillarLight.M1 : M1; }
@@ -244,24 +244,27 @@ public final class VampireJob implements JobType {
         LivingEntity t = f.lastTargetAt == Combat.now() && f.lastTarget != null && w.getEntity(f.lastTarget) instanceof LivingEntity le ? le : null;
         Vec3d c = t != null ? t.getBoundingBox().getCenter() : p.getPos().add(fw.multiply(1.4)).add(0, 1.1, 0);
         switch (motion) {
-            case "vm_1" -> {   // 파고드는 무릎
-                if (t != null) dioHit(w, c, fw, 0.9f, null, false);
+            case "vm_1" -> {   // 날아드는 무릎: 흰 섬광 크게
+                if (t != null) dioHit(w, c, fw, 1.1f, Fx.Sfx.MEKYAN, true);
             }
-            case "vm_2" -> {   // 머리 위에서 낮게 내려치기: 주황 섬광
-                Fx.slash(w, p, 2.2, 55, false, Fx.GOLD);
+            case "vm_2" -> {   // 머리 옆에서 땅에 깔리듯 휘두르기: 주황 섬광
+                Fx.slash(w, p, 2.2, 50, false, Fx.GOLD);
                 if (t != null) dioHit(w, c, fw, 1.0f, null, false);
             }
-            case "vm_3" -> {   // 왼손톱 걷어 올리기: 흰 섬광 크게
-                Fx.slash(w, p, 2.2, 45, true, Fx.GOLD);
-                if (t != null) dioHit(w, c, fw, 1.25f, Fx.Sfx.MEKYAN, true);
+            case "vm_3" -> {   // 얼굴 높이 돌려차기: 가로 궤적 + 흰 섬광
+                Fx.slash(w, p, 2.5, 8, false, Fx.GOLD);
+                if (t != null) dioHit(w, c.add(0, 0.4, 0), fw, 1.3f, Fx.Sfx.GOOA, true);
             }
-            case "vm_4" -> {   // 두 손을 모았다 덮치듯 찌르기
+            case "vm_4" -> {   // 왼손바닥으로 얼림: 서리가 퍼짐
+                if (t != null) {
+                    dioHit(w, c, fw, 0.8f, Fx.Sfx.PIKIN, false);
+                    w.spawnParticles(net.minecraft.particle.ParticleTypes.SNOWFLAKE, c.x, c.y, c.z, 26, 0.35, 0.6, 0.35, 0.06);
+                    w.spawnParticles(net.minecraft.particle.ParticleTypes.ITEM_SNOWBALL, c.x, c.y, c.z, 12, 0.3, 0.5, 0.3, 0.05);
+                }
+            }
+            case "vm_5" -> {   // 막타: 두 손으로 덮쳐 터뜨림. 큰 흰 섬광 + 앞으로 줄기 + 고리 겹겹이
                 Fx.kickStreak(w, c, fw);
-                if (t != null) dioHit(w, c, fw, 1.0f, null, false);
-            }
-            case "vm_5" -> {   // 막타 차올리기: 큰 흰 섬광 + 차는 방향(앞 위) 줄기 + 고리 겹겹이
-                Fx.kickStreak(w, c, fw.add(0, 0.9, 0).normalize());
-                if (t != null) { dioHit(w, c, fw, 1.6f, Fx.Sfx.GOOA, true); Fx.rings(w, c, fw, 2.2f, 3); Fx.shake(p, 0.4f); }
+                if (t != null) { dioHit(w, c, fw, 1.6f, Fx.Sfx.DOGUSHA, true); Fx.rings(w, c, fw, 2.2f, 3); Fx.shake(p, 0.4f); }
             }
             case "vm_rise" -> {   // 띄우기: 손바닥에 하얗게 얼었다가(ピキィン) 솟구치는 올려치기
                 if (t != null) {
@@ -284,9 +287,9 @@ public final class VampireJob implements JobType {
                 });
                 if (t != null) dioHit(w, c, new Vec3d(0, -1, 0), 1.1f, null, false);
             }
-            case "vm_a1" -> { Fx.slash(w, p, 2.4, 45, false, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
-            case "vm_a2" -> { Fx.slash(w, p, 2.4, 135, false, Fx.RED); if (t != null) dioHit(w, c, fw, 0.8f, null, false); }
-            case "vm_a3" -> { Fx.slash(w, p, 2.4, 45, false, Fx.RED); Fx.slash(w, p, 2.4, 135, false, Fx.RED); if (t != null) dioHit(w, c, fw, 1.0f, null, false); }
+            case "vm_a1" -> { if (t != null) dioHit(w, c, fw.add(0, -0.8, 0).normalize(), 0.8f, null, false); }   // 팔꿈치 내려찍기
+            case "vm_a2" -> { if (t != null) dioHit(w, c, fw.add(0, -0.6, 0).normalize(), 0.9f, null, false); }   // 무릎 내려찍기
+            case "vm_a3" -> { Fx.slash(w, p, 2.4, 60, false, Fx.GOLD); if (t != null) dioHit(w, c, fw, 1.0f, null, false); }   // 한 팔 크게 내려 휘두르기
             default -> { }
         }
     }

@@ -87,6 +87,13 @@ public final class YsmLayers {
         set(id, ACT, name, 0.1f);
     }
 
+    /** 움직이기 시작함: 동작이 여운 구간("free" 이후)이면 풀어 줌 */
+    public static void moved(int id) {
+        State s = ST.get(id);
+        Track tr = s == null ? null : s.l[ACT].cur;
+        if (tr != null && tr.m.free > 0 && tr.t >= tr.m.free) set(id, ACT, null, 0.2f);
+    }
+
     public static void clear(int id) { ST.remove(id); }
     public static void clearAll() { ST.clear(); }
 

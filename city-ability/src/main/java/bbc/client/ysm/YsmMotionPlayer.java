@@ -70,6 +70,8 @@ public final class YsmMotionPlayer {
     static final class Motion {
         float length, blendIn = 0.08f, blendOut = 0.15f;
         boolean hold, loop;
+        /** 이 시각(초)부터는 걷거나 뛰면 풀림 (공격 뒤 여운 포즈). 0 = 끝까지 */
+        float free;
         /** 손에 드는 소품 (그 시간 동안 손 아이템을 이걸로 보여 줌 — YSM 이 손 위치에 그려 줌) */
         net.minecraft.item.ItemStack prop; float propFrom, propTo;
         /** 모션 동안 옷 · 소품 덮기 ("kotone:hat=1") */
@@ -280,6 +282,7 @@ public final class YsmMotionPlayer {
         if (o.has("blend_out")) m.blendOut = o.get("blend_out").getAsFloat();
         if (o.has("hold")) m.hold = o.get("hold").getAsBoolean();
         if (o.has("loop")) m.loop = o.get("loop").getAsBoolean();
+        if (o.has("free")) m.free = o.get("free").getAsFloat();
         if (o.has("outfit")) {
             JsonObject of = o.getAsJsonObject("outfit");
             var sp = YsmOutfit.parse(of.get("spec").getAsString());
