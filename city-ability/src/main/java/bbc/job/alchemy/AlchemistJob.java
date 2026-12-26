@@ -198,13 +198,15 @@ public final class AlchemistJob implements JobType {
             new JobSkills.Skill("돌 산탄", "산탄", 1, 20, 7, "땅을 긁어 올려 돌 파편 7개를 부채꼴로 쏨 (견제, 12칸)"),
             new JobSkills.Skill("바위 족쇄", "족쇄", 2, 25, 14, "조준한 상대(14칸) 발목을 바위가 감싸 1.5초 묶음"),
             new JobSkills.Skill("연성 방벽", "방벽", 3, 20, 12, "앞에 순간 벽을 세움 — 0.6초 안에 맞으면 막고(패링) 기둥으로 되받아침"),
+            new JobSkills.Skill("발판 도약", "도약", 2, 20, 9, "낮게 피하며 한 손으로 땅을 짚으면 발밑 바위판이 솟아 앞으로 튀어 오름(뜨는 동안 무적) → 상대 위에서 칼날로 내려 벰, 다운"),
+            new JobSkills.Skill("구조 분해", "분해", 3, 25, 14, "미끄러져 파고들어 손바닥을 댐 — 가드를 깨고 5초 동안 그 상대에게 주는 피해 +25%"),
     };
     private static final JobSkills.Skill[] AWAKE = {
             new JobSkills.Skill("창조의 기둥", "창조", 1, 30, 10, "[각성] 백덤블링하며 거대한 바위 기둥 다섯 개를 상대에게 연달아 날림, 마지막 기둥은 가드 깨기"),
             new JobSkills.Skill("신의 손", "신의손", 2, 35, 14, "[각성] 땅: 양옆에서 바위 손 둘이 솟아 박수로 가두고 짓눌러 다운 · 공중: 거대한 바위 주먹이 날아가 꽂힘 — 둘 다 가드 깨기"),
             new JobSkills.Skill("가시밭", "가시밭", 1, 35, 14, "[각성] 충격파와 먼지 속 연타 5번 → 거대한 가시 숲이 솟아 하늘 높이 띄움, 가드 깨기"),
             new JobSkills.Skill("최후의 일격", "일격", 2, 40, 20, "[각성] 오토메일 주먹을 끝까지 당겼다가 꽂는 일격, 가드 깨기 · 멀리 날림"),
-            BASE[4], BASE[5], BASE[6], BASE[7],
+            BASE[4], BASE[5], BASE[6], BASE[7], BASE[8], BASE[9],
     };
 
     private static final Hit PILLAR = new Hit(3.0f, Hit.Kind.KNOCK, 16, 1.3, 0.35, 20, false, false);
@@ -215,6 +217,8 @@ public final class AlchemistJob implements JobType {
     private static final Hit SHARD = new Hit(0.6f, Hit.Kind.HIT, 8, 0.15, 0, 6, false, false);
     private static final Hit SHACKLE = new Hit(0.8f, Hit.Kind.HIT, 10, 0, 0, 10, false, false);
     private static final Hit COUNTER = new Hit(2.6f, Hit.Kind.KNOCK, 20, 1.5, 0.5, 30, false, false);
+    private static final Hit LEAP_CUT = new Hit(3.0f, Hit.Kind.DOWN, 24, 0.2, -1.0, 30, false, false);
+    private static final Hit DISMANTLE = new Hit(1.8f, Hit.Kind.HIT, 26, 0.35, 0, 60, true, false);
     private static final Hit COLLAPSE = new Hit(3.6f, Hit.Kind.AIR, 18, 0.2, 0.55, 25, true, false);
     // 각성판 (ABA 수치 ÷ 4.1 ≈ 우리 평타 1.0 기준, 큰 건 조금 깎음)
     private static final Hit CREATION = new Hit(1.3f, Hit.Kind.HIT, 16, 0.25, 0.1, 20, false, false);
@@ -261,6 +265,8 @@ public final class AlchemistJob implements JobType {
                 case 5 -> stoneShot(p);
                 case 6 -> shackle(p);
                 case 7 -> barrier(p);
+                case 8 -> slabLeap(p);
+                case 9 -> dismantle(p);
                 default -> false;
             };
         }
@@ -982,6 +988,77 @@ public final class AlchemistJob implements JobType {
                 Fx.word(w, v.getPos().add(0, 2.4, 0), Fx.BLUNT, 1.3f);
             }
             w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_IRON_GOLEM_ATTACK, SoundCategory.PLAYERS, 1.2f, 0.6f);
+        });
+        return true;
+    }
+
+    // ⑨ 발판 도약: 낮게 숙여 피하며 한 손으로 땅을 짚음(0~4틱) → 발밑에서 비스듬한 바위판이 솟아 앞 위로 쏘아 올림(무적 8틱)
+    //    → 상대 머리 위를 넘으며 칼날을 내려 벰(12틱). 칼날이 없으면 그 순간만 연성
+    private static boolean slabLeap(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        UUID id = p.getUuid();
+        Vec3d d = Combat.horizontal(p.getRotationVec(1f));
+        Motion.play(p, "al_leap");
+        Combat.afterSkill(p, 18);
+        Combat.invuln(p, 10);
+        AlchemySounds.play(p, AlchemySounds.WEAPON, 1.0f);
+        Tasks.later(4, () -> {
+            if (p.isDisconnected() || !p.isAlive()) return;
+            clapFx(p);
+            if (!bladeOn(p)) AutomailSkill.setForgedBlade(p, true);
+            Double g = AlchemyFx.ground(w, p.getPos());
+            if (g != null) {
+                Vec3d b = new Vec3d(p.getX() - d.x * 0.9, g - 0.6, p.getZ() - d.z * 0.9);
+                growPillar(p, w, b, b.add(d.x * 1.5, 2.3, d.z * 1.5), 1.2f, CREATION, 22);
+                Fx.debris(w, new Vec3d(p.getX(), g, p.getZ()), 10, 0.9);
+            }
+            Combat.move(p, new Vec3d(d.x * 0.62, 0.92, d.z * 0.62));
+            w.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_PISTON_EXTEND, SoundCategory.PLAYERS, 1.0f, 0.7f);
+        });
+        Tasks.later(11, () -> { if (!p.isDisconnected() && p.isAlive()) Combat.move(p, new Vec3d(d.x * 0.5, -0.9, d.z * 0.5)); });
+        Tasks.later(12, () -> {
+            if (p.isDisconnected() || !p.isAlive()) return;
+            p.fallDistance = 0;
+            Fx.slash(w, p, 3.0, 90, false, Fx.GOLD);
+            Vec3d c = p.getPos().add(d.multiply(1.2));
+            boolean any = false;
+            for (Entity en : w.getOtherEntities(p, new Box(c, c).expand(2.4, 3.2, 2.4), x -> Targets.canHit(p, x)))
+                any |= Combat.hit(p, (LivingEntity) en, LEAP_CUT) == Combat.Result.HIT;
+            if (any) Fx.shakeAround(w, c, 10, 0.6f);
+            w.playSound(null, p.getBlockPos(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0f, 0.8f);
+        });
+        for (int t = 13; t <= 24; t++) Tasks.later(t, () -> { if (!p.isDisconnected()) p.fallDistance = 0; });
+        Tasks.later(20, () -> { if (!p.isDisconnected() && !BLADE_UNTIL.containsKey(id)) AutomailSkill.setForgedBlade(p, false); });
+        return true;
+    }
+
+    // ⑩ 구조 분해: 몸을 낮춰 파고들어(2~5틱) 손바닥을 상대 몸에 댐(6틱) → 단단한 몸 · 갑옷의 짜임을 흩뜨림.
+    //    가드 깨기 + 5초 동안 그 상대에게 주는 피해 ×1.25. 빗나가면 빈틈
+    private static boolean dismantle(ServerPlayerEntity p) {
+        ServerWorld w = p.getServerWorld();
+        Motion.play(p, "al_touch");
+        Combat.afterSkill(p, 14);
+        Tasks.later(2, () -> {
+            if (p.isDisconnected() || !p.isAlive()) return;
+            Vec3d d = Combat.horizontal(p.getRotationVec(1f));
+            Combat.move(p, new Vec3d(d.x * 1.15, 0.02, d.z * 1.15));
+            w.spawnParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.2, 0.05, 0.2, 0.03);
+        });
+        Tasks.later(6, () -> {
+            if (p.isDisconnected() || !p.isAlive()) return;
+            AlchemySounds.play(p, AlchemySounds.SPARK, 1.2f);
+            LivingEntity t = Combat.targets(p, 3.4, 45, 1).stream().findFirst().orElse(null);
+            if (t == null || Combat.hit(p, t, DISMANTLE) != Combat.Result.HIT) return;
+            Combat.duel(p, t, 100, 1.25f, 1f);
+            Vec3d c = t.getBoundingBox().getCenter(), look = Combat.horizontal(p.getRotationVec(1f));
+            Alchemy.fx(w, t.getBlockPos(), Alch.entry(p).truth);
+            Fx.rings(w, c, look, 2.6f, 2);
+            w.spawnParticles(ParticleTypes.ELECTRIC_SPARK, c.x, c.y, c.z, 40, 0.4, 0.6, 0.4, 0.35);
+            w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.POLISHED_DEEPSLATE.getDefaultState()), c.x, c.y, c.z, 40, 0.4, 0.6, 0.4, 0.2);
+            w.playSound(null, t.getBlockPos(), SoundEvents.BLOCK_DEEPSLATE_BREAK, SoundCategory.PLAYERS, 1.4f, 0.6f);
+            for (int k = 10; k < 100; k += 10) Tasks.later(k, () -> {   // 분해된 동안 금이 간 듯 파편이 떨어짐
+                if (t.isAlive()) w.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, Blocks.POLISHED_DEEPSLATE.getDefaultState()), t.getX(), t.getBodyY(0.6), t.getZ(), 4, 0.25, 0.4, 0.25, 0.02);
+            });
         });
         return true;
     }

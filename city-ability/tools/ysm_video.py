@@ -80,6 +80,7 @@ def render(pose, label, t, views=((180, 'camera'), (30, 'front-L'), (315, 'front
     return img
 
 
+LIFT = []   # [(시작, 끝, 높이 px)] 서버가 띄우는 높이 (미리보기 전용)
 def make(out, base_name, seq_spec, length, slow=1.0, d=None, fps=30):
     d = d or YSM
     base = M(base_name, d) if base_name else None
@@ -92,7 +93,10 @@ def make(out, base_name, seq_spec, length, slow=1.0, d=None, fps=30):
     for i in range(n + 1):
         t = i / fps * slow
         pose, lab = frame_pose(t, base, seq)
-        render(pose, lab + (f'  (x{slow})' if slow != 1 else ''), t).save(os.path.join(tmp, f'{i:05d}.png'))
+        for a_, b_, h_ in LIFT:
+            if a_ < t < b_:
+                u = (t - a_) / (b_ - a_); q = list(pose.get(('AllBody', 'pos'), [0, 0, 0])); q[1] += 4 * h_ * u * (1 - u); pose[('AllBody', 'pos')] = q
+        render(pose, lab + (f'  (x{slow})' if slow != 1 else ''), t, **({'cell': (330, 460)} if LIFT else {})).save(os.path.join(tmp, f'{i:05d}.png'))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', os.path.join(tmp, '%05d.png'),
                     '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', out], check=True)
     return out
@@ -107,4 +111,5 @@ if __name__ == '__main__':
     L = float(a[a.index('--len') + 1]) if '--len' in a else 3.0
     slow = float(a[a.index('--slow') + 1]) if '--slow' in a else 1.0
     dd = a[a.index('--dir') + 1] if '--dir' in a else None
+    if '--lift' in a: LIFT += [tuple(float(x) for x in q.split(':')) for q in a[a.index('--lift') + 1].split(',')]
     print(make(out, base, seq, L, slow, dd))

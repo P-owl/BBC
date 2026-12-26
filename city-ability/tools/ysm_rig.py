@@ -118,6 +118,8 @@ def boxes(W, kind='alex', highlight=()):
         for a_, b_, c_, k_ in ((lo, 1.6, (95, 70, 45), 0.5), (1.6, hi, col, th)):
             ws = [point(W, 'RightHand', g + e * z + u * y * k_ + _n.array([x * 0.35, 0, 0])) for x in (-1, 1) for y in (-1, 1) for z in (a_, b_)]
             out.append((ws, c_, 'Weapon'))
+        if hi == 17.0 and th > 1:   # 도끼날 (한쪽) — 날이 나아가는 쪽을 보는지 확인용
+            out.append(([point(W, 'RightHand', g + e * z + u * y + _n.array([x * 0.3, 0, 0])) for x in (-1, 1) for y in (-6.0, -1.0) for z in (9.5, 16.5)], (225, 205, 120), 'Weapon'))
     return out
 
 
