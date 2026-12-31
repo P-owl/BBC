@@ -115,7 +115,7 @@ public final class YsmMotionPlayer {
         if (time < m.blendIn) w = smooth(time / m.blendIn);
         else if (!m.hold && time > m.length - m.blendOut) w = smooth(Math.max(0f, (m.length - time) / m.blendOut));
         else w = 1f;
-        if (!m.hold && time >= m.length) { PLAYING.remove(player.getId()); FOLLOW.remove(player.getId()); return; }
+        if (!m.hold && time >= m.length) { PLAYING.remove(player.getId()); FOLLOW.remove(player.getId()); YsmCloth.clear(player.getId()); return; }
         float tt = Math.min(time, m.length);
         if (m.outfit != null && time >= m.outfitFrom && time <= m.outfitTo) YsmOutfit.apply(s, m.outfitModel, m.outfit);
         for (var en : m.bones.entrySet()) {
@@ -140,6 +140,7 @@ public final class YsmMotionPlayer {
             }
         }
         follow(player.getId(), s, m, tt, w);
+        YsmCloth.apply(player.getId(), s, w, m.bones.keySet());
     }
 
     private static float smooth(float x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
@@ -173,6 +174,12 @@ public final class YsmMotionPlayer {
         float headY = head != null ? head.py : 28f;
         float upperY = upper != null ? upper.py : up != null ? up.py + 4f : 21f;
         List<FB> out = new ArrayList<>();
+        // 이름 규약 BBCFollow_무리_이름 (H 머리 · B 몸통 · W 허리 아래) 이 있으면 그 뼈만: 사슬 뿌리에서 한 번만 돌려야 마디마다 겹쳐 말리지 않음
+        for (YsmProbe.Bone b : s.bones.values()) if (b.name.startsWith("BBCFollow_") && b.name.length() > 11) {
+            float[] wr = new float[6]; wr[0] = Float.NaN;
+            out.add(new FB(b, b.name.charAt(10) == 'H' ? 0 : b.name.charAt(10) == 'B' ? 1 : 2, wr));
+        }
+        if (!out.isEmpty()) return out;
         for (YsmProbe.Bone b : s.bones.values()) {
             if (m.bones.containsKey(b.name)) continue;
             String n = b.name.toLowerCase(Locale.ROOT);

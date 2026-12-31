@@ -94,8 +94,8 @@ public final class YsmLayers {
         if (tr != null && tr.m.free > 0 && tr.t >= tr.m.free) set(id, ACT, null, 0.2f);
     }
 
-    public static void clear(int id) { ST.remove(id); }
-    public static void clearAll() { ST.clear(); }
+    public static void clear(int id) { ST.remove(id); YsmCloth.clear(id); }
+    public static void clearAll() { ST.clear(); YsmCloth.clearAll(); }
 
     /** 그리기 직전, 뼈대 계산이 끝난 뒤 */
     static void apply(AbstractClientPlayerEntity player, YsmProbe.Skel sk) {
@@ -105,19 +105,23 @@ public final class YsmLayers {
         double now = gameSeconds();
         float dt = s.last < 0 ? 0f : (float) Math.max(0.0, Math.min(0.1, now - s.last));
         s.last = now;
+        float cover = 0f; OVER.clear();
         for (int i = 0; i < 3; i++) {
             Layer L = s.l[i];
             if (L.fade < 1f) L.fade = Math.min(1f, L.fade + dt / L.fadeLen);
             if (L.fade >= 1f) L.old = null;
-            if (L.old != null) { advance(L.old, dt); write(sk, L.old, (L.cur != null ? 1f : 1f - smooth(L.fade)) * envelope(L.old)); }   // 새 동작이 위에 덮이는 중이면 그대로 둠 (둘 다 줄이면 이어지는 타 사이에 대기 자세가 25% 비침)
+            if (L.old != null) { advance(L.old, dt); float w = (L.cur != null ? 1f : 1f - smooth(L.fade)) * envelope(L.old); write(sk, L.old, w); cover = Math.max(cover, w); OVER.addAll(L.old.m.bones.keySet()); }   // 새 동작이 위에 덮이는 중이면 그대로 둠 (둘 다 줄이면 이어지는 타 사이에 대기 자세가 25% 비침)
             if (L.cur != null) {
                 advance(L.cur, dt);
                 if (!L.cur.m.loop && !L.cur.m.hold && L.cur.t >= L.cur.m.length) { L.cur = null; continue; }
-                write(sk, L.cur, smooth(L.fade) * envelope(L.cur));
+                float w = smooth(L.fade) * envelope(L.cur);
+                write(sk, L.cur, w); cover = Math.max(cover, w); OVER.addAll(L.cur.m.bones.keySet());
             }
         }
-        if (!s.any()) ST.remove(player.getId());
+        YsmCloth.apply(player.getId(), sk, cover, OVER);       // 코트 · 치마가 다리를 피하고 발바닥이 바닥에 맞게 (이름 규약을 따르는 모델만)
+        if (!s.any()) { ST.remove(player.getId()); YsmCloth.clear(player.getId()); }
     }
+    private static final java.util.Set<String> OVER = new java.util.HashSet<>();
 
     private static void advance(Track tr, float dt) { tr.t += dt * tr.speed; }
 
